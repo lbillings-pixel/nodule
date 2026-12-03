@@ -9,7 +9,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "Lee Billings" }]
 dependencies = [
     "agatesim",
-    "numpy>=2.5.4",
+    "numpy>=2.5.5",
     "pydantic>=2.14.4",
     "scipy>=1.18.1",
     "tomli-w>=1.2.0",

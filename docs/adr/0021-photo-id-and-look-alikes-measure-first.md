@@ -765,6 +765,76 @@ and carry no verdict.
 - **Grade.** *Verified* as counts for these 12 renders, this prompt and this model
   version on this date. Twelve stones support no rate and no verdict.
 
+### Part 2 repeat pilot results (2026-12-04)
+
+The owner called the look settled on 2026-12-04, with the two look rules above in place.
+The repeat pilot ran on sheet 101, all 12 stones as drawn, by the same rules, prompt and
+model as the first. These are counts on 12 stones and carry no verdict; they are not
+pooled with sheet 100.
+
+- **Order kept.** The key for sheet 101 was computed before any of its stones was
+  rendered, and the renders were made before any answer. Look images are 603 to 873 px
+  on the long side. All 12 calls answered.
+
+  | Word | Shown | Marginal | Absent | Reader reported | Right | Missed | Reported on absent | Tool reported | Tool right |
+  |---|---|---|---|---|---|---|---|---|---|
+  | fortification | 12 | 0 | 0 | 11 | 11 | 1 | none absent | 3 | 3 |
+  | waterline | 3 | 0 | 9 | 3 | 3 | 0 | 0 | 3 | 3 |
+  | fortification_waterline | 3 | 0 | 9 | 3 | 3 | 0 | 0 | 1 | 1 |
+  | quartz_centre | 6 | 2 | 4 | 4 | 4 | 2 | 0 | no such word | |
+  | quartz_geode | 6 | 2 | 4 | 4 | 4 | 2 | 0 | 0 | 0 |
+  | open_void | 4 | 0 | 8 | 1 | 1 | 3 | 0 | no such word | |
+  | eye | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 2 | 0 |
+  | tube | 1 | 1 | 10 | 1 | 1 | 0 | 0 | 0 | 0 |
+  | moss | 2 | 0 | 10 | 0 | 0 | 2 | 0 | 2 | 1 |
+  | plume | 0 | 1 | 11 | 0 | 0 | 0 | 0 | 0 | 0 |
+  | stick | 1 | 0 | 11 | 0 | 0 | 1 | 0 | 0 | 0 |
+
+  On the marginal stones the reader said yes to quartz centre on 0 of 2, to tube on 0 of
+  1 and to plume on 0 of 1. Neither reader reported a seam, botryoidal surface, shadow
+  or iris on any stone.
+- **Host rock or rind.** The reader reported it on 11 of 12 stones: 9 of the 10 with a
+  rind in the recipe, and both thunder eggs, which have none but are painted into host
+  like every look image. Counts only, as before.
+- **Today's tool.** It marked something "likely" on 9 of 12 stones, 11 reports in all;
+  8 were right by the key and 3 were not (an eye on stones 3 and 9, moss on stone 2).
+  "Every report right" held on sheet 100 only.
+- **The two new look rules did not act on this sheet.** Its four quartz-filled centres
+  are all untinted, and none of its three floor stones (4, 11, 12) took a cap. The
+  repeat pilot is therefore no test of those two changes.
+- **Looked at afterwards, by eye (not part of the counts; the key stays as computed).**
+  Three of the four hollows (stones 7, 10, 11) draw as grey crystal patches, and the
+  reader called them a quartz centre without an open void. The two missed quartz centres
+  (stones 4, 8) are smooth grey fillings, like sheet 100 stone 4. Stone 2's bands are
+  0.12 mm and faint; it is the one stone without a fortification report. On stone 1 the
+  reader reported the tube and not the moss; the moss hangs in from the wall in strands,
+  and one stone cannot tell which of the two the report answers. The early crystals on
+  stone 3 and the moss on stone 12 went unreported. Leads, not explanations, as before.
+- **A thick clear floor layer still draws as a gap (stone 11).** Its lowest floor layer
+  is 5.66 mm high at the cavity's lowest point, with translucency 0.82 and impurity 0.23,
+  in a neutral stone. On the look it draws at grey 56, darker than the backdrop (67):
+  the look the owner asked to change on sheet 100 stone 7. The rule passed it by because
+  its impurity is over the 0.2 limit, which is Claude's assumption and not the owner's
+  pick (ADR 0019 s.6.12); the measure itself worked. Stone 12, an iron stone, has 4.6 mm
+  of clear floor with impurity 0.30 to 0.55 at its bottom and draws it dark brown
+  (31, 18, 7). Counted over the 33 floor stones seen so far (sheets 0 to 11, 100, 101):
+  4 hold a clear stretch of 3 mm or more under the pigment limit and are capped; 8 more
+  hold one only when pigment is not looked at. Of those 8, three are known on a render:
+  one draws light (sheet 100 stone 10, impurity 0.31), these two draw dark. So impurity
+  over 0.2 does not by itself keep a thick clear layer from drawing dark. The owner
+  settled the look before this sheet existed; whether to reopen it is theirs to decide.
+  If it is reopened, sheet 101 leaves the verdict count under the rule above and a third
+  pilot is due.
+- **Outlook for stage 2 (arithmetic, not a result).** Sheet 101 stays in the verdict
+  count only if no rule or render changes after it. Its stones then give the eight
+  picked words 17 shown stones (waterline 3, quartz centre 6, open void 4, eye 0, tube
+  1, moss 2, plume 0, stick 1); 63 more are needed to reach 10 each, so the 40-stone cap
+  will probably stop the stage first.
+- **Costs, measured.** The render took 70 to 1,058 s a stone, 90 minutes in all. The 12
+  calls cost 0.14 USD; part 2 has spent 0.31 of its 3 USD.
+- **Grade.** *Verified* as counts for these 12 renders, this prompt and this model
+  version on this date. Twelve stones support no rate and no verdict.
+
 ## Consequences
 
 - A one-page summary goes to the owner: which parts of ID and look-alikes work now, which

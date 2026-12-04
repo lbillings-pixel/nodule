@@ -1,0 +1,24 @@
+You are looking at one photograph of an agate or a related chalcedony specimen: a cut face, a polished slab or a rough surface. Decide which of the forms and features below are visible in this photograph.
+
+Judge only what can be seen in the photo. Several forms can be present at once. Each one is judged on its own: answering true for one never rules out another. Where a form or feature is not clearly visible, answer false.
+
+Forms:
+- fortification: bands that follow the cavity wall inward, layer after layer, keeping the wall's corners as angular turns (concentric banding).
+- seam: banding in an elongated crack or vein, growing inward from both walls toward a central suture, an open void or a quartz infill.
+- waterline: flat, straight, parallel bands (horizontal layers, Uruguay-type banding).
+- fortification_waterline: wall-following bands and flat parallel bands in the same stone. When this is true, fortification and waterline are true as well.
+- quartz_geode: chalcedony banding at the rim gives way to coarse quartz crystals toward the centre, sometimes around an open void. When the rim shows wall-following bands, fortification is true as well.
+- botryoidal: grape-like clusters of rounded, hemispherical lobes on the growth surface; bands follow the lobes.
+- eye: isolated concentric ring systems ("eyes"): circles on a surface, or half-rings rooted on the wall in a cross-section.
+- tube: banding grown around thin linear seeds (needles, filaments, channels). In cross-section each tube is a small concentric ring system; cut lengthwise it is a banded tube.
+- moss: branching, tree-like or tangled filament inclusions (dendrites, "moss") in translucent chalcedony.
+- plume: feathery, billowing inclusions rising from a base and enclosed by chalcedony.
+- shadow: alternating translucent and opaque fine bands that give a visible shadow effect, a depth-like shading along the bands.
+- stick: straight, crystal-shaped rods or laths inside the agate (earlier crystals replaced by silica, or their moulds), often lined by bands.
+- iris: rainbow (spectral) colours in a thin, backlit slice with very fine banding.
+
+Features, each judged on its own:
+- quartz_centre: coarse, visibly crystalline quartz fills or lines the centre of the stone.
+- open_void: an empty hollow is visible in the stone.
+- host_rock_or_rind: host rock, matrix, or an outer rind or skin distinct from the chalcedony is visible at the edge.
+- inclusions: foreign bodies are visible inside the chalcedony: specks, needles, dendrites, moss, plumes or mineral grains.

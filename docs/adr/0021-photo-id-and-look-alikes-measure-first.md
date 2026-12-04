@@ -409,6 +409,64 @@ the venv as it stood before the 2026-12-03 dependency updates (numpy 2.5.4).
 holding fortification (8 and 8), quartz-geode (2 and 2), botryoidal (2 and 1), plume (1
 and 2) and eye (1 and 1). Moss is on one stone and fell where it fell.
 
+### Vision trial rules (2026-12-03, fixed before any call)
+
+A trial of a general vision model (the Claude API) as the ID tool, paid from the owner's
+API credits (budget 40 USD, a hard stop in the script). The owner approved sending the
+library photos, the friend's 31 and the private 20 (2026-12-03). The thresholds, N, alpha
+and the slice rule are assumptions the owner may change.
+
+- **What is sent.** One photo per call, resized to at most 1568 px on its long side and
+  re-encoded in memory as JPEG, so no metadata and no file name leave the PC. Not the
+  Files API (which stores uploads). Anthropic's published terms on 2026-12-03: API inputs
+  and outputs are deleted within 30 days, flagged content may be kept for up to 2 years,
+  and they are not used for training by default.
+- **Models and settings.** `claude-opus-5-5` and `claude-haiku-5-5`, each at effort
+  `medium`, with a fixed answer schema: one required true or false for every one of
+  agatesim's 13 trainable forms, and for four features (quartz centre, open void, host
+  rock or rind, inclusions). No fallback model: the model that answered is recorded and
+  must be the one asked. These models take no sampling settings, so an answer cannot be
+  reproduced exactly. One call per photo, model and prompt version; the first answer
+  stands. Only transport errors are retried. A refusal or a cut-off reply is "no answer"
+  and scores as nothing reported.
+- **The prompt.** `docs/adr/0021-vision-prompt-v1.txt` (SHA-256 starts fd49ca212cc89498), written from agatesim's registry
+  definitions (appearance wording only) and from how the library key combines labels,
+  counted before writing: all 26 fortification-waterline photos also carry fortification
+  and waterline, and 51 of 56 quartz-geode photos also carry fortification. It gives no
+  frequencies. At most three versions; each is committed before its first call, and every
+  call records the prompt's SHA-256.
+- **Slices.** *Library tuning slice:* specimen groups in a seeded order (seeds 0, 1, 2,
+  ...), taken whole until at least 40 photos; the first seed that leaves every form that
+  part 1 judged (10 specimens or more) with at least 10 specimens in the rest. *Library
+  test slice:* the rest of the 230 tuning-label photos. Prompt versions are compared only
+  on the tuning slice and the private training half. The frozen prompt then answers the
+  test slice, the friend's 31 and the private sealed half once. The first 5 photos of the
+  tuning slice give the measured cost per photo. Drawn before any call: seed 0 passed,
+  with 41 photos in the tuning slice and 189 in the test slice.
+- **Forms on the library test slice (the main figure).** The amended part 1 rule, per
+  model: excess hits; 9999 count-preserving shuffles of whole label lists among specimens
+  of equal photo count within the slice (seeds 1 to 9999); p with ties against; alpha
+  0.05 split over the k forms with at least 10 specimens in the slice; "works now" at p,
+  precision 0.8 and recall 0.5; both readings of unsure, and a verdict stands only when
+  both give it. Control: 20 further shuffles (seeds 10001 to 10020) scored as if real; 4
+  or more passing anything breaks the rule.
+- **Friend's 31 and private 20.** Counts only, forms only. The private key was drafted by
+  Claude, so that figure measures agreement with a Claude-drafted key.
+- **Features: counts only, no verdicts.** Part 3 showed the feature labels were applied
+  without one definition, and the library key marks quartz core on 85 photos but only 36
+  of the 56 quartz-geode photos. So the answers are tabled against the library key as
+  counts, and the key for features is an owner audit: the first 20 photos of a seeded
+  order (seed 0) of the library test slice, drawn before any answer exists, on which the
+  owner answers the same four questions without seeing the models' answers. "Polished"
+  and the part 1c probe are dropped (owner, 2026-12-03).
+- **Beside 1a.** Any comparison with 1a is loose: the photo sets differ (1a is
+  cross-validated over all 230; this is a held slice), and the vision model sees up to
+  1568 px where today's tool sees 224 px.
+- **Records.** Answers are cached in `runs/photo-id-measure/` (gitignored) and never paid
+  for twice. This record gives aggregates only for the private set.
+- **Grade.** *Verified* as counts for these photos, this prompt and these model versions
+  on this date. Appearance only (ADR 0002).
+
 ## Consequences
 
 - A one-page summary goes to the owner: which parts of ID and look-alikes work now, which

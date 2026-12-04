@@ -840,6 +840,56 @@ pooled with sheet 100.
 - **Grade.** *Verified* as counts for these 12 renders, this prompt and this model
   version on this date. Twelve stones support no rate and no verdict.
 
+### Part 2 third pilot results (2026-12-04)
+
+Sheet 102, all 12 stones as drawn, under the look as settled and closed on 2026-12-04;
+same rules, prompt and model. Counts on 12 stones, no verdict, not pooled with sheets
+100 and 101.
+
+- **Order kept.** Key before any render of the sheet, renders before any answer. Look
+  images are 553 to 867 px on the long side. All 12 calls answered.
+
+  | Word | Shown | Marginal | Absent | Reader reported | Right | Missed | Reported on absent | Tool reported | Tool right |
+  |---|---|---|---|---|---|---|---|---|---|
+  | fortification | 12 | 0 | 0 | 12 | 12 | 0 | none absent | 5 | 5 |
+  | waterline | 2 | 0 | 10 | 2 | 2 | 0 | 0 | 0 | 0 |
+  | fortification_waterline | 2 | 0 | 10 | 2 | 2 | 0 | 0 | 1 | 1 |
+  | quartz_centre | 6 | 2 | 4 | 4 | 4 | 2 | 0 | no such word | |
+  | quartz_geode | 6 | 2 | 4 | 4 | 4 | 2 | 0 | 0 | 0 |
+  | open_void | 4 | 0 | 8 | 0 | 0 | 4 | 0 | no such word | |
+  | eye | 1 | 0 | 11 | 1 | 1 | 0 | 0 | 0 | 0 |
+  | tube | 1 | 1 | 10 | 0 | 0 | 1 | 0 | 0 | 0 |
+  | moss | 2 | 0 | 10 | 1 | 1 | 1 | 0 | 1 | 0 |
+  | plume | 2 | 0 | 10 | 0 | 0 | 2 | 0 | 0 | 0 |
+  | stick | 0 | 2 | 10 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+  On the marginal stones the reader said yes to quartz centre on 0 of 2, to tube on 0 of
+  1 and to stick on 0 of 2. Neither reader reported a seam, botryoidal surface, shadow
+  or iris on any stone.
+- **Host rock or rind.** The reader reported it on 11 of 12 stones: all 9 with a rind in
+  the recipe and both thunder eggs. Counts only.
+- **Today's tool.** Seven reports on 6 stones; 6 were right by the key and 1 was not
+  (moss on stone 7, which shows plumes).
+- **Both look rules acted on this sheet.** Stones 4 and 9 have amethyst filled centres
+  and took milk 0.07 and 0.10; stone 3's lowest floor layer took the cap; stone 12's
+  floor has no clear stretch of 3 mm and took none.
+- **Looked at afterwards, by eye, and written down only** (the look is closed until
+  stage 2 ends; the key stays as computed). All four hollows (stones 2, 6, 10, 12) draw
+  as grey crystal patches, and the reader called each a quartz centre without an open
+  void; with sheet 101 that is 7 of 8 hollows read so. The two missed quartz centres are
+  a smooth lilac-grey filling (stone 4) and a white one (stone 11, milk 0.85). Stone 7's
+  plumes draw as small brown clumps at the wall, and its tube went unreported like its
+  plumes. Stone 12's moss was reported, stone 10's was not.
+- **Outlook for stage 2 (arithmetic, not a result).** Sheet 102 is the first sheet in
+  the verdict count. It gives the eight picked words 18 shown stones (waterline 2,
+  quartz centre 6, open void 4, eye 1, tube 1, moss 2, plume 2, stick 0); 62 more are
+  needed to reach 10 each, so the 40-stone cap will probably stop the stage first.
+- **Costs, measured.** The render took 82 to 3,128 s a stone, 148 minutes in all, where
+  1.5 hours was estimated. The 12 calls cost 0.14 USD; part 2 has spent 0.45 of its
+  3 USD.
+- **Grade.** *Verified* as counts for these 12 renders, this prompt and this model
+  version on this date. Twelve stones support no rate and no verdict.
+
 ## Consequences
 
 - A one-page summary goes to the owner: which parts of ID and look-alikes work now, which

@@ -156,9 +156,9 @@ def optics_for(r: StoneRecipe, base: OpticsTable | None = None) -> OpticsTable:
     hematite pigment's red absorption at HEMATITE_RED_K, and carnelian's iron-oxide
     loading x CARNELIAN_LOADING (its slices were too opaque, owner 2026-11-09); a tinted
     centre's colour centres, and the milk (`milk_mus`) of a quartz-lined hollow's lining or
-    an untinted quartz-filled centre (`StoneRecipe.takes_milk`), on quartz after the early
-    stage (clear early crystals are quartz too and stay clear). Tinted filled centres keep
-    clear quartz (item 16's look; owner, 2026-11-20, ADR 0019 s.6.12). White plumes or
+    a quartz-filled centre (`StoneRecipe.takes_milk`), on quartz after the early stage
+    (clear early crystals are quartz too and stay clear). Tinted filled centres take a low
+    level with their tint (owner, 2026-12-03, ADR 0019 s.6.12). White plumes or
     rims (ADR 0019 s.13) at `white_transport` of the recipe's level."""
     base = base or OpticsTable()
     phi = base.phi_iron_oxide * (CARNELIAN_LOADING if r.colour == "carnelian" else 1.0)

@@ -142,10 +142,16 @@ MILK_LOW_SHARE = 0.2
 # sheet 0 stone 0, runs/hollow-air/filled_milk_probe.py): at one level a solid centre
 # reads far whiter than a lining round a hollow (D: twice the bands' lightness), so most
 # untinted filled centres stay glassy grey, drawn over [0, FILLED_MILK_LOW_TO), and
-# FILLED_MILK_HIGH_SHARE of them whiter, over [MILK_HIGH_FROM, 1]. Tinted filled centres
-# keep item 16's clear look (no milk; an assumption: the owner judged them clear). All
-# `effective`.
+# FILLED_MILK_HIGH_SHARE of them whiter, over [MILK_HIGH_FROM, 1]. All `effective`.
 FILLED_MILK_LOW_TO = 1 / 3
+# Tinted quartz-filled centres (owner 2026-12-03, ADR 0019 s.6.12, from
+# runs/look-leads/milk_probe.py on sheet 100 stone 1): each draws its level evenly over
+# [0, TINTED_FILLED_MILK_TO], barely to a little milky. Drawn clear (item 16's look,
+# 2026-11-18 to 12-03), a centre the cut only grazes over dark bands drew black: nothing
+# in clear quartz sends light back. `effective`: a look device standing in for the
+# scatter of flaws and grain boundaries that the render does not model, not a claim that
+# colour-centre quartz is milky (it is called clear [@gilg2003, p. 1009]).
+TINTED_FILLED_MILK_TO = 0.15
 FILLED_MILK_HIGH_SHARE = 0.2
 # White opal (owner 2026-11-20, ADR 0019 s.13, from the probe sheets): about 1 in 4 plume
 # stones with white plumes, and about 1 in 4 plume or moss stones with white rims, never
@@ -300,9 +306,9 @@ class StoneRecipe(BaseModel):
         ge=0,
         le=1,
         description="A quartz centre's milkiness: 0 near-clear to 1 the owner's D (ADR 0019 "
-        "s.6.12; `nodule.varietyrender.milk_mus`), on quartz-lined hollows and untinted "
-        "quartz-filled centres (`takes_milk`). 0 on tinted linings (near-clear), tinted "
-        "filled centres (clear, no milk) and solid centres (unused).",
+        "s.6.12; `nodule.varietyrender.milk_mus`), on quartz-lined hollows and "
+        "quartz-filled centres (`takes_milk`). 0 on tinted linings (near-clear), at most "
+        "TINTED_FILLED_MILK_TO on tinted filled centres, 0 on solid centres (unused).",
     )
     floor: float = Field(ge=0, le=1, description="0 = none, else the floor's target height.")
     floor_supply: float = Field(
@@ -402,18 +408,19 @@ class StoneRecipe(BaseModel):
     def _milk_in_a_quartz_centre(self) -> StoneRecipe:
         if self.milk and self.centre == "solid":
             raise ValueError("milkiness belongs to a quartz centre, lined or filled")
-        if self.milk and self.tint != "none":
-            raise ValueError("a tinted centre stays near-clear or clear (milk 0)")
+        if self.milk and self.tint != "none" and self.centre == "quartz-lined":
+            raise ValueError("a tinted lining stays near-clear (milk 0)")
+        if self.tint != "none" and self.milk > TINTED_FILLED_MILK_TO:
+            raise ValueError("a tinted filled centre is at most a little milky")
         return self
 
     @property
     def takes_milk(self) -> bool:
         """Whether the renders give this stone's quartz centre its milk (ADR 0019 s.6.12):
-        every quartz-lined hollow (tinted ones at level 0, near-clear) and untinted
-        quartz-filled centres; tinted filled centres stay clear (item 16's look)."""
-        return self.centre == "quartz-lined" or (
-            self.centre == "quartz-filled" and self.tint == "none"
-        )
+        every quartz-lined hollow (tinted ones at level 0, near-clear) and every
+        quartz-filled centre (tinted ones at most TINTED_FILLED_MILK_TO, owner
+        2026-12-03)."""
+        return self.centre in ("quartz-lined", "quartz-filled")
 
     @model_validator(mode="after")
     def _no_tube_on_a_pebble(self) -> StoneRecipe:

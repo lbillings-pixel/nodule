@@ -72,6 +72,22 @@ CENTRE_SHIFT: dict[str, float] = {"small blades": 1.12, "fine needles": 1.0, "la
 # Above a floor, the floor's top bounds much of the cavity and carries no crystals, so
 # the bands there are not shifted: a floor stone takes this share of the shift.
 FLOOR_SHIFT_SHARE = 0.5
+# A thick clear floor layer is drawn less clear (owner 2026-12-03, ADR 0019 s.6.12; from
+# ADR 0021's part 2 pilot). A cavity's narrow bottom fills fastest, so a floor's first
+# layers are its thickest (sheet 100 stone 7: 5.0 mm in a 0.54 mm stone), and one drawn
+# clear and free of pigment shows the look's whole depth: it drew as dark as the backdrop
+# and read as a gap. Where floor chalcedony clearer than FLOOR_CLEAR_FROM and with
+# impurity below FLOOR_CLEAR_IRON runs for FLOOR_CLEAR_MM or more of the floor's height,
+# its translucency is capped at FLOOR_CLEAR_CAP (the owner's "B", half as clear). Thin
+# clear bands keep their depth (item 16's look). All `effective`. The cap is the owner's
+# pick; the three limits are assumptions set on four renders (ADR 0019's table): 5.0 mm
+# drew as a gap, 2.6 mm as a dark band, and a 3.2 mm stretch with impurity 0.31 drew
+# light. Measured on the stone alone (`clear_floor_ranges`), never on a cut.
+FLOOR_CLEAR_FROM = 0.6
+FLOOR_CLEAR_IRON = 0.2
+FLOOR_CLEAR_MM = 3.0
+FLOOR_CLEAR_CAP = 0.45
+FLOOR_COLUMN_MM = 0.02  # the measuring column's step
 
 
 @dataclass(frozen=True)
@@ -339,6 +355,9 @@ class VarietyLayers:
     dendrites: DendriteLayer | None = None
     # growth time over which the last chalcedony clears toward the quartz (0: sharp)
     grade_t: float = 0.0
+    # growth-time ranges of thick clear floor layers, capped at FLOOR_CLEAR_CAP
+    # (`clear_floor_ranges`; set by `build`)
+    floor_caps: tuple[tuple[float, float], ...] = ()
 
     @classmethod
     def of(cls, recipe: StoneRecipe, solid: Solid, growth: Growth) -> VarietyLayers:
@@ -455,6 +474,8 @@ class VarietyLayers:
         )
         if self.grade_t > 0:
             out = self.graded(out)
+        if self.floor_caps:
+            out = self.floor_capped(out)
         crystals = self.recipe.crystals
         if crystals is None or crystals.fill != "white":
             return out
@@ -486,6 +507,27 @@ class VarietyLayers:
             band_impurity=at(out.band_impurity, 0.0),
             band_translucency=at(out.band_translucency, WHITE_STEP_TRANSLUCENCY),
         )
+
+    def floor_capped(self, fields: Fields) -> Fields:
+        """Thick clear floor layers at most FLOOR_CLEAR_CAP clear (its comment): chalcedony
+        whose step lies in one of `floor_caps`' ranges. Per step, as `per_step`."""
+        t = np.nan_to_num(fields.t_dep, nan=-1.0).astype(np.float64)
+        half = 0.5 / TIME_STEPS
+        hit = np.zeros(t.shape, bool)
+        for a, b in self.floor_caps:
+            hit |= (t >= a - half) & (t <= b + half)
+        hit &= fields.phase == Phase.CHALCEDONY
+
+        def cap(a: NDArray[np.float32] | None) -> NDArray[np.float32] | None:
+            if a is None:
+                return None
+            out = a.copy()
+            out[hit] = np.minimum(out[hit], np.float32(FLOOR_CLEAR_CAP))
+            return out
+
+        trans = cap(fields.translucency)
+        assert trans is not None
+        return replace(fields, translucency=trans, band_translucency=cap(fields.band_translucency))
 
     def grade(self, t: FloatArray) -> FloatArray:
         """0 before the graded zone, rising linearly to 1 where the last chalcedony lies
@@ -801,6 +843,10 @@ def build(recipe: StoneRecipe, max_slope: float = MAX_SLOPE) -> tuple[Specimen, 
     config, growth = volume_config(recipe, max_slope)
     specimen = Specimen.build(SpecimenConfig(volume=config))
     layers = VarietyLayers.of(recipe, specimen.volume.solid, growth)
+    if recipe.floor:
+        gravity = np.asarray(config.gravity.vector(), dtype=np.float64)
+        caps = clear_floor_ranges(replace(specimen, layers=layers), growth, gravity)
+        layers = replace(layers, floor_caps=caps)
     if recipe.dust is not None:
         tau = (np.arange(TIME_STEPS) + 0.5) / TIME_STEPS
         assert isinstance(config.model, ProceduralGrowth)
@@ -826,6 +872,66 @@ def build(recipe: StoneRecipe, max_slope: float = MAX_SLOPE) -> tuple[Specimen, 
     if recipe.roughness is not None:
         warp = BandRoughness.of(recipe.roughness, specimen.volume.solid, growth, recipe.seed)
     return replace(specimen, layers=layers, warp=warp), layers
+
+
+def lowest_point(solid: Solid, gravity: FloatArray) -> FloatArray:
+    """A point of the cavity as far along gravity as a lattice finds: 17 points a side
+    over the bounds, then five times over the cell round the best (the last cell is under
+    a micrometre for a 60 mm stone)."""
+    lo, hi = (np.asarray(v, dtype=np.float64) for v in solid.bounds())
+    centre: FloatArray = (lo + hi) / 2
+    half: FloatArray = (hi - lo) / 2 * 1.02
+    steps = np.linspace(-1.0, 1.0, 17)
+    a, b, c = np.meshgrid(steps, steps, steps, indexing="ij")
+    unit: FloatArray = np.stack([a.ravel(), b.ravel(), c.ravel()], axis=1)
+    for _ in range(6):
+        p: FloatArray = centre + unit * half
+        p = p[solid.contains(p)]
+        if len(p):
+            centre = p[np.argmax(p @ gravity)]
+        half = half / 8
+    return centre
+
+
+def clear_floor_stretches(
+    specimen: Specimen, growth: Growth, gravity: FloatArray
+) -> list[tuple[float, float, float]]:
+    """(first growth time, last growth time, mm) of every contiguous stretch of clear,
+    pigment-poor floor chalcedony (FLOOR_CLEAR_FROM, FLOOR_CLEAR_IRON) on a column up from
+    the cavity's lowest point, FLOOR_COLUMN_MM a step: floor layers lie level (agatesim
+    fills the open space from its lowest point), so the column crosses each at its full
+    height. Read from the stone's per-step fields (`specimen` with its layers and no warp),
+    so it does not depend on any cut or pixel size."""
+    solid = specimen.volume.solid
+    low = lowest_point(solid, gravity)
+    n = int((solid.support(gravity) + solid.support(-gravity)) / FLOOR_COLUMN_MM)
+    up = ((np.arange(n) + 0.5) * FLOOR_COLUMN_MM)[:, None]
+    f, inside = specimen.step_fields(low[None, :] - gravity[None, :] * up)
+    t = np.nan_to_num(f.t_dep, nan=-1.0).astype(np.float64)
+    clear = (
+        inside
+        & (f.phase == Phase.CHALCEDONY)
+        & (t >= growth.plumes_end)
+        & (t < growth.start)
+        & (f.translucency > FLOOR_CLEAR_FROM)
+        & (np.nan_to_num(f.impurity, nan=0.0) < FLOOR_CLEAR_IRON)
+    )
+    edges = np.flatnonzero(np.diff(np.concatenate(([False], clear, [False])).astype(np.int8)))
+    return [
+        (float(t[a:b].min()), float(t[a:b].max()), float((b - a) * FLOOR_COLUMN_MM))
+        for a, b in zip(edges[::2], edges[1::2], strict=True)
+    ]
+
+
+def clear_floor_ranges(
+    specimen: Specimen, growth: Growth, gravity: FloatArray
+) -> tuple[tuple[float, float], ...]:
+    """The growth-time ranges of a floor's thick clear layers: `clear_floor_stretches` of
+    FLOOR_CLEAR_MM or more (`VarietyLayers.floor_caps`)."""
+    return tuple(
+        (a, b) for a, b, mm in clear_floor_stretches(specimen, growth, gravity)
+        if mm >= FLOOR_CLEAR_MM
+    )  # fmt: skip
 
 
 def chalcedony_depth(

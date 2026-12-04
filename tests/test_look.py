@@ -39,6 +39,7 @@ from nodule.variety.recipe import (
     FILLED_MILK_LOW_TO,
     MILK_HIGH_FROM,
     MILK_LOW_SHARE,
+    TINTED_FILLED_MILK_TO,
 )
 from nodule.varietyrender import (
     BACKLIT_EXPOSURE,
@@ -56,6 +57,7 @@ from nodule.varietyrender import (
     SLICE_MM,
     TINT_STRENGTH,
     WHOLE_GRID_MM,
+    milk_mus,
     optics_for,
     whole_grid_mm,
 )
@@ -122,11 +124,13 @@ def test_tinted_centres_take_their_tint_after_the_early_stage() -> None:
 
 
 def test_quartz_centres_take_their_milk_after_the_early_stage() -> None:
-    """A quartz-lined hollow's lining and an untinted quartz-filled centre take
-    milk_mus(level) from the early stage's end (ADR 0019 s.6.12): level 0 the near-clear
-    end, 1 the owner's D, rising between, even in the curve's lightness. Controls: solid
-    centres and tinted filled centres take none (the latter keep their tint); an amethyst
-    lining takes both its tint and its milk."""
+    """A quartz-lined hollow's lining and a quartz-filled centre take milk_mus(level)
+    from the early stage's end (ADR 0019 s.6.12): level 0 the near-clear end, 1 the
+    owner's D, rising between, even in the curve's lightness. A tinted centre takes both
+    its tint and its milk: a lining at level 0 only, a filled centre up to
+    TINTED_FILLED_MILK_TO (owner, 2026-12-03; drawn clear before, it could draw black).
+    Controls: solid centres take none; a tinted lining above 0 and a tinted filled
+    centre above its range are refused."""
     first = math.ceil(STAGE * STEPS - 1e-9)
     lined = small_recipe().model_copy(update={"centre": "quartz-lined", "centre_width": 0.3})
     filled = small_recipe().model_copy(update={"centre": "quartz-filled", "centre_width": 0.3})
@@ -146,14 +150,18 @@ def test_quartz_centres_take_their_milk_after_the_early_stage() -> None:
         o = optics_for(lined.model_copy(update={"tint": tint}))  # near-clear, tinted
         assert o.milk_mus == pytest.approx(MILK_NEAR_CLEAR)
         assert o.quartz_tint_mua != (0.0, 0.0, 0.0)
-        tinted = filled.model_copy(update={"tint": tint})  # clear, as item 16, tinted
-        assert not tinted.takes_milk
+        tinted = filled.model_copy(update={"tint": tint})  # barely milky at 0, tinted
+        assert tinted.takes_milk
         o = optics_for(tinted)
-        assert o.milk_mus == 0.0
+        assert o.milk_mus == pytest.approx(MILK_NEAR_CLEAR)
         assert o.quartz_tint_mua != (0.0, 0.0, 0.0)
-    for r in (lined, filled):
-        with pytest.raises(ValueError, match="near-clear or clear"):
-            StoneRecipe.model_validate(r.model_dump() | {"milk": 0.5, "tint": "amethyst"})
+        top = StoneRecipe.model_validate(tinted.model_dump() | {"milk": TINTED_FILLED_MILK_TO})
+        assert MILK_NEAR_CLEAR < optics_for(top).milk_mus < milk_mus(FILLED_MILK_LOW_TO)
+        assert optics_for(top).quartz_tint_mua == o.quartz_tint_mua
+    with pytest.raises(ValueError, match="near-clear"):
+        StoneRecipe.model_validate(lined.model_dump() | {"milk": 0.05, "tint": "amethyst"})
+    with pytest.raises(ValueError, match="a little milky"):
+        StoneRecipe.model_validate(filled.model_dump() | {"milk": 0.5, "tint": "amethyst"})
     solid = small_recipe()
     assert solid.centre == "solid"
     assert not solid.takes_milk
@@ -166,7 +174,9 @@ def test_sheets_draw_milk_on_untinted_quartz_centres(sheets: list[StoneRecipe]) 
     """Every untinted quartz centre on sheets 0-11 draws its own level (owner,
     2026-11-20): lined hollows mostly from MILK_HIGH_FROM up to D, some below; filled
     centres mostly glassy grey, below FILLED_MILK_LOW_TO, some from MILK_HIGH_FROM up.
-    Controls: tinted and solid centres stay at 0; no filled level falls in the gap."""
+    Tinted filled centres draw theirs within [0, TINTED_FILLED_MILK_TO] (owner,
+    2026-12-03). Controls: tinted linings and solid centres stay at 0; no untinted filled
+    level falls in the gap."""
     lined = [r.milk for r in sheets if r.centre == "quartz-lined" and r.tint == "none"]
     assert len(lined) >= 20
     assert len(set(lined)) == len(lined)
@@ -178,7 +188,16 @@ def test_sheets_draw_milk_on_untinted_quartz_centres(sheets: list[StoneRecipe]) 
     assert len(set(filled)) == len(filled)
     assert all(m < FILLED_MILK_LOW_TO or MILK_HIGH_FROM <= m <= 1.0 for m in filled)
     assert min(filled) < FILLED_MILK_LOW_TO
-    assert all(r.milk == 0.0 for r in sheets if r.centre == "solid" or r.tint != "none")
+    tinted = [r.milk for r in sheets if r.centre == "quartz-filled" and r.tint != "none"]
+    assert len(tinted) >= 5
+    assert len(set(tinted)) == len(tinted)
+    assert all(0.0 < m <= TINTED_FILLED_MILK_TO for m in tinted)
+    assert max(tinted) > TINTED_FILLED_MILK_TO / 2 > min(tinted)
+    assert all(
+        r.milk == 0.0
+        for r in sheets
+        if r.centre == "solid" or (r.centre == "quartz-lined" and r.tint != "none")
+    )
     u = np.linspace(0.0, 1.0, 101)
     for level in (milk_level, filled_milk_level):
         levels = [level(float(x)) for x in u]

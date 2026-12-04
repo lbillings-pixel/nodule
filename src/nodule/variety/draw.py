@@ -66,6 +66,7 @@ from nodule.variety.recipe import (
     ROUGHNESS_SHARES,
     THICK_FLOOR_CHANCE,
     TINT_CHANCE,
+    TINTED_FILLED_MILK_TO,
     WARP_SHARES,
     WHITE_PLUME_SHARE,
     WHITE_RIM_LEVEL,
@@ -234,7 +235,7 @@ def draw_sheet(seed: int, n: int = 12) -> list[StoneRecipe]:
     grades = [graded_mm(grade_rng.uniform(size=2), r) for r in out]
     # Milky quartz from a stream spawned after the grades' (ADR 0019 s.6.12): every stone
     # draws its level, even within its lining or centre (owner, 2026-11-20); kept on
-    # untinted quartz centres only (`milk_of`).
+    # quartz centres, tinted linings excepted (`milk_of`).
     milk_draws = np.random.default_rng(root.spawn(1)[0]).uniform(size=n)
     milks = [milk_of(float(u), r) for u, r in zip(milk_draws, out, strict=True)]
     # White opal from a stream spawned after the milk's (ADR 0019 s.13): every stone
@@ -286,14 +287,13 @@ def filled_milk_level(u: float) -> float:
 
 def milk_of(u: float, r: StoneRecipe) -> float:
     """A stone's milk level from its uniform draw u: lined hollows by `milk_level`,
-    filled centres by `filled_milk_level`, both untinted only; 0 for tinted centres (a
-    lining stays near-clear, a filled centre clear) and solid ones."""
-    if r.tint != "none":
-        return 0.0
-    if r.centre == "quartz-lined":
-        return milk_level(u)
+    filled centres by `filled_milk_level`, both untinted; a tinted filled centre evenly
+    over [0, TINTED_FILLED_MILK_TO] (owner, 2026-12-03); 0 for tinted linings
+    (near-clear) and solid centres."""
     if r.centre == "quartz-filled":
-        return filled_milk_level(u)
+        return filled_milk_level(u) if r.tint == "none" else u * TINTED_FILLED_MILK_TO
+    if r.centre == "quartz-lined" and r.tint == "none":
+        return milk_level(u)
     return 0.0
 
 

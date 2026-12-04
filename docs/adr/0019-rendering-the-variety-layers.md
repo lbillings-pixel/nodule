@@ -944,6 +944,78 @@ stones none; white fine needles alone take the finer grid, within the budget
        (a thunder egg, level 0.14) and sheet 1 stone 10 (white, 0.68) at the probe set-up,
        each drawn level reaching `optics_for` (asserted); 322 s for the three, RAM peak
        1.36 GB, GPU 1.33 GiB.
+     - *Tinted filled centres take a little milk (owner, 2026-12-03; from ADR 0021's
+       part 2 pilot).* On sheet 100 stone 1 the cut only grazes an amethyst centre in an
+       onyx stone, and the centre drew near black (mean 19, 18, 20 of 255 at exposure
+       7.6): clear quartz sends no light back, and the black bands under it send none
+       either. Not a fault of the code: sheet 0 stone 11, the look approved on 2026-11-18,
+       redraws to the same pixels today. Probe (runs/look-leads/milk_probe.py; the milk
+       passed in through the base optics, no source change): stone 1 at levels 0, 0.15
+       and 0.35, sheet 0 stone 11 and the smoky sheet 6 stone 7 at 0 and 0.15. The owner
+       chose "B to C, varied": each tinted filled centre draws its level evenly over
+       [0, `TINTED_FILLED_MILK_TO`] (0.15; 2.0 to 5.6 per mm), on the draw every stone
+       already took, so no other draw moves. `effective`: a look device standing in for
+       the scatter of flaws and grain boundaries that the render does not model, not a
+       claim that colour-centre quartz is milky [@gilg2003, p. 1009 calls it clear].
+       Tinted linings stay at level 0. `takes_milk` is now every quartz centre. Checked
+       against recipes saved first (runs/look-leads/baseline/): on sheets 0-11 and 100
+       only the 8 tinted filled stones differ, and only in `milk` (0.050 to 0.144).
+       Tests (test_look): a tinted filled centre takes tint and milk; controls: a tinted
+       lining above 0 and a tinted filled centre above its range are refused, tinted
+       linings and solid centres stay at 0 on the sheets.
+       Through the shipped path (runs/look-leads/after/): stone 1, drawn at level 0.051,
+       has a centre of mean 99, 92, 98, between the probe's level 0 (75, 70, 74) and 0.15
+       (136, 127, 134), against 19, 17, 20 before; control: sheet 100 stone 3 (no quartz,
+       no floor) renders to the same bytes as before, look and backlit.
+     - *Thick clear floor layers are drawn less clear (owner, 2026-12-03; from ADR 0021's
+       part 2 pilot).* On sheet 100 stone 7 the floor's first layer drew as dark as the
+       backdrop (mean 62, 62, 59 of 255 against the backdrop's 68, 66, 66) and the reader
+       reported an open void there. It is no hole: the cut holds chalcedony, one band
+       5.0 mm high in a stone with 0.54 mm bands, translucency 0.76, no impurity. A
+       cavity's narrow bottom fills fastest (agatesim settles by volume), so a floor's
+       first layers are its thickest, and a clear one free of pigment shows the look's
+       whole depth (item 16). Not a fault of the code. Probe
+       (runs/look-leads/floor_probe.py; the record's translucency capped for that band's
+       steps, no source change): caps 0.45 and 0.25; the owner chose 0.45, "half as
+       clear", and that thin clear bands stay as they are.
+       How clear floor stretches came out in four whole-face looks
+       (runs/look-leads/stretch_look.py; height on the measuring column, the rest on the
+       cut's pixels):
+
+       | Stone | Stretch, mm | Translucency | Impurity | Look, mean of 255 |
+       |---|---|---|---|---|
+       | 100/7 | 5.02 | 0.76 | 0.00 | 61 (backdrop 67): read as a gap |
+       | 11/10 | 3.66 | 0.78 | 0.12 | 81 |
+       | 100/10 | 3.16 | 0.70 | 0.31 | 116 |
+       | 10/9 | 2.64 | 0.84 | 0.06 | 93 |
+       | 11/10 | 2.18 | 0.87 | 0.08 | 72 |
+       | 10/9 | 1.60 | 0.88 | 0.14 | 69 |
+       | 11/10 | 1.58, 1.06 | 0.78 | 0.13 | 88, 89 |
+       | 100/7 | 0.98, 0.96 | 0.68, 0.80 | 0.11, 0.14 | 122, 116 |
+
+       A very clear band draws dark at any height (the depth look the owner chose with
+       item 16), so darkness alone is no fault; a dark band several millimetres high is
+       what reads as a gap. *The rule* (`layers.clear_floor_ranges`, `floor_capped`):
+       where floor chalcedony clearer than `FLOOR_CLEAR_FROM` (0.6) and with impurity
+       below `FLOOR_CLEAR_IRON` (0.2) runs for `FLOOR_CLEAR_MM` (3 mm) or more of the
+       floor's height, its translucency is capped at `FLOOR_CLEAR_CAP` (0.45). All
+       `effective`; the cap is the owner's pick, the three limits are assumptions read
+       off the table (5.0 mm a gap, 2.6 mm a band; impurity 0.31 drew light). The height
+       is measured on the stone alone: a column up from the cavity's lowest point (found
+       on a lattice), 0.02 mm a step, read from the per-step fields without the
+       roughness, so no cut, pixel size or random draw enters. `build` stores the
+       growth-time ranges; `per_step` applies the cap to the step's values, so the cut,
+       the preview and the render's record agree.
+       Checked against baselines saved first (runs/look-leads/floor_check.py): of sheet
+       100's twelve cuts only stone 7's translucency differs, on 4.7 % of its face, at
+       most 0.45 there; of the 30 floor stones on sheets 0-11 and 100, four are capped
+       (3/8 at 5.5 mm, 8/11 at 4.1, 11/10 at 3.7, 100/7 at 5.0), and the thickest
+       uncapped stretch is 2.6 mm (10/9). Tests (test_floor_clear): sheet 3 stone 8's
+       layer is capped and nothing else on its column changes; controls: a floor with
+       thin clear bands only (4/6), a thick stretch not clear enough (0/2, carnelian) and
+       a stone with no floor take no cap.
+       Through the shipped path: stone 7's look differs from the probe's 0.45 panel by
+       0.06 of 255 on average; control as above (stone 3, the same bytes).
      - *Six-faced tips (step 6; 2026-11-20 night, the owner away; approved 2026-11-19).*
        Built in agatesim as ADR 0092 on its branch `six-faced-tips` (15ddc46; 5029fc7 the
        GPU's face choice without angles; 83ab9d0 its ADR note; not pushed: pushing and

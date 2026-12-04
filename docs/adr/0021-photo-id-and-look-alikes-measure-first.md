@@ -741,6 +741,19 @@ and carry no verdict.
   in this record as counts). No render code changes between that second pilot and the
   end of stage 2. *Tube and stick:* the caps stay; if either word ends below 10 shown
   stones it is reported as counts with no verdict.
+- **The two look leads, followed up (2026-12-03 and 12-04; ADR 0019 s.6.12).** Neither
+  was a fault of the code: the look approved on 2026-11-18 (sheet 0 stone 11) redraws to
+  the same pixels. Stone 1: a tinted quartz-filled centre was drawn perfectly clear, and
+  where the cut only grazes it over black bands nothing sends light back. Stone 7: the
+  floor's first layer is 5.0 mm high, clear and free of pigment, so the look shows its
+  whole depth. The owner chose both changes by eye from probe sheets, before any reader
+  saw them: tinted filled centres take a little milk, each stone its own level; a clear,
+  pigment-poor floor stretch of 3 mm or more is drawn half as clear. On sheet 100 only
+  stones 1 and 7 change. The reader has not been asked about the changed renders, and
+  will not be: sheet 100 has left the verdict count.
+- **Sheet numbers from here.** The repeat pilot takes sheet 101, all 12 stones as drawn;
+  stage 2's picked stones start at sheet 102. Neither sheet has been drawn or built. The
+  repeat pilot starts only when the owner calls the look settled.
 - **Outlook for stage 2 (arithmetic, not a result).** The eight words that are picked for
   (waterline, quartz centre, open void, eye, tube, moss, plume, stick) hold 15 shown
   stones after the pilot and need 65 more to reach 10 each. The 40-stone cap will

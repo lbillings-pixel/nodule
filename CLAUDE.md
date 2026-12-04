@@ -60,6 +60,8 @@
 - The owner's specimen photos live in agatesim's `specimens/` (gitignored) and
   never enter this repository, a commit, an artifact or any external service.
   Anything derived from them is written without metadata.
+  One exception (owner, 2026-12-03; ADR 0021): they may be sent to the Claude
+  API for private development, as image bytes with no file names.
 - Commits use the no-reply email already set in git config. Never commit
   secrets or personal email addresses. Commit messages carry no
   `Claude-Session:` line; keep the `Co-Authored-By:` line.

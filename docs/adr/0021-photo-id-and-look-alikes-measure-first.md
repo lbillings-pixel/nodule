@@ -99,7 +99,7 @@ screen on 2026-10-24 and 2026-10-29). Only photos labelled as showing forms coun
 - **No writes into agatesim.** The saved classifier and the embeddings cache are copied
   into `runs/photo-id-measure/` and used from there. No photo or crop is written.
 
-### Part 2. Read-back on Nodule's own stones (next)
+### Part 2. Read-back on Nodule's own stones (rules below, 2026-12-03)
 
 The answer key is the recipe. Part 2 uses stones whose recipe was stored with them, or
 else fresh stand-in cuts from a new draw (time flagged first). Each is measured through
@@ -575,6 +575,104 @@ gave a yes or a no; 20 photos give counts, not rates. *Verified* as counts.
   question as worded is not answerable from a photo, by the owner or by a model (Opus
   said yes on 4 of those 16, Haiku on 11). The owner dropped the general question
   (2026-12-03): the kinds the look-alike needs (moss, plume, tube) are asked as forms.
+
+### Part 2 rules (2026-12-03, fixed before any render is made or read)
+
+These rules amend the part 2 paragraph above (owner, 2026-12-03). The minimum shares, the
+caps, N and alpha are assumptions the owner may change.
+
+- **Reader (the amendment).** The vision trial's reader: `claude-opus-5-5` with prompt v1
+  unchanged (SHA-256 starts fd49ca212cc89498), the same settings and answer schema, one
+  call per image, the first answer stands. Today's tool (the classifier saved on
+  2026-10-24) answers the same images as a side column, counts only. Band counts, and
+  collecting agatesim's recorded results (the ADR 0011 fit, the rim finder), wait with the
+  band work (deferred with the product direction, 2026-11-21).
+- **What is sent.** Each stone's whole-face look image as `nodule.varietyrender
+  --whole-only` saves it: about 600 px across the stone, with host and rind drawn on; not
+  the sparkle view or the backlit slice. It goes through the photos' path (re-encoded in
+  memory as JPEG), with no file name and no word that it is a render; the prompt still
+  says "a photograph". No photo is involved. The owner approved sending Nodule's renders
+  and up to 3 USD for part 2 (2026-12-03); the answers have their own file and the script
+  stops at that sum.
+- **Stages.**
+  0. *Dry run.* The three stored renders that today's code made (source files changed
+     only in comments since): `runs/white-plumes/looks/seed3` stone 9, `seed5` stone 1 and
+     `looks-floor/seed7` stone 6. They were picked by eye for look sheets, so they test
+     the plumbing and are never scored.
+  1. *Pilot.* Sheet 100, all 12 stones as drawn. Sheets 0 to 11 shaped the look by eye;
+     no sheet from 100 on appears in this project's scripts, run folders or records.
+     Counts only.
+  2. *Picked stones.* Sheets 101, 102, ... in order. Each stone's key is computed before
+     any render. A stone is rendered when its key shows a word that still has fewer than
+     10 shown stones (the pilot's count), taken in sheet and stone order, never by eye.
+     It stops when every word below has 10, or at 40 picked stones or 30 sheets. Stage 2
+     starts only after the owner has seen the pilot. A rule changed after the pilot is an
+     amendment, and the pilot's stones then leave the verdict count.
+- **The key is what the cut face shows, not the recipe.** A recipe can hold moss, an eye
+  or a tube that the cut misses or barely grazes, and this record has already lost two
+  results to keys that did not say what the picture shows (part 3's features, the geode
+  reports in the vision trial). Each word has a measure: a share of the face's pixels
+  inside the stone, read from the same cut the renderer draws
+  (`runs/photo-id-measure/part2.py`, `face_key`; local). A word is *shown* when the
+  recipe has the feature and the face holds it at or above its minimum. It is *absent*
+  only when the recipe has no source for it. Everything between is *marginal* and left
+  out of that word's score, as "unsure" was: the look image sees some millimetres into
+  the stone, so a feature just under the face may still show. The minimums are
+  `effective`, and assumptions; they were set after seeing sheet 100's face shares and
+  before any reader's answer.
+
+  | Word | Nodule feature | Measure on the face | Minimum |
+  |---|---|---|---|
+  | fortification | wall bands | chalcedony laid down after the floor, eye and early stages | 10 % |
+  | waterline | floor | chalcedony of the floor stage, with at least 2 level bands (`flat_bands`) | 2 % |
+  | fortification_waterline | both | both shown | |
+  | quartz_centre | quartz-filled or quartz-lined centre | coarse quartz, early crystals left out | 2 % |
+  | quartz_geode | the same, under the prompt's wording | quartz centre and fortification both shown | |
+  | open_void | hollow | the largest connected open patch (so open cracks do not count) | 2 % |
+  | eye | spherulitic domes | chalcedony of the eye stage | 0.5 % |
+  | tube | channel | where the bands arrive a band or more later than in the same stone built without the channel | 0.5 % |
+  | moss | moss, or manganese dendrites (the prompt names both) | branched inclusions in a moss stone, or the dendrites' cover | 0.5 % |
+  | plume | plumes | branched inclusions in a plume stone | 0.5 % |
+  | stick | early wall crystals (blades, needles), white, clear or hollow moulds | crystal-stage silica, or the open moulds | 0.5 % |
+
+  Reading "stick" as Nodule's early crystals is an assumption; a stone with hollow moulds
+  and an open crack is marginal for it, since the two cannot be told apart on the cut.
+  Quartz centre and quartz-geode share one key by the prompt's own wording; they are one
+  question tabled twice. The two new measures were checked on sheet 100 before use: the
+  eye stage's mask, drawn over stone 12's preview, lies on separate domes along the wall;
+  the tube measure reads 1.3 % on a cut laid across stone 10's tube (bands up to 3.8
+  band-widths late) and 0 on that stone's own cut, which the tube does not cross.
+- **Words without a key.** Nodule draws no seam, botryoidal surface, shadow or iris;
+  reports of these are tabled as counts and not called false (a lobed stone's bands may
+  fairly read as botryoidal). The vocabulary has no word for a thunder egg. Every look
+  image paints host round the stone, so "host rock or rind" is tabled against whether the
+  recipe has a rind, counts only. "Inclusions" stays dropped.
+- **Scores and verdicts.** As in the vision trial, per word: reported, right, shown and
+  found; excess hits; 9999 shuffles of whole key rows among the stones (seeds 1 to 9999);
+  p with ties against; alpha 0.05 split over the words with at least 10 shown stones;
+  "works now" at p, precision 0.8 and recall 0.5. Verdicts come only after stage 2.
+  Picking raises the rare words' share above the rate at which they are drawn, so the
+  precision here is not a rate for stones as drawn.
+- **Negative controls.** *Paired:* for each of waterline, quartz centre, open void, eye,
+  tube, moss, plume and stick, the first 3 stage-2 stones that show it are rendered again
+  with that feature switched off in the recipe (the recipe validated again, so the twin's
+  key reads absent by the rule above). Switching a feature off moves the bands, except for a tube, so a
+  twin is the same stone drawn without the feature, not the same picture. A word that the
+  reader reports on 2 or 3 of its 3 twins gets no verdict: its "yes" does not depend on
+  the feature. Twins stay out of the main score. *The rule:* 20 further shuffles (seeds
+  10001 to 10020) are each scored as if real; 4 or more passing anything breaks the rule.
+- **What a result means.** A miss mixes two things this part cannot separate: the
+  reader's error, and a render that does not read as the form. The result is counts, for
+  appearance only (ADR 0002). It is not a realism score (deferred), and a pass on renders
+  is no evidence about photos: the renders are smaller and cleaner than photos, and the
+  host is painted. Nothing here is evidence for a formation mechanism.
+- **Costs, measured first.** Drawing sheet 100 took 44 s; building its 12 stones and cuts
+  0.6 to 122 s a stone, about 5 minutes in all, under 1 GB. A whole-only render took 161
+  to 818 s on the four logged stones, so the pilot is 1.5 to 3 hours on the GPU;
+  estimates here have run up to twice too low. The API costs about 2 cents an image:
+  about 0.30 USD for the pilot and under 3 USD for all stages.
+- **Grade.** *Verified* as counts for these renders, this prompt and this model version on
+  this date.
 
 ## Consequences
 

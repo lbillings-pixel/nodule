@@ -467,6 +467,91 @@ and the slice rule are assumptions the owner may change.
 - **Grade.** *Verified* as counts for these photos, this prompt and these model versions
   on this date. Appearance only (ADR 0002).
 
+### Vision trial results (2026-12-03)
+
+The rules and prompt v1 were committed (80e2dc9) before the first call. Prompt v1 was
+frozen after one look at the tuning slice, with no revision (versions 2 and 3 unused).
+Every photo got an answer from the model asked (562 calls: 281 photos, two models). The
+whole trial cost 5.52 USD: 0.019 USD a photo on Opus 5.5 (about 3,500 tokens in, 250
+out) and 0.0006 USD on Haiku 5.5. Records: `runs/photo-id-measure/vision-answers.jsonl`
+and `vision-score-fd49ca212cc89498-test.json` (local).
+
+**Forms on the library test slice (189 photos, never used for the prompt).** k is 8, so
+a pass needs p at most 0.0063. No control shuffle passed anything (0 of 20, both models,
+both readings). Counts are with unsure read as absent; *verified* as counts.
+
+| Form | Specimens | Opus 5.5: right / reported | found / labelled | verdict | Haiku 5.5: right / reported | found / labelled | verdict |
+|---|---|---|---|---|---|---|---|
+| fortification | 134 | 160 / 162 | 160 / 165 | works now | 160 / 164 | 160 / 165 | works now |
+| waterline | 21 | 18 / 22 | 18 / 26 | works now | 15 / 24 | 15 / 26 | no (0.63) |
+| fortification-waterline | 18 | 16 / 21 | 16 / 22 | no (0.76) | 13 / 19 | 13 / 22 | no (0.68) |
+| botryoidal | 12 | 10 / 14 | 10 / 14 | no (0.71) | 9 / 16 | 9 / 14 | no (0.56) |
+| moss | 30 | 10 / 13 | 10 / 36 | unsettled by unsure (no, 0.77 / partly, 0.85) | 10 / 15 | 10 / 36 | no (0.67) |
+| quartz-geode | 34 | 35 / 60 | 35 / 51 | no (0.58) | 36 / 65 | 36 / 51 | no (0.55) |
+| eye | 19 | 20 / 35 | 20 / 22 | no (0.57) | 18 / 36 | 18 / 22 | no (0.50) |
+| tube | 14 | 6 / 12 | 6 / 16 | no (0.50) | 1 / 1 | 1 / 16 | no (cannot be tested) |
+
+The figure in brackets is the precision that missed the 0.8 floor. Every "no" beat the
+shuffles (p 0.0002 or less): real signal below the floor. Tube is the exception: Opus's
+sits on the line (p 0.0054 and 0.0068 in the two readings, against 0.0063), and Haiku's
+cannot be tested (its one report is on a specimen that cannot move in a shuffle; 25 of
+the 189 photos, from three specimens with a unique photo count, cannot). Seam, plume,
+shadow, stick and iris have too few specimens to judge.
+
+**Friend's 31 photos (counts).** Opus: fortification 31 of 31 with no false report,
+quartz-geode 14 of 14 found with 2 false, eye 5 of 7 with 3 false, moss 1 of 2. Haiku:
+fortification 31 of 31, quartz-geode 12 of 14 with 5 false, eye 6 of 7 with 1 false.
+
+**Private sealed half (10 photos, counts; agreement with a Claude-drafted key).** Opus
+reported 19 forms, 14 of them in the key, and so found all 14 of the key's form labels
+(unsure read as absent). Haiku reported 24, also with all 14 found.
+
+**Features, counts against the library key (189 photos; no verdicts).** Opus: quartz
+centre 57 right of 70 reported (74 labelled), open void 35 of 50 (46 labelled), host
+rock or rind 21 of 135 (21 labelled), inclusions 12 of 70 (18 labelled). Haiku: 59 of
+77, 35 of 61, 20 of 139 and 15 of 120. As expected from part 3, the models report host
+rock and inclusions several times more often than the key marks them. The owner's audit
+of 20 photos (drawn in advance) is the key for these and is still to be done.
+
+**Beside today's tool, like for like (run after the results; not in the rules).**
+Today's tool cross-validated on the same 189 photos (ADR 0067's settings; it trains on
+four fifths of them each time, the vision model on none), as right / reported, then
+found of labelled:
+
+| Form | Labelled | Today's tool | Opus 5.5 |
+|---|---|---|---|
+| fortification | 165 | 164 / 173, 164 found | 160 / 162, 160 found |
+| waterline | 26 | 15 / 21, 15 found | 18 / 22, 18 found |
+| fortification-waterline | 22 | 14 / 16, 14 found | 16 / 21, 16 found |
+| botryoidal | 14 | 6 / 6, 6 found | 10 / 14, 10 found |
+| moss | 36 | 18 / 28, 18 found | 10 / 13, 10 found |
+| quartz-geode | 51 | 22 / 41, 22 found | 35 / 60, 35 found |
+| eye | 22 | 7 / 16, 7 found | 20 / 35, 20 found |
+| tube | 16 | 3 / 7, 3 found | 6 / 12, 6 found |
+
+On stones neither had seen, the gap is wider. Friend's 31 (part 1b): the tool found 3
+of 14 quartz-geode (4 false) and 0 of 7 eye (2 false); Opus 14 of 14 (2 false) and 5 of
+7 (3 false). Private 20 (part 3; both halves for Opus; Claude-drafted key): the tool
+found 5 of the 13 labels of forms other than fortification, with 2 false; Opus all 13,
+with 9 false.
+
+**Model or key? Two counts from the cached answers (post hoc).** Of Opus's 25 "false"
+quartz-geode reports, 21 are on photos the key itself marks with the feature "quartz
+core". Of the 26 moss photos it missed, it answered "inclusions" on 16. So part of what
+scores as error is the key applying quartz-geode and moss by a narrower or different
+rule than the prompt's definitions.
+
+What this says, without new verdicts. By the fixed rule Opus passes two forms and
+today's tool passed four in 1a, but the counts say more than the verdicts. With one
+untuned prompt and no training, Opus finds clearly more than today's tool at about the
+same or better precision for quartz-geode, eye, tube and waterline; it trades precision
+for finds on fortification-waterline and botryoidal; and it is behind only on moss,
+where it is careful but finds few. The lead is largest on stones the tool never trained
+on. Most forms still miss the 0.8 precision floor, and some of that is the key. Haiku
+5.5, at a thirtieth of the price, passes fortification only and over-reports more. The
+test slice is now spent: a revised prompt scored on it would be tuned on it, so a
+tuned-prompt figure needs freshly labelled photos.
+
 ## Consequences
 
 - A one-page summary goes to the owner: which parts of ID and look-alikes work now, which

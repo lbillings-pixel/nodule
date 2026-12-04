@@ -674,6 +674,76 @@ caps, N and alpha are assumptions the owner may change.
 - **Grade.** *Verified* as counts for these renders, this prompt and this model version on
   this date.
 
+### Part 2 pilot results (2026-12-03)
+
+Stages 0 and 1 are done; the rules above were not changed. These are counts on 12 stones
+and carry no verdict.
+
+- **Dry run (stage 0, never scored).** The three stored renders went out and came back
+  for 0.03 USD. The images are sent at their own size (603 to 873 px on the long side),
+  upright, with no metadata. Today's tool marked nothing "likely" on these three.
+- **Pilot (stage 1).** Sheet 100, 12 stones as drawn; look images 603 to 843 px on the
+  long side. All 12 calls answered. The key was computed, and its minimums fixed, before
+  the first answer. "Reported" counts the shown and absent stones only; marginal stones
+  are tabled apart.
+
+  | Word | Shown | Marginal | Absent | Reader reported | Right | Missed | Reported on absent | Tool reported | Tool right |
+  |---|---|---|---|---|---|---|---|---|---|
+  | fortification | 12 | 0 | 0 | 12 | 12 | 0 | none absent | 4 | 4 |
+  | waterline | 2 | 0 | 10 | 2 | 2 | 0 | 0 | 1 | 1 |
+  | fortification_waterline | 2 | 0 | 10 | 2 | 2 | 0 | 0 | 1 | 1 |
+  | quartz_centre | 5 | 3 | 4 | 3 | 3 | 2 | 0 | no such word | |
+  | quartz_geode | 5 | 3 | 4 | 3 | 3 | 2 | 0 | 0 | 0 |
+  | open_void | 3 | 1 | 8 | 3 | 2 | 1 | 1 | no such word | |
+  | eye | 1 | 0 | 11 | 2 | 1 | 0 | 1 | 1 | 1 |
+  | tube | 0 | 2 | 10 | 0 | 0 | 0 | 0 | 0 | 0 |
+  | moss | 2 | 0 | 10 | 2 | 2 | 0 | 0 | 1 | 1 |
+  | plume | 2 | 0 | 10 | 1 | 1 | 1 | 0 | 0 | 0 |
+  | stick | 0 | 1 | 11 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+  On the marginal stones the reader said yes to quartz centre on 2 of 3, to open void on
+  1 of 1, to tube on 0 of 2 and to stick on 0 of 1. Neither reader reported a seam,
+  botryoidal surface, shadow or iris on any stone.
+- **Fortification cannot be tested here.** Every stone Nodule draws has wall bands, so no
+  stone is absent for the word and a reader that always said "fortification" would score
+  the same 12 of 12. It has no twin control either. The same will hold in stage 2, where
+  it and the two doubled words (quartz_geode, fortification_waterline) still take a share
+  of alpha.
+- **Host rock or rind.** The reader reported it on 11 of 12 stones: 7 of the 8 with a
+  rind in the recipe and all 4 without. Every look image paints host round the stone, as
+  the rules said, so the recipe's rind is not a key for what the picture shows; these
+  stay counts.
+- **Today's tool.** It marked something "likely" on 5 of 12 stones, 8 reports in all, and
+  every report was right by the key. It reported nothing on 7 stones, and nothing for
+  quartz-geode or plume.
+- **Stones near the minimums.** The minimums were set after seeing these face shares, and
+  several stones sit close to them: the hollow is 2.14 % of the face on stone 6 and
+  2.05 % on stone 8 (minimum 2 %); stone 6's quartz is 1.98 % (marginal); stone 7's early
+  crystals are 0.41 % (minimum 0.5 %, marginal); stone 6's plumes are 0.88 % (minimum
+  0.5 %). The one missed open void and the one missed plume are both on stone 6. Both
+  tubes are marginal at 0 %: neither crosses its stone's cut.
+- **Looked at afterwards, by eye (not part of the counts; the key stays as computed).**
+  Stone 1's quartz centre, amethyst in an onyx stone, draws near black like its dark
+  bands. Stone 4's quartz centre draws as smooth grey, much like the chalcedony round it.
+  Stone 6's small hollow draws as a dark crystal patch, which the reader called a quartz
+  centre and not a void. Stone 7's lowest floor layer draws as dark as the background;
+  it is bright in the backlit slice, so it is clear silica over the dark backing and not
+  a hole, and it is where the reader reported an open void. Stone 11's moss sits in
+  ringed sheaths, where the reader also reported an eye. These are leads for the owner's
+  eye, not explanations: a miss still mixes the reader's error with how the render
+  reads. No render code changes before stage 2 ends, so the stones stay comparable and
+  the renders are not tuned to the reader.
+- **Outlook for stage 2 (arithmetic, not a result).** The eight words that are picked for
+  (waterline, quartz centre, open void, eye, tube, moss, plume, stick) hold 15 shown
+  stones after the pilot and need 65 more to reach 10 each. The 40-stone cap will
+  probably stop the stage first; tube and stick, with no shown stone from three carriers,
+  are the likeliest to end below 10 and stay counts.
+- **Costs, measured.** The pilot render took 62 to 959 s a stone, 82 minutes in all (the
+  estimate was 1.5 to 3 hours). The 12 calls cost 0.14 USD, about 1.1 cents an image;
+  part 2 has spent 0.17 of its 3 USD.
+- **Grade.** *Verified* as counts for these 12 renders, this prompt and this model
+  version on this date. Twelve stones support no rate and no verdict.
+
 ## Consequences
 
 - A one-page summary goes to the owner: which parts of ID and look-alikes work now, which

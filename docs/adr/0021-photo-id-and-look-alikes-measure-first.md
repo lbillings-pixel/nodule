@@ -290,6 +290,59 @@ fails either way. Waterline (16 of 32) and botryoidal (8 of 16) sit exactly on t
 recall line, so one photo would turn either to "partly". Fortification "works" partly
 because it is on 4 photos in 5; the shuffles allow for that, which the old rule did not.
 
+### Part 3 rules (2026-12-03, fixed before any run)
+
+Written before anything has scored the private set. The set is 20 photos, one stone each;
+the key is `labels.json` in the private folder. **The key was proposed by Claude from
+viewing and confirmed by the owner as proposed** (2026-11-21), so it is the owner's key
+but not an independently drawn one. N, alpha and the split rule are assumptions the owner
+may change.
+
+- **3a. Forms.** The saved classifier of 2026-10-24 (the copy in
+  `runs/photo-id-measure/`), unchanged and not retrained, answers each photo as in 1b
+  (a form is reported at probability 0.5 or more).
+- **3c. Features, the probe, reported apart.** One regression per feature label with 1c's
+  settings and no simulated slabs, trained once on all of today's tuning photos of the
+  library, then applied to the 20. It is not one of today's tools.
+- **Scores.** For each name: right / reported, found / labelled, and the amendment's
+  excess hits (right minus reported times the base rate among the 20). The top answer is
+  set against always naming the most common form. A labelled form the saved classifier
+  cannot name is listed as "cannot be named" and counts as missed.
+- **Verdicts only at 10 stones.** The 10-specimen minimum stays, so most names give counts
+  only, as in 1b. A name on all 20 photos cannot be judged: its excess is zero whatever is
+  reported. Where a name reaches 10 stones, the amendment's test applies: "works now"
+  needs p at most 0.05 / k, precision at least 0.8 and recall at least 0.5; "partly" the
+  same without the recall floor; otherwise "no". k is the number of 3a and 3c names with
+  10 to 19 stones (unsure read as absent).
+- **The null.** The answers are fixed, so the test is exact and cheap: 9999 shuffles
+  (seed 0) move each photo's whole label list, unsure marks included, onto another photo.
+  p = (1 + shuffles whose excess is at least the real one) / 10000; ties count against.
+- **Unsure.** Scored twice, unsure read as absent and as present. A verdict stands only if
+  both readings give it.
+- **Negative control.** 20 further shuffles (seed 10001) are each scored as if real
+  against the same null. If 4 or more pass any name, the rule is broken and no verdict
+  stands.
+- **The split, drawn after the scores and before anything is tuned.** 10 stones for
+  training, 10 sealed. Shuffles of the 20 names (NumPy generator, seeds 0, 1, 2, ...) are
+  tried in order; the first whose two halves each hold every form that is on at least 2
+  stones (unsure read as absent) is the split. No redraw. A form on one stone falls where
+  it falls. The sealed half is sealed from tuning, not from the developer: Claude has
+  viewed all 20.
+- **Records.** Per-photo rows stay in gitignored folders. This record gives aggregates
+  only. The private photos' embeddings are not saved to the cache.
+- **Grade.** *Verified* as counts, for these 20 photos under these conditions. Appearance
+  only (ADR 0002).
+
+**Sending the private set to the Claude API (owner, 2026-12-03).** The owner approved
+sending the private photos to the Claude API for private development (for example a trial
+of a vision model as the ID tool). This is an exception to "never to any external service"
+for that service and purpose only. Image bytes only are sent, with no file names. The
+photos still never enter a repository, a commit, an artifact or a distribution. Because
+the key was drafted by Claude, a Claude model scored against it measures agreement with a
+Claude-drafted key; the library photos, which the owner labelled independently, are the
+main test bed for any such trial, and the private 20 a secondary figure. That trial's
+rules are written before it runs.
+
 ## Consequences
 
 - A one-page summary goes to the owner: which parts of ID and look-alikes work now, which

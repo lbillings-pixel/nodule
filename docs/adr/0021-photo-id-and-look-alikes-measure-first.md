@@ -552,6 +552,29 @@ on. Most forms still miss the 0.8 precision floor, and some of that is the key. 
 test slice is now spent: a revised prompt scored on it would be tuned on it, so a
 tuned-prompt figure needs freshly labelled photos.
 
+### The owner's feature audit (2026-12-03)
+
+The owner answered the four feature questions (yes, no or can't tell) on the 20 photos
+drawn in advance, with the prompt's definitions and without the models' answers
+(`runs/photo-id-measure/vision-audit.json`, local). Counts on the photos where the owner
+gave a yes or a no; 20 photos give counts, not rates. *Verified* as counts.
+
+| Question | Owner: yes / no / can't tell | Opus 5.5 agrees | Haiku 5.5 agrees | Old library key agrees |
+|---|---|---|---|---|
+| quartz centre | 11 / 3 / 6 | 10 of 14 (0 false yes, 4 missed) | 11 of 14 (0 false, 3 missed) | 10 of 14 |
+| open void | 5 / 10 / 5 | 13 of 15 (1 false, 1 missed) | 13 of 15 (1 false, 1 missed) | 14 of 15 |
+| host rock or rind | 16 / 2 / 2 | 17 of 18 (0 false, 1 missed) | 17 of 18 (0 false, 1 missed) | 8 of 18 |
+| inclusions | 2 / 2 / 16 | 4 of 4 | 3 of 4 | 2 of 4 |
+
+- **Host rock or rind:** both models agree with the owner on 17 of 18, where the old key
+  agrees on 8 of 18 (it marks 6 of the 20). The "false" reports against the old key were
+  the key's omissions, as part 3 suggested.
+- **Quartz centre and open void:** the models make no or few false reports; Opus misses
+  4 of the owner's 11 quartz centres.
+- **Inclusions cannot be scored:** the owner could not tell on 16 of 20 photos, so the
+  question as worded is not answerable from a photo, by the owner or by a model (Opus
+  said yes on 4 of those 16, Haiku on 11). It needs a narrower definition or dropping.
+
 ## Consequences
 
 - A one-page summary goes to the owner: which parts of ID and look-alikes work now, which

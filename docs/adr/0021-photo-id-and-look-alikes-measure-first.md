@@ -343,6 +343,72 @@ Claude-drafted key; the library photos, which the owner labelled independently, 
 main test bed for any such trial, and the private 20 a secondary figure. That trial's
 rules are written before it runs.
 
+### Part 3 results (2026-12-03)
+
+The rules above were committed (ec50f01) before the run. The run took 8 s with a peak of
+0.30 GB; the records are `runs/photo-id-measure/part3.json` and `part3-split.json`
+(local). k is 3 (fortification, host rock, inclusions), so a pass needs p at most 0.0167.
+No control shuffle passed anything (0 of 20, both readings). Counts are with unsure read
+as absent; *verified* as counts for these 20 photos, appearance only (ADR 0002).
+
+**3a, forms (today's tool).** The top answer was right on 18 of 20 photos, against 16 of
+20 for always answering "fortification". Every photo got an answer.
+
+| Form | Right / reported | Found / labelled | Verdict |
+|---|---|---|---|
+| fortification | 16 / 18 | 16 / 16 | unsettled by unsure labels (no, p 0.033 / works now, p 0.017) |
+| plume | 2 / 2 | 2 / 3 | counts only |
+| botryoidal | 1 / 1 | 1 / 3 | counts only |
+| quartz-geode | 1 / 1 | 1 / 4 | counts only |
+| moss | 1 / 3 | 1 / 1 | counts only |
+| eye | 0 / 0 | 0 / 2 | counts only |
+
+Tube is only ever unsure in the key (5 photos) and was never reported.
+
+**3c, the feature probe (reported apart; not one of today's tools).**
+
+| Feature | Right / reported | Found / labelled | Verdict |
+|---|---|---|---|
+| host rock | 1 / 1 | 1 / 13 | no (p 0.65) |
+| inclusions | 0 / 0 | 0 / 11 | no |
+| quartz core | 4 / 6 | 4 / 5 | counts only |
+| open cavity | 2 / 9 | 2 / 4 | counts only |
+| polished | 0 / 0 | 0 / 20 | cannot be judged (on every photo) |
+
+What this says, without new verdicts: the form tool finds fortification on every stone
+that has it, but with fortification on 16 of 20 these photos cannot separate that from
+always saying so (the two readings of unsure fall either side of the line). Of the 13
+labels of other forms it found 5, with 2 false reports (both moss). 20 stones give
+counts, not rates.
+
+**3c is inconclusive: the two keys use the feature labels differently.** The probe names
+host rock on 1 of 13, inclusions on 0 of 11 and polished on 0 of 20, but those are the
+three features the private key marks far more often than the library labels do:
+
+| Feature | Library tuning photos (230) | Private key (20) |
+|---|---|---|
+| polished | 21 (9 %) | 20 (100 %) |
+| host rock | 25 (11 %) | 13 (65 %) |
+| inclusions | 21 (9 %) | 11 (55 %) |
+| quartz core | 85 (37 %) | 5 (25 %) |
+| open cavity | 51 (22 %) | 4 (20 %) |
+
+The two features marked at similar rates are the two the probe does report (quartz core
+4 of 5 found with 2 false; open cavity 2 of 4 with 7 false). So these counts cannot
+separate a probe that fails on new photos from a key that applies "polished", "host rock"
+and "inclusions" more freely than the owner's library labelling did (the private key was
+drafted by Claude). A check after the run rules out a pipeline fault: applied to its own
+230 training photos the probe reports each feature about as often as it is labelled
+(polished 22 against 21, host rock 26 against 25, inclusions 21 against 21, open cavity
+54 against 51, quartz core 84 against 85), and a library photo embedded
+directly matches its cached vector exactly. Before features are scored again, by this
+probe or a vision model, each feature needs one written definition (open). The run used
+the venv as it stood before the 2026-12-03 dependency updates (numpy 2.5.4).
+
+**The split.** Seed 0 was the first to pass: 10 training stones and 10 sealed, each side
+holding fortification (8 and 8), quartz-geode (2 and 2), botryoidal (2 and 1), plume (1
+and 2) and eye (1 and 1). Moss is on one stone and fell where it fell.
+
 ## Consequences
 
 - A one-page summary goes to the owner: which parts of ID and look-alikes work now, which

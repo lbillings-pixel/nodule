@@ -573,7 +573,8 @@ gave a yes or a no; 20 photos give counts, not rates. *Verified* as counts.
   4 of the owner's 11 quartz centres.
 - **Inclusions cannot be scored:** the owner could not tell on 16 of 20 photos, so the
   question as worded is not answerable from a photo, by the owner or by a model (Opus
-  said yes on 4 of those 16, Haiku on 11). It needs a narrower definition or dropping.
+  said yes on 4 of those 16, Haiku on 11). The owner dropped the general question
+  (2026-12-03): the kinds the look-alike needs (moss, plume, tube) are asked as forms.
 
 ## Consequences
 

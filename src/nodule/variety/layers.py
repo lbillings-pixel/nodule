@@ -75,16 +75,16 @@ FLOOR_SHIFT_SHARE = 0.5
 # A thick clear floor layer is drawn less clear (owner 2026-12-03, ADR 0019 s.6.12; from
 # ADR 0021's part 2 pilot). A cavity's narrow bottom fills fastest, so a floor's first
 # layers are its thickest (sheet 100 stone 7: 6.0 mm in a 0.54 mm stone), and one drawn
-# clear and free of pigment shows the look's whole depth: it drew as dark as the backdrop
-# and read as a gap. Where floor chalcedony clearer than FLOOR_CLEAR_FROM and with
-# impurity below FLOOR_CLEAR_IRON runs for FLOOR_CLEAR_MM or more of the floor's height,
-# its translucency is capped at FLOOR_CLEAR_CAP (the owner's "B", half as clear). Thin
-# clear bands keep their depth (item 16's look). All `effective`. The cap is the owner's
-# pick; the three limits are assumptions set on four renders (ADR 0019's table): 6.0 mm
-# drew as a gap, 2.6 mm as a dark band, and a 4.0 mm stretch with impurity 0.31 drew
-# light. Measured on the stone alone (`clear_floor_ranges`), never on a cut.
+# clear shows the look's whole depth: it drew as dark as the backdrop and read as a gap.
+# Where floor chalcedony clearer than FLOOR_CLEAR_FROM runs for FLOOR_CLEAR_MM or more of
+# the floor's height, its translucency is capped at FLOOR_CLEAR_CAP (the owner's "B",
+# half as clear), whatever its pigment (owner, 2026-12-04: a first version passed by
+# layers with impurity of 0.2 or more, and a 5.7 mm layer at 0.23 still drew as a gap).
+# Thin clear bands keep their depth (item 16's look). All `effective`. The cap is the
+# owner's pick; the two limits are assumptions set on a few renders (ADR 0019's table):
+# 6.0 mm drew as a gap, 2.6 mm as a dark band. Measured on the stone alone
+# (`clear_floor_ranges`), never on a cut.
 FLOOR_CLEAR_FROM = 0.6
-FLOOR_CLEAR_IRON = 0.2
 FLOOR_CLEAR_MM = 3.0
 FLOOR_CLEAR_CAP = 0.45
 FLOOR_COLUMN_MM = 0.02  # the measuring column's step
@@ -906,8 +906,8 @@ def lowest_point(solid: Solid, gravity: FloatArray) -> FloatArray:
 def clear_floor_stretches(
     specimen: Specimen, growth: Growth, gravity: FloatArray
 ) -> list[tuple[float, float, float]]:
-    """(first growth time, last growth time, mm) of every stretch of clear, pigment-poor
-    floor chalcedony (FLOOR_CLEAR_FROM, FLOOR_CLEAR_IRON) on a column up from the
+    """(first growth time, last growth time, mm) of every stretch of clear floor
+    chalcedony (FLOOR_CLEAR_FROM, whatever its pigment) on a column up from the
     cavity's lowest point, FLOOR_COLUMN_MM a step: floor layers lie level (agatesim
     fills the open space from its lowest point), so the column crosses each at its full
     height. A stretch runs while the floor's own points stay clear; what else the column
@@ -922,9 +922,7 @@ def clear_floor_stretches(
     t = np.nan_to_num(f.t_dep, nan=-1.0).astype(np.float64)
     floor = inside & (f.phase == Phase.CHALCEDONY) & (t >= growth.plumes_end) & (t < growth.start)
     at = np.flatnonzero(floor)  # the floor's points on the column, bottom first
-    clear = (f.translucency[at] > FLOOR_CLEAR_FROM) & (
-        np.nan_to_num(f.impurity[at], nan=0.0) < FLOOR_CLEAR_IRON
-    )
+    clear = f.translucency[at] > FLOOR_CLEAR_FROM
     edges = np.flatnonzero(np.diff(np.concatenate(([False], clear, [False])).astype(np.int8)))
     return [
         (

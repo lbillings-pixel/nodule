@@ -825,11 +825,16 @@ pooled with sheet 100.
   settled the look before this sheet existed; whether to reopen it is theirs to decide.
   If it is reopened, sheet 101 leaves the verdict count under the rule above and a third
   pilot is due.
-- **Outlook for stage 2 (arithmetic, not a result).** Sheet 101 stays in the verdict
-  count only if no rule or render changes after it. Its stones then give the eight
-  picked words 17 shown stones (waterline 3, quartz centre 6, open void 4, eye 0, tube
-  1, moss 2, plume 0, stick 1); 63 more are needed to reach 10 each, so the 40-stone cap
-  will probably stop the stage first.
+- **Owner's decision (2026-12-04): one last look round.** The owner chose to reopen the
+  look for this one rule, saw the plain rule (every clear floor layer of 3 mm or more,
+  whatever its pigment) before and after on stones 101/11, 101/12 and 100/10, by eye and
+  with no reader answer on the changed renders, and chose it; it is built (ADR 0019
+  s.6.12) and the look is called settled again. This is an amendment under the rules
+  above: sheet 101's 12 stones leave the verdict count and stay here as counts. The
+  owner also accepted a closing rule: from here until stage 2 ends, a new look lead is
+  written down and not fixed. The third pilot takes sheet 102, all 12 stones as drawn;
+  stage 2's picked stones start at sheet 103. Neither was drawn or built before this
+  decision.
 - **Costs, measured.** The render took 70 to 1,058 s a stone, 90 minutes in all. The 12
   calls cost 0.14 USD; part 2 has spent 0.31 of its 3 USD.
 - **Grade.** *Verified* as counts for these 12 renders, this prompt and this model

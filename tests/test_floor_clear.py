@@ -39,7 +39,7 @@ def built(r: StoneRecipe) -> tuple[Specimen, VarietyLayers, Growth, FloatArray]:
 def test_a_thick_clear_floor_layer_is_capped_and_nothing_else(
     sheets: list[StoneRecipe],
 ) -> None:
-    """Sheet 3 stone 8's first floor layer is clear, free of pigment and over 5 mm thick:
+    """Sheet 3 stone 8's first floor layer is clear and over 5 mm thick:
     `build` caps it at FLOOR_CLEAR_CAP. Controls on the same stone: the thinner clear
     stretches are the same before and after, and along the measuring column nothing but
     that layer's translucency changes."""
@@ -71,6 +71,34 @@ def test_a_thick_clear_floor_layer_is_capped_and_nothing_else(
     assert np.array_equal(f1.translucency[~hit], f0.translucency[~hit], equal_nan=True)
     assert np.array_equal(f1.phase, f0.phase)
     assert np.array_equal(f1.impurity, f0.impurity, equal_nan=True)
+
+
+def test_a_thick_clear_layer_with_pigment_is_capped_too(sheets: list[StoneRecipe]) -> None:
+    """Sheet 11 stone 7 (iron): its thick clear floor stretch carries pigment (impurity
+    of 0.2 or more on the column). A first version of the rule passed such layers by, and
+    one still drew as a gap (owner, 2026-12-04); it is capped like a pigment-free one."""
+    r = stone(sheets, 11, 7)
+    specimen, layers, growth, gravity = built(r)
+    bare = replace(specimen, layers=replace(layers, floor_caps=()))
+    thick = [s for s in clear_floor_stretches(bare, growth, gravity) if s[2] >= FLOOR_CLEAR_MM]
+    assert thick
+    assert layers.floor_caps == tuple((a, b) for a, b, _ in thick)
+
+    solid = specimen.volume.solid
+    n = int((solid.support(gravity) + solid.support(-gravity)) / FLOOR_COLUMN_MM)
+    up = ((np.arange(n) + 0.5) * FLOOR_COLUMN_MM)[:, None]
+    column = lowest_point(solid, gravity)[None, :] - gravity[None, :] * up
+    f0, inside = bare.step_fields(column)
+    f1, _ = specimen.step_fields(column)
+    t = np.nan_to_num(f0.t_dep, nan=-1.0)
+    hit = np.zeros(n, bool)
+    for a, b in layers.floor_caps:
+        hit |= (t >= a) & (t <= b)
+    hit &= inside & (f0.phase == Phase.CHALCEDONY)
+    assert hit.sum() * FLOOR_COLUMN_MM >= FLOOR_CLEAR_MM
+    assert np.nanmax(f0.impurity[hit]) >= 0.2
+    assert np.array_equal(f1.translucency[hit], np.minimum(f0.translucency[hit], FLOOR_CLEAR_CAP))
+    assert np.array_equal(f1.translucency[~hit], f0.translucency[~hit], equal_nan=True)
 
 
 def test_negative_controls_take_no_cap(sheets: list[StoneRecipe]) -> None:

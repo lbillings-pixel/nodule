@@ -974,7 +974,7 @@ stones none; white fine needles alone take the finer grid, within the budget
        6.0 mm high at the cavity's lowest point (4.8 mm on the cut) in a stone with
        0.54 mm bands, translucency 0.76, no impurity. A
        cavity's narrow bottom fills fastest (agatesim settles by volume), so a floor's
-       first layers are its thickest, and a clear one free of pigment shows the look's
+       first layers are its thickest, and a clear one shows the look's
        whole depth (item 16). Not a fault of the code. Probe
        (runs/look-leads/floor_probe.py; the record's translucency capped for that band's
        steps, no source change): caps 0.45 and 0.25; the owner chose 0.45, "half as
@@ -997,14 +997,31 @@ stones none; white fine needles alone take the finer grid, within the budget
        A very clear band draws dark at any height (the depth look the owner chose with
        item 16), so darkness alone is no fault; a dark band several millimetres high is
        what reads as a gap. *The rule* (`layers.clear_floor_ranges`, `floor_capped`):
-       where floor chalcedony clearer than `FLOOR_CLEAR_FROM` (0.6) and with impurity
-       below `FLOOR_CLEAR_IRON` (0.2) runs for `FLOOR_CLEAR_MM` (3 mm) or more of the
-       floor's height, its translucency is capped at `FLOOR_CLEAR_CAP` (0.45). All
-       `effective`. The cap is the owner's pick, made on the 5.0 mm layer. The three
-       limits are Claude's assumptions, read off the table (6.0 mm a gap; that 2.6 to
-       2.7 mm still reads as a band is Claude's reading, and the 2.7 and 2.1 mm
-       stretches draw nearly as dark as the gap; impurity 0.31 drew light at 4.0 mm); the owner was shown the edge (10/9
-       unchanged, 11/10 before and after) with the confirmation sheets. The height is
+       where floor chalcedony clearer than `FLOOR_CLEAR_FROM` (0.6) runs for
+       `FLOOR_CLEAR_MM` (3 mm) or more of the floor's height, its translucency is capped
+       at `FLOOR_CLEAR_CAP` (0.45), whatever its pigment. All `effective`. The cap is
+       the owner's pick, made on the 6.0 mm layer. The two limits are Claude's
+       assumptions, read off the table (6.0 mm a gap; that 2.6 to 2.7 mm still reads as
+       a band is Claude's reading, and the 2.7 and 2.1 mm stretches draw nearly as dark
+       as the gap); the owner was shown the edge (10/9 unchanged, 11/10 before and
+       after) with the confirmation sheets.
+       *The pigment clause, built and withdrawn (2026-12-04).* The first build also
+       asked for impurity below 0.2, Claude's assumption from one render (100/10,
+       impurity 0.31, drew light) and not part of the owner's pick; it kept the rule to
+       4 of the 30 floor stones then seen. On the next unseen sheet (ADR 0021's repeat
+       pilot) a 5.7 mm layer with translucency 0.82 and impurity 0.23 drew at grey 56
+       against the backdrop's 67, a gap again (101/11), and 4.6 mm of clear floor with
+       impurity 0.30 to 0.55 drew near black in an iron stone (101/12). So impurity does
+       not tell which thick clear layers draw dark. The owner was shown the plain rule
+       on three stones, before and after (runs/look-leads/plain_rule.py, the limit
+       patched and no source change; plain-rule-before-after.png): 101/11's gap and the
+       broad dark band in the middle of its floor turn pale, 101/12's bottom turns tan,
+       and the control 100/10 changes on 1.9 % of its image, lighter (mean 127 to 162 of
+       255 there). They chose the plain rule, knowing five more seen stones change
+       unseen. With it 12 of the 33 seen floor stones are capped (sheets 0-11, 100,
+       101; runs/look-leads/caps-all.txt): the four below over the same growth times as
+       before, and 5/4, 5/7, 6/11, 7/11, 11/7, 100/10, 101/11 (two stretches) and
+       101/12; the built ranges on the three shown stones equal the probe's. The height is
        measured on the stone alone: a column up from the cavity's lowest point, 0.02 mm a
        step, read from the per-step fields without the roughness, so no cut, pixel size
        or random draw enters; a stretch runs while the floor's own points stay clear
@@ -1019,12 +1036,14 @@ stones none; white fine needles alone take the finer grid, within the budget
        cut, the preview and the render's record agree.
        Checked against baselines saved first (runs/look-leads/floor_check.py): of sheet
        100's twelve cuts only stone 7's translucency differs, on 4.7 % of its face, at
-       most 0.45 there; of the 30 floor stones on sheets 0-11 and 100, four are capped
-       (3/8 at 5.7 mm, 8/11 at 4.4, 11/10 at 3.7, 100/7 at 6.0), and the thickest
-       uncapped stretch is 2.7 mm (2/1, and 11/10's second layer). Tests (test_floor_clear): sheet 3 stone 8's
-       layer is capped and nothing else on its column changes; controls: a floor with
-       thin clear bands only (4/6), a thick stretch not clear enough (0/2, carnelian) and
-       a stone with no floor take no cap.
+       most 0.45 there; of the 30 floor stones on sheets 0-11 and 100, four were capped
+       under the first build (3/8 at 5.7 mm, 8/11 at 4.4, 11/10 at 3.7, 100/7 at 6.0),
+       and its thickest uncapped pigment-poor stretch was 2.7 mm (2/1, and 11/10's
+       second layer). Tests (test_floor_clear): sheet 3 stone 8's layer is capped and
+       nothing else on its column changes; sheet 11 stone 7's thick clear layer, which
+       carries pigment, is capped too; controls: a floor with thin clear bands only
+       (4/6), a thick stretch not clear enough (0/2, carnelian) and a stone with no
+       floor take no cap.
        Through the shipped path: stone 7's look differs from the probe's 0.45 panel by
        0.06 of 255 on average; control as above (stone 3, the same bytes). In the backlit
        slice the capped layer passes less light (grey-beige where it was white). Sheet 11

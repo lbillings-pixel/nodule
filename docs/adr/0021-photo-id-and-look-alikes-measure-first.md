@@ -731,8 +731,16 @@ and carry no verdict.
   a hole, and it is where the reader reported an open void. Stone 11's moss sits in
   ringed sheaths, where the reader also reported an eye. These are leads for the owner's
   eye, not explanations: a miss still mixes the reader's error with how the render
-  reads. No render code changes before stage 2 ends, so the stones stay comparable and
-  the renders are not tuned to the reader.
+  reads.
+- **Owner's decisions after the pilot (2026-12-03).** *Fix the look first.* The leads
+  on stones 1 and 7 are looked into and, where they are faults, fixed before stage 2;
+  the owner judges each change on a look sheet, by eye and not by the reader's answers,
+  so the renders are not tuned to the reader. This is an amendment under the rules
+  above: the pilot is repeated on a new unseen sheet once the look is settled, and
+  sheet 100's 12 stones leave the verdict count (they have been seen, and they remain
+  in this record as counts). No render code changes between that second pilot and the
+  end of stage 2. *Tube and stick:* the caps stay; if either word ends below 10 shown
+  stones it is reported as counts with no verdict.
 - **Outlook for stage 2 (arithmetic, not a result).** The eight words that are picked for
   (waterline, quartz centre, open void, eye, tube, moss, plume, stick) hold 15 shown
   stones after the pilot and need 65 more to reach 10 each. The 40-stone cap will

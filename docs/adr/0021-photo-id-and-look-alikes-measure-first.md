@@ -884,6 +884,15 @@ same rules, prompt and model. Counts on 12 stones, no verdict, not pooled with s
   the verdict count. It gives the eight picked words 18 shown stones (waterline 2,
   quartz centre 6, open void 4, eye 1, tube 1, moss 2, plume 2, stick 0); 62 more are
   needed to reach 10 each, so the 40-stone cap will probably stop the stage first.
+- **How the stage 2 rules read from here** (fixed before any key of sheet 103 exists).
+  Sheet 102 stands where the rules say "the pilot": its shown stones count toward each
+  word's 10. Its 12 stones are not picked stones and do not count toward the 40-stone
+  cap. Picking starts at sheet 103, and the paired twins come from picked stones only.
+- **Stage 2's render time, estimated again.** Over the three pilot sheets the 26 stones
+  that show a picked word took 662 s on average (median 379 s, longest 3,128 s); the 10
+  others took 164 s. Forty picked stones and up to 24 twins at those means are 8.5 to
+  12 hours on the GPU. The last estimate ran 1.6 times low, so up to 19 hours is
+  possible.
 - **Costs, measured.** The render took 82 to 3,128 s a stone, 148 minutes in all, where
   1.5 hours was estimated. The 12 calls cost 0.14 USD; part 2 has spent 0.45 of its
   3 USD.

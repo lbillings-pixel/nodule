@@ -971,7 +971,8 @@ stones none; white fine needles alone take the finer grid, within the budget
        part 2 pilot).* On sheet 100 stone 7 the floor's first layer drew as dark as the
        backdrop (mean 62, 62, 59 of 255 against the backdrop's 68, 66, 66) and the reader
        reported an open void there. It is no hole: the cut holds chalcedony, one band
-       5.0 mm high in a stone with 0.54 mm bands, translucency 0.76, no impurity. A
+       6.0 mm high at the cavity's lowest point (4.8 mm on the cut) in a stone with
+       0.54 mm bands, translucency 0.76, no impurity. A
        cavity's narrow bottom fills fastest (agatesim settles by volume), so a floor's
        first layers are its thickest, and a clear one free of pigment shows the look's
        whole depth (item 16). Not a fault of the code. Probe
@@ -984,14 +985,14 @@ stones none; white fine needles alone take the finer grid, within the budget
 
        | Stone | Stretch, mm | Translucency | Impurity | Look, mean of 255 |
        |---|---|---|---|---|
-       | 100/7 | 5.02 | 0.76 | 0.00 | 61 (backdrop 67): read as a gap |
+       | 100/7 | 5.96 | 0.76 | 0.00 | 61 (backdrop 67): read as a gap |
+       | 100/10 | 4.02 | 0.70 | 0.31 | 116 |
        | 11/10 | 3.66 | 0.78 | 0.12 | 81 |
-       | 100/10 | 3.16 | 0.70 | 0.31 | 116 |
+       | 11/10 | 2.74 | 0.87 | 0.08 | 72 |
        | 10/9 | 2.64 | 0.84 | 0.06 | 93 |
-       | 11/10 | 2.18 | 0.87 | 0.08 | 72 |
-       | 10/9 | 1.60 | 0.88 | 0.14 | 69 |
-       | 11/10 | 1.58, 1.06 | 0.78 | 0.13 | 88, 89 |
-       | 100/7 | 0.98, 0.96 | 0.68, 0.80 | 0.11, 0.14 | 122, 116 |
+       | 10/9 | 2.10 | 0.88 | 0.14 | 69 |
+       | 11/10 | 1.58, 1.04 | 0.78 | 0.13 | 88, 89 |
+       | 100/7 | 0.96, 0.96 | 0.68, 0.80 | 0.11, 0.14 | 122, 116 |
 
        A very clear band draws dark at any height (the depth look the owner chose with
        item 16), so darkness alone is no fault; a dark band several millimetres high is
@@ -999,23 +1000,35 @@ stones none; white fine needles alone take the finer grid, within the budget
        where floor chalcedony clearer than `FLOOR_CLEAR_FROM` (0.6) and with impurity
        below `FLOOR_CLEAR_IRON` (0.2) runs for `FLOOR_CLEAR_MM` (3 mm) or more of the
        floor's height, its translucency is capped at `FLOOR_CLEAR_CAP` (0.45). All
-       `effective`; the cap is the owner's pick, the three limits are assumptions read
-       off the table (5.0 mm a gap, 2.6 mm a band; impurity 0.31 drew light). The height
-       is measured on the stone alone: a column up from the cavity's lowest point (found
-       on a lattice), 0.02 mm a step, read from the per-step fields without the
-       roughness, so no cut, pixel size or random draw enters. `build` stores the
-       growth-time ranges; `per_step` applies the cap to the step's values, so the cut,
-       the preview and the render's record agree.
+       `effective`. The cap is the owner's pick, made on the 5.0 mm layer. The three
+       limits are Claude's assumptions, read off the table (6.0 mm a gap; that 2.6 to
+       2.7 mm still reads as a band is Claude's reading, and the 2.7 and 2.1 mm
+       stretches draw nearly as dark as the gap; impurity 0.31 drew light at 4.0 mm); the owner was shown the edge (10/9
+       unchanged, 11/10 before and after) with the confirmation sheets. The height is
+       measured on the stone alone: a column up from the cavity's lowest point, 0.02 mm a
+       step, read from the per-step fields without the roughness, so no cut, pixel size
+       or random draw enters; a stretch runs while the floor's own points stay clear
+       (an early crystal or a bulge of the wall on the column does not end it). The
+       lowest point comes from a lattice search that keeps every lattice point within a
+       step of the lowest: a first version followed one point only and came to rest up
+       to 2.3 mm above the bottom where a broad bottom tied many (found before any use
+       beyond sheet 100; runs/look-leads/column_check.py). Now the column's foot lies
+       within 0.015 mm of the lowest point on all 30 seen floor stones, the floor's run
+       on it is unbroken, and the measure takes 0.01 to 0.10 s a stone. `build` stores
+       the growth-time ranges; `per_step` applies the cap to the step's values, so the
+       cut, the preview and the render's record agree.
        Checked against baselines saved first (runs/look-leads/floor_check.py): of sheet
        100's twelve cuts only stone 7's translucency differs, on 4.7 % of its face, at
        most 0.45 there; of the 30 floor stones on sheets 0-11 and 100, four are capped
-       (3/8 at 5.5 mm, 8/11 at 4.1, 11/10 at 3.7, 100/7 at 5.0), and the thickest
-       uncapped stretch is 2.6 mm (10/9). Tests (test_floor_clear): sheet 3 stone 8's
+       (3/8 at 5.7 mm, 8/11 at 4.4, 11/10 at 3.7, 100/7 at 6.0), and the thickest
+       uncapped stretch is 2.7 mm (2/1, and 11/10's second layer). Tests (test_floor_clear): sheet 3 stone 8's
        layer is capped and nothing else on its column changes; controls: a floor with
        thin clear bands only (4/6), a thick stretch not clear enough (0/2, carnelian) and
        a stone with no floor take no cap.
        Through the shipped path: stone 7's look differs from the probe's 0.45 panel by
-       0.06 of 255 on average; control as above (stone 3, the same bytes).
+       0.06 of 255 on average; control as above (stone 3, the same bytes). In the backlit
+       slice the capped layer passes less light (grey-beige where it was white). Sheet 11
+       stone 10, where both rules act, was rendered before and after for the owner.
      - *Six-faced tips (step 6; 2026-11-20 night, the owner away; approved 2026-11-19).*
        Built in agatesim as ADR 0092 on its branch `six-faced-tips` (15ddc46; 5029fc7 the
        GPU's face choice without angles; 83ab9d0 its ADR note; not pushed: pushing and

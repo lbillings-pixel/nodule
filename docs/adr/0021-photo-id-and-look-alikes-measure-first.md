@@ -745,7 +745,7 @@ and carry no verdict.
   was a fault of the code: the look approved on 2026-11-18 (sheet 0 stone 11) redraws to
   the same pixels. Stone 1: a tinted quartz-filled centre was drawn perfectly clear, and
   where the cut only grazes it over black bands nothing sends light back. Stone 7: the
-  floor's first layer is 5.0 mm high, clear and free of pigment, so the look shows its
+  floor's first layer is 6.0 mm high at the deepest point, clear and free of pigment, so the look shows its
   whole depth. The owner chose both changes by eye from probe sheets, before any reader
   saw them: tinted filled centres take a little milk, each stone its own level; a clear,
   pigment-poor floor stretch of 3 mm or more is drawn half as clear. On sheet 100 only

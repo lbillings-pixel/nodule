@@ -75,7 +75,7 @@ def test_a_thick_clear_floor_layer_is_capped_and_nothing_else(
 
 def test_negative_controls_take_no_cap(sheets: list[StoneRecipe]) -> None:
     """No cap on: a floor whose clear stretches are all thin (sheet 4 stone 6, the
-    thickest about 1.1 mm); a thick floor stretch that is not clear enough (sheet 0 stone
+    thickest about 1.8 mm); a thick floor stretch that is not clear enough (sheet 0 stone
     2, carnelian, 8.9 mm between the cap and FLOOR_CLEAR_FROM); a stone with no floor."""
     thin = stone(sheets, 4, 6)
     specimen, layers, growth, gravity = built(thin)

@@ -74,14 +74,14 @@ CENTRE_SHIFT: dict[str, float] = {"small blades": 1.12, "fine needles": 1.0, "la
 FLOOR_SHIFT_SHARE = 0.5
 # A thick clear floor layer is drawn less clear (owner 2026-12-03, ADR 0019 s.6.12; from
 # ADR 0021's part 2 pilot). A cavity's narrow bottom fills fastest, so a floor's first
-# layers are its thickest (sheet 100 stone 7: 5.0 mm in a 0.54 mm stone), and one drawn
+# layers are its thickest (sheet 100 stone 7: 6.0 mm in a 0.54 mm stone), and one drawn
 # clear and free of pigment shows the look's whole depth: it drew as dark as the backdrop
 # and read as a gap. Where floor chalcedony clearer than FLOOR_CLEAR_FROM and with
 # impurity below FLOOR_CLEAR_IRON runs for FLOOR_CLEAR_MM or more of the floor's height,
 # its translucency is capped at FLOOR_CLEAR_CAP (the owner's "B", half as clear). Thin
 # clear bands keep their depth (item 16's look). All `effective`. The cap is the owner's
-# pick; the three limits are assumptions set on four renders (ADR 0019's table): 5.0 mm
-# drew as a gap, 2.6 mm as a dark band, and a 3.2 mm stretch with impurity 0.31 drew
+# pick; the three limits are assumptions set on four renders (ADR 0019's table): 6.0 mm
+# drew as a gap, 2.6 mm as a dark band, and a 4.0 mm stretch with impurity 0.31 drew
 # light. Measured on the stone alone (`clear_floor_ranges`), never on a cut.
 FLOOR_CLEAR_FROM = 0.6
 FLOOR_CLEAR_IRON = 0.2
@@ -875,50 +875,63 @@ def build(recipe: StoneRecipe, max_slope: float = MAX_SLOPE) -> tuple[Specimen, 
 
 
 def lowest_point(solid: Solid, gravity: FloatArray) -> FloatArray:
-    """A point of the cavity as far along gravity as a lattice finds: 17 points a side
-    over the bounds, then five times over the cell round the best (the last cell is under
-    a micrometre for a 60 mm stone)."""
+    """A point of the cavity as far along gravity as a lattice finds, to within
+    FLOOR_COLUMN_MM / 4: 17 points a side over the bounds, then again over the box of
+    every point within one lattice step (along gravity) of the lowest, a step wider each
+    way. Keeping all of those, not the first, matters: on a broad bottom many lattice
+    points tie, and the lowest point may lie under any of them."""
     lo, hi = (np.asarray(v, dtype=np.float64) for v in solid.bounds())
-    centre: FloatArray = (lo + hi) / 2
-    half: FloatArray = (hi - lo) / 2 * 1.02
-    steps = np.linspace(-1.0, 1.0, 17)
+    pad = (hi - lo) * 0.01
+    lo, hi = lo - pad, hi + pad
+    steps = np.linspace(0.0, 1.0, 17)
     a, b, c = np.meshgrid(steps, steps, steps, indexing="ij")
     unit: FloatArray = np.stack([a.ravel(), b.ravel(), c.ravel()], axis=1)
-    for _ in range(6):
-        p: FloatArray = centre + unit * half
+    best: FloatArray = (lo + hi) / 2
+    for _ in range(40):
+        cell: FloatArray = (hi - lo) / 16
+        p: FloatArray = lo + unit * (hi - lo)
         p = p[solid.contains(p)]
-        if len(p):
-            centre = p[np.argmax(p @ gravity)]
-        half = half / 8
-    return centre
+        if not len(p):
+            break
+        depth = p @ gravity
+        best = p[np.argmax(depth)]
+        reach = float(np.abs(gravity) @ cell)  # one lattice step along gravity
+        if reach < FLOOR_COLUMN_MM / 4:
+            break
+        near = p[depth >= depth.max() - reach]
+        lo, hi = near.min(axis=0) - cell, near.max(axis=0) + cell
+    return best
 
 
 def clear_floor_stretches(
     specimen: Specimen, growth: Growth, gravity: FloatArray
 ) -> list[tuple[float, float, float]]:
-    """(first growth time, last growth time, mm) of every contiguous stretch of clear,
-    pigment-poor floor chalcedony (FLOOR_CLEAR_FROM, FLOOR_CLEAR_IRON) on a column up from
-    the cavity's lowest point, FLOOR_COLUMN_MM a step: floor layers lie level (agatesim
+    """(first growth time, last growth time, mm) of every stretch of clear, pigment-poor
+    floor chalcedony (FLOOR_CLEAR_FROM, FLOOR_CLEAR_IRON) on a column up from the
+    cavity's lowest point, FLOOR_COLUMN_MM a step: floor layers lie level (agatesim
     fills the open space from its lowest point), so the column crosses each at its full
-    height. Read from the stone's per-step fields (`specimen` with its layers and no warp),
-    so it does not depend on any cut or pixel size."""
+    height. A stretch runs while the floor's own points stay clear; what else the column
+    meets on the way (an early crystal, a bulge of the wall) does not end it, since the
+    layer goes on round it. Read from the stone's per-step fields (`specimen` with its
+    layers and no warp), so it does not depend on any cut or pixel size."""
     solid = specimen.volume.solid
     low = lowest_point(solid, gravity)
     n = int((solid.support(gravity) + solid.support(-gravity)) / FLOOR_COLUMN_MM)
     up = ((np.arange(n) + 0.5) * FLOOR_COLUMN_MM)[:, None]
     f, inside = specimen.step_fields(low[None, :] - gravity[None, :] * up)
     t = np.nan_to_num(f.t_dep, nan=-1.0).astype(np.float64)
-    clear = (
-        inside
-        & (f.phase == Phase.CHALCEDONY)
-        & (t >= growth.plumes_end)
-        & (t < growth.start)
-        & (f.translucency > FLOOR_CLEAR_FROM)
-        & (np.nan_to_num(f.impurity, nan=0.0) < FLOOR_CLEAR_IRON)
+    floor = inside & (f.phase == Phase.CHALCEDONY) & (t >= growth.plumes_end) & (t < growth.start)
+    at = np.flatnonzero(floor)  # the floor's points on the column, bottom first
+    clear = (f.translucency[at] > FLOOR_CLEAR_FROM) & (
+        np.nan_to_num(f.impurity[at], nan=0.0) < FLOOR_CLEAR_IRON
     )
     edges = np.flatnonzero(np.diff(np.concatenate(([False], clear, [False])).astype(np.int8)))
     return [
-        (float(t[a:b].min()), float(t[a:b].max()), float((b - a) * FLOOR_COLUMN_MM))
+        (
+            float(t[at[a:b]].min()),
+            float(t[at[a:b]].max()),
+            float((at[b - 1] - at[a] + 1) * FLOOR_COLUMN_MM),
+        )
         for a, b in zip(edges[::2], edges[1::2], strict=True)
     ]
 

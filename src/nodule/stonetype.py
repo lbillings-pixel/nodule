@@ -54,14 +54,22 @@ JASPER_PALETTES: dict[str, dict[str, float]] = {
 }
 JASPER_IRON = (0.7, 0.95)
 JASPER_TRANSLUCENCY = 0.08  # share of the chalcedony's translucency kept (probe, by eye)
-JASPER_MOTTLE_CHANCE = 1 / 3  # assumption
-JASPER_CRACK_CHANCE = 1 / 3  # assumption
+JASPER_MOTTLE_CHANCE = 0.25  # owner, 2026-12-05: about 1 in 4
+# Owner, 2026-12-05: cracks rare, at most 15 % of opaque jasper. Drawn on non-pebbles only
+# (3 outlines in 4), so about 7.5 %, plus the hairlines that carry dendrites (about 5 %;
+# 0.15 here gave 17 % in all over 90 jasper stones).
+JASPER_CRACK_CHANCE = 0.10
+CRACK_APERTURE_SCALE = 0.5  # jasper cracks thinner (owner), by eye
+CRACK_HALO_MM = 0.1
 
 # Banded jasper (probe stones 11-12): red, white and grey-black bands at half translucency.
 BANDED_PALETTE = {"iron": 0.0, "hematite": 1.0, "white": 0.6, "manganese": 0.15}
 BANDED_IRON = 0.6
 BANDED_TRANSLUCENCY = 0.5
 BANDED_BAND_MM = (1.0, 2.5)
+# Flat (settled) layers: more and thinner (owner, 2026-12-05); a settled layer is several
+# times thicker than the band its growth step lays on the wall, hence the small width.
+FLAT_BAND_MM = (0.15, 0.4)
 BANDED_FLAT_SHARE = 0.5  # flat (settled) against wall-following; folded joins in step 2
 FLAT_FLOOR = 0.95  # a floor near 1 on a solid stone lays flat bands across it (probe)
 

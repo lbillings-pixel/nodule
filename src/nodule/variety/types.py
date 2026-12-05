@@ -14,7 +14,10 @@ import numpy as np
 
 from nodule.stonetype import (
     BANDED_BAND_MM,
+    CRACK_APERTURE_SCALE,
+    CRACK_HALO_MM,
     FAINT_BAND_MM,
+    FLAT_BAND_MM,
     FLAT_FLOOR,
     JASPER_CRACK_CHANCE,
     JASPER_MOTTLE_CHANCE,
@@ -23,7 +26,7 @@ from nodule.stonetype import (
     draw_type,
 )
 from nodule.variety.draw import draw_stone, with_dendrites
-from nodule.variety.recipe import StoneRecipe, quota
+from nodule.variety.recipe import FractureLayer, StoneRecipe, quota
 
 TYPE_KEY = 1000  # spawn key of the type stream: past every child `draw_sheet` spawns
 # Jasper reuses these nodule outlines (owner, ADR 0023 choice 2); carnelian and plain
@@ -32,6 +35,19 @@ OUTLINES = ("vesicle", "prolate", "irregular", "pebble")
 # Carnelian and plain chalcedony 1.0-5.5 cm [@volkert2023, p. 9] (`physical` range, one
 # deposit): pebbles keep their 12-20 mm, the others are drawn over 25-55 mm.
 SMALL_SIZE_MM = (25.0, 55.0)
+
+
+def thin_crack(f: FractureLayer) -> FractureLayer:
+    """A crack drawn thin for jasper: its stain does not pool (near-opaque jasper reads as
+    porous everywhere, so pooled stain swelled every crack into a band), a narrow halo
+    and a narrower aperture (effective, by eye)."""
+    return f.model_copy(
+        update={
+            "aperture_mm": f.aperture_mm * CRACK_APERTURE_SCALE,
+            "halo_mm": min(f.halo_mm, CRACK_HALO_MM),
+            "pool_mm": 0.0,
+        }
+    )
 
 
 def type_stone(index: int, seq: np.random.SeedSequence, kind: Kind, outline: str) -> StoneRecipe:
@@ -58,6 +74,8 @@ def type_stone(index: int, seq: np.random.SeedSequence, kind: Kind, outline: str
     update: dict[str, object] = {"stone_type": look.model_dump()}
     if look.bands == "faint":
         update["band_mm"] = float(np.random.default_rng(size_seq).uniform(*FAINT_BAND_MM))
+    elif look.bands == "flat":  # settled layers come out thicker than the walls' bands
+        update["band_mm"] = float(np.random.default_rng(size_seq).uniform(*FLAT_BAND_MM))
     elif kind == "banded-jasper":
         update["band_mm"] = float(np.random.default_rng(size_seq).uniform(*BANDED_BAND_MM))
     if look.bands == "flat":
@@ -69,6 +87,8 @@ def type_stone(index: int, seq: np.random.SeedSequence, kind: Kind, outline: str
             "solid": base.solid.model_dump() | {"size_mm": size},
             "cut": base.cut.model_dump() | {"offset_mm": base.cut.offset_mm * k},
         }
+    if base.fractures:  # thin cracks on jasper (owner, 2026-12-05): no pooled stain
+        update["fractures"] = tuple(thin_crack(f) for f in base.fractures)
     rec = StoneRecipe.model_validate(base.model_dump() | update)
     if jasper:  # keeps dendrites at their usual rate (ADR 0023 table)
         rec = with_dendrites(rec, np.random.default_rng(dendrite_seq))

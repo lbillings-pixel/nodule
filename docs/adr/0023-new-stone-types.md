@@ -201,11 +201,16 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   - carnelian bands none 70 %, faint 25 %, agate-like 5 %;
   - plain chalcedony none 75 %, faint 25 %;
   - unbanded contrast 0-0.06, faint 0.10-0.18 over 0.12-0.20 mm bands;
-  - opaque jasper red 40 %, yellow-brown 25 %, brown 20 %, green 15 %, each with mottle
-    and with cracks one stone in three;
+  - opaque jasper red 40 %, yellow-brown 25 %, brown 20 %, green 15 %;
   - banded jasper flat or wall-following, half each, bands 1.0-2.5 mm;
   - outlines vesicle, prolate, irregular, pebble in equal shares (no thunder eggs);
   - carnelian and plain chalcedony other than pebbles at 25-55 mm.
+- Owner, 2026-12-05, on the first look sheets: shares above confirmed; unbanded
+  carnelian's faint rings and darker centre acceptable; opaque jasper patches 1 in 4,
+  cracks at most 15 % and thinner (chance 0.10 on non-pebbles, no pooled stain, half
+  the aperture; with dendrite hairlines about 13 % in all); flat banded jasper more and
+  thinner layers (bands drawn 0.15-0.4 mm: a settled layer is several times thicker
+  than the wall band of the same growth step).
 - Banded jasper takes jasper's 0.006 loading, an untested choice (the probe rendered it
   at 0.0002); to check in its first render.
 - Sheets 0-11: recipes, two preview sheets (seeds 0 and 7), and every stone's volume

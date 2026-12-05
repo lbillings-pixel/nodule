@@ -12,6 +12,7 @@ from nodule.sheet import preview_rgb
 from nodule.specimen import SpecimenCut
 from nodule.stonetype import (
     CARNELIAN_PHI,
+    CRACK_HALO_MM,
     FAINT_BAND_MM,
     JASPER_PHI,
     KINDS,
@@ -98,6 +99,9 @@ def test_type_sheet_recipes(type_sheets: list[StoneRecipe]) -> None:
         if t.bands == "none":
             assert UNBANDED_CONTRAST[0] <= t.contrast <= UNBANDED_CONTRAST[1]
         assert (r.floor > 0) == (t.bands == "flat")
+        for f in r.fractures:  # thin jasper cracks (owner, 2026-12-05)
+            assert f.pool_mm == 0
+            assert f.halo_mm <= CRACK_HALO_MM
         volume_config(r)  # a valid agatesim run
 
 

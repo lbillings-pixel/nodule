@@ -243,6 +243,13 @@ showed no advantage over a random stone of the same kind
 identification stand. What the app offers beside the ID is for the feature-freeze
 record. "Photo to recipe" in the list below is tabled with it.
 
+Update, 2026-12-05: new stone types before the feature freeze (owner's list of
+2026-12-03, plus puddingstone): carnelian and sard, plain chalcedony, opaque, banded and
+brecciated jasper, puddingstone ([ADR 0023](adr/0023-new-stone-types.md)). Build order:
+the type generator (own stream; sheets 0-11 unchanged), folded bands, the fragment layer,
+the goethite fix for yellow jasper renders. Then the feature-freeze record and platform
+options.
+
 ## Follow-on projects (when the feature work pauses)
 
 In this order (ideas doc, section 4):

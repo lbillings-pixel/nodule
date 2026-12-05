@@ -1,0 +1,179 @@
+# 23. New stone types: carnelian and sard, plain chalcedony, jasper, puddingstone
+
+- Status: accepted (owner, 2026-12-05): the types, their taxonomy and the two new layers
+  below. Built in later sessions; the look-sheet numbers here are a throwaway probe's.
+- Date: 2026-12-05
+- Builds on: [ADR 0018](0018-the-variety-gap-broad-mock-ups.md) (the recipe and its
+  parts), [ADR 0019](0019-rendering-the-variety-layers.md) (the renderer),
+  [ADR 0002](0002-founding-nodule.md) (graded claims), [ADR 0003](0003-scope-a-3d-specimen-simulator.md)
+  (complete 3D nodules).
+
+## Context
+
+On 2026-12-03 the owner chose the stone types to add before a feature freeze: plain
+chalcedony, carnelian and sard nodules; opaque jasper with mottle, cracks and dendrites;
+brecciated jasper; banded jasper. Orbicular and picture jasper and non-chalcedony stones
+are skipped. Each new type was to be built from existing parts where it can be, after a
+literature pass and a look sheet by eye.
+
+## The literature pass (2026-12-05)
+
+Eleven sources were read or reread for the new types (catalogue commit 0c5a908). What
+they support, by grade (ADR 0002):
+
+**Carnelian and sard.**
+- *Verified:* a deposit of unbanded carnelian pebbles, mainly red, much less often
+  reddish-orange or yellow; massive, translucent, waxy lustre; banding absent in every
+  piece; no macroscopic quartz; pebbles subangular to subrounded, 1.0 to 5.5 cm
+  [@volkert2023, pp. 8-9]. Unbanded red carnelian holds about 1.1 wt% Fe2O3
+  [@volkert2023, p. 12].
+- *Usage only (no refereed boundary found):* carnelian is a red or orange chalcedony;
+  "the absence of banding in carnelian distinguishes it from agate" is the authors'
+  convention, citing a website [@volkert2023, pp. 1-2]; a definition spanning
+  yellow-orange to brown-red traces to a hobby magazine [@carter2016, p. 322]; sard is
+  named only as a synonym [@volkert2023, p. 2] or not defined [@kenoyer2025]. Museum
+  catalogue words span light orange to dark brown, often patchy ("light orange, yellow
+  edge") [@caggiani2023, Table 1].
+- *Plausible:* unheated carnelian greyish yellow to light brown, heated deep red-orange
+  [@kenoyer2025, LA-ICP-MS and Dongola sections]; nodules 5-7 cm at western Indian mines
+  [@kenoyer2025, Banganarti section].
+- *Source disagreement, recorded, not reopened:* the pigment is hematite and goethite in
+  red agate studies [@wang2025; @powolny2025] but "hydrous iron oxides" in a gemmology
+  table resting on a personal communication [@fritsch1988, pp. 87, 95]. The carnelian
+  colour fix stays closed (ADR 0019 s.14).
+
+**Jasper.**
+- *Usage only:* definitions conflict: an opaque impure chalcedony or chert,
+  microcrystalline silica with iron oxide and clay, or a metamorphic material
+  [@powolny2017]; "red jasper (chert and hematite)" in figure captions [@heimann2021,
+  pp. 12-13].
+- *Plausible (figures and outcrop descriptions):* banded iron formation with red jasper,
+  white chert and grey hematite bands, often folded, with crosscutting quartz veins
+  [@heimann2021, pp. 4, 12-13]; band scales from micrometres to metres with no
+  hand-specimen numbers [@heimann2021, p. 1; @egglseder2018]; jasper as beds, lenses and
+  centimetre-to-decimetre nodules that bend the layers, never a cavity fill
+  [@papineau2022]. Analogues only: jasperoid red, black, yellow, green or brown, massive
+  to brecciated and recemented by younger quartz [@madondo2021]; an opal-rich sinter
+  called jasper, white to brown, red, orange and black [@crandell2014].
+- *Not found:* breccia fragment sizes, cement fractions, band thicknesses in mm, vein
+  widths, outer skins. The one breccia source is ore veins [@jebrak1997] (analogue).
+
+**Puddingstone.** No refereed text could be read (time-boxed search, 2026-12-05); a
+conglomerate, not a breccia. Its settings below are assumptions and the owner's
+description.
+
+**Owed by the owner (fetch list):** Grenne and Slack 2003 (Mineralium Deposita 38:625,
+bedded jasper textures) first; Grenne and Slack 2005 (Economic Geology 100:1511);
+Huggett and Longstaffe 2016 (Proc. Geol. Assoc. 127:327, puddingstone petrography);
+optionally a 2024 Minerals paper on green jasper. They may refine numbers here; none
+blocks the build.
+
+## The owner's choices (2026-12-05)
+
+From the probe's look sheets and four carnelian and four jasper renders
+(`runs/stone-types-probe/`, local):
+
+1. **Sard** is an informal word for darker, browner carnelian, not its own type.
+2. **Jasper reuses the existing nodule outlines** (vesicle, prolate, irregular, pebble),
+   although the papers have jasper mostly in beds.
+3. **Carnelian takes the broad colour range**, pale grey-yellow through red to sard; the
+   line between carnelian and iron-stained chalcedony is hazy and informal.
+4. **Carnelian banding** (the owner's observation): usually none; when present, mostly
+   subtle and very tight, seen best with bright light through the stone; obvious
+   agate-like banding much rarer. "Unbanded" stones vary stone to stone between no band
+   contrast and a low one.
+5. **Banded jasper** takes every form tried: bands following the wall, flat bands across
+   the stone, and folded flat bands ("all those possibilities occur in nature").
+6. **Brecciated jasper** and **puddingstone** get a new 3D fragment layer; folded bands
+   are built in 3D too (not the probe's 2D overlays). Puddingstone variants: only
+   rounded jasper pieces, only angular pieces, or a mix; light matrix.
+7. **Green jasper** stays.
+
+## Decision
+
+### The types
+
+Each type is a recipe preset drawn by a new generator with its own random stream,
+spawned after every existing stream, so sheets 0-11 and every named stone keep their
+draws. Every number is `effective` unless marked `physical`.
+
+| Type | Centre | Colour | Bands | Off |
+| --- | --- | --- | --- | --- |
+| Carnelian (incl. sard) | solid | iron oxide, pale grey-yellow to red to dark brown-red | most none (contrast drawn 0 to low per stone); some faint and tight (0.12-0.2 mm); rare agate-like | quartz, floors, plumes, moss, crystals, eyes, tubes, rind |
+| Plain chalcedony | solid | grey to bluish-grey, low iron | none or faint | as carnelian |
+| Opaque jasper | solid | red, yellow-brown, brown, green; opaque | none | as carnelian; keeps mottle, cracks, dendrites |
+| Banded jasper | solid | red / white / grey-black | wall-following, flat, or folded flat | as carnelian |
+| Brecciated jasper | solid | jasper pieces in white or clear cement | none | as carnelian; fragment layer |
+| Puddingstone | solid | jasper (and other) pieces in a light matrix | none | as carnelian; fragment layer |
+
+- Sizes: carnelian and plain chalcedony 1.0-5.5 cm [@volkert2023, p. 9] (`physical`
+  range, one deposit); jasper types take the outlines' own sizes (assumption).
+- Palettes set the default iron pigment to zero (agatesim otherwise mixes iron bands into
+  every palette; found in the probe).
+- Flat bands use the existing settling part (floor near 1 on a solid stone); it
+  rendered as flat red, white and grey bands in the probe.
+
+### Two new layers
+
+**Fragment layer** (brecciated jasper, puddingstone). Pieces are cells of a 3D
+partition in world coordinates (mm), from their own spawned stream, so a preview and a
+full run agree (CLAUDE.md). Angular pieces: Voronoi cells, edges bent a little, jigsaw
+fit (Jebrak's hydraulic breccia as the analogue [@jebrak1997], an assumption for
+jasper). Rounded pieces: a different construction (packed rounded bodies), checked on
+several cuts. Each piece may shade a little or take another colour (mixed puddingstone).
+Cement or matrix fills between pieces, white, clear or light grey, reaching the path
+tracer the way a crack's clear fill does. Starting values from the owner's pick (probe
+stone 9, typical breccia): pieces about 7 mm, cement about 0.5 mm, thin; puddingstone
+(probe stone 10): pieces about 5 mm, cement wider, about a third of pieces another
+colour. All `effective`.
+
+**Folded bands.** Flat settled bands bent by a smooth displacement field in world
+coordinates, applied to the points where the bands are sampled, never to the outline.
+A height-field displacement cannot overturn a fold, which keeps agatesim's no-fold
+rule for its own bands (ADR 0018 s.8) untouched; no agatesim change. Gentle (wave about
+30 mm, amplitude 2.5 mm) and tight (wave about 12 mm, amplitude 2 mm) as in the probe.
+
+### Checks and negative controls
+
+- Fragment layer: a criterion that a cut shows separate pieces must reject the probe's
+  crack net (straight flat cracks, "sticks") and a plain jasper stone.
+- Folded bands: a fold measure must read zero on a flat-banded stone and on a
+  wall-banded one.
+- Unbanded carnelian: its band contrast must sit in the drawn range; a stone at zero
+  must show no rings in the stand-in.
+- Sheets 0-11: recipes and a few previews saved before any edit under `variety/`,
+  checked unchanged after.
+
+### Opaque jasper in the renderer
+
+Probe result (2026-12-05; translucency taken to milky through the band record, no
+agatesim change): with carnelian's iron-oxide loading, opaque jasper renders pastel (red
+as salmon, yellow as cream) and passes no light in the 3 mm backlit slice. Real jasper
+carries more iron oxide than carnelian's 1.1 wt% [@volkert2023, p. 12]; how much is not
+in the sources read.
+
+- **Red:** loading x10 renders orange-red, x30 brick red. Jasper takes a loading of
+  about x30 (`effective`, by eye; the owner judges on the built sheet).
+- **Yellow-brown (goethite):** more loading turns it olive green, not ochre (x10, x30).
+  The renderer's goethite absorption is wrong at high loading. **Open:** a fix before
+  yellow and brown jasper are rendered, from the goethite spectra already catalogued
+  [@sherman1985; @scheinost1998]; until then they keep the stand-in look. The red fix
+  stays closed (ADR 0019 s.14); this is goethite only.
+- Banded jasper rendered at loading x1 and half translucency: flat red, white and grey
+  bands, with red bands glowing in the backlit slice; it will take the jasper loading.
+
+## Costs (measured, 2026-12-05)
+
+- Quick look sheet of 12-14 stones: 20-25 s, peak 0.55 GB.
+- Renders (face view plus 3 mm backlit slice, no close-ups): carnelian 51-90 s a stone;
+  jasper 80-350 s (63 mm stones and mottle the slowest).
+- Drawing a sheet's recipes with `draw_sheet`: about 35 s a sheet.
+
+## Consequences
+
+- Six types join the generator; carnelian's colour range and band rates rest on one
+  deposit and the owner's observation, and are graded so.
+- Two new 3D layers, built in nodule with tests; no agatesim change foreseen.
+- The fetch list may refine numbers; it reopens nothing above by itself.
+- Next: build in a fresh session (save sheet baselines first), then the feature-freeze
+  ADR and platform options.

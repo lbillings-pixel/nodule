@@ -273,6 +273,9 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
 - Costs: a folded stone builds in 0.5-4.4 s and cuts in 0.5-1.9 s at 500 px, peak
   110-165 MB (as unfolded stones); the fold measure takes a few seconds a stone; the
   new tests about 30 s.
+- Owner's verdict (2026-12-05): all accepted as built: the look, the shares (half the
+  flat stones folded; gentle and tight half each), the 0.006 loading on banded jasper,
+  and gentle folds reading as tilted layers on small stones.
 
 ## Consequences
 

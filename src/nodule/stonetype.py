@@ -121,35 +121,21 @@ def pick[K: str](rng: np.random.Generator, shares: dict[K, float]) -> K:
     return keys[int(rng.choice(len(keys), p=p / p.sum()))]
 
 
+HEMATITE = {"iron": 0.0, "hematite": 1.0}
+GOETHITE = {"iron": 0.0, "goethite": 1.0}
+BROWN = {"iron": 1.0}  # agatesim's plain iron pigment: renders brown, kept for sard
+
+
 def carnelian_palette(rng: np.random.Generator, iron: float) -> tuple[str, dict[str, float]]:
-    """Pale stones yellowish (goethite) or brownish, middling ones mostly red
-    (hematite), dark ones mostly brown-red sard (the iron pigment); by eye."""
+    """Pale stones yellowish (goethite) or orange, middling ones red or orange-red, dark
+    ones mostly brown-red sard; by eye. Orange and red take hematite: the plain iron
+    pigment renders khaki-brown on the face (backlit check, 2026-12-05), so the owner
+    kept it for sard alone. The draws are as before, so every stone keeps its shade."""
     if iron < 0.45:
-        return (
-            ("pale yellow", {"iron": 0.0, "goethite": 1.0})
-            if rng.uniform() < 0.5
-            else (
-                "orange",
-                {"iron": 1.0},
-            )
-        )
+        return ("pale yellow", GOETHITE) if rng.uniform() < 0.5 else ("orange", HEMATITE)
     if iron < SARD_FROM:
-        return (
-            ("red", {"iron": 0.0, "hematite": 1.0})
-            if rng.uniform() < 2 / 3
-            else (
-                "orange-red",
-                {"iron": 1.0},
-            )
-        )
-    return (
-        ("sard", {"iron": 1.0})
-        if rng.uniform() < 2 / 3
-        else (
-            "deep red",
-            {"iron": 0.0, "hematite": 1.0},
-        )
-    )
+        return ("red", HEMATITE) if rng.uniform() < 2 / 3 else ("orange-red", HEMATITE)
+    return ("sard", BROWN) if rng.uniform() < 2 / 3 else ("deep red", HEMATITE)
 
 
 def quiet(bands: Bands, rng: np.random.Generator) -> dict[str, float]:

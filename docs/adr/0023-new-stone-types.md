@@ -211,6 +211,13 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   the aperture; with dendrite hairlines about 13 % in all); flat banded jasper more and
   thinner layers (bands drawn 0.15-0.4 mm: a settled layer is several times thicker
   than the wall band of the same growth step).
+- Backlit check of faint carnelian (2026-12-05, 7 renders of one stone, contrast
+  0.10-0.18 by iron variability 0.03 and 0.10): the faint bands show in the 3 mm
+  backlit slice at the drawn numbers, as groups of fine rings; numbers kept. The same
+  check found that agatesim's plain iron pigment renders khaki-brown on the face where
+  the stand-in shows orange; hematite alone renders orange-red (a two-pigment mix
+  alternates band by band, so it is no fix). Owner, 2026-12-05: orange and red
+  carnelian take hematite; the iron pigment stays for sard alone.
 - Banded jasper takes jasper's 0.006 loading, an untested choice (the probe rendered it
   at 0.0002); to check in its first render.
 - Sheets 0-11: recipes, two preview sheets (seeds 0 and 7), and every stone's volume

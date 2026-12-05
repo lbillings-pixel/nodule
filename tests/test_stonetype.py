@@ -99,6 +99,8 @@ def test_type_sheet_recipes(type_sheets: list[StoneRecipe]) -> None:
         if t.bands == "none":
             assert UNBANDED_CONTRAST[0] <= t.contrast <= UNBANDED_CONTRAST[1]
         assert (r.floor > 0) == (t.bands == "flat")
+        if t.kind == "carnelian":  # the brown iron pigment for sard alone (owner, 2026-12-05)
+            assert (t.palette.get("iron", 0.0) > 0) == (t.shade == "sard")
         for f in r.fractures:  # thin jasper cracks (owner, 2026-12-05)
             assert f.pool_mm == 0
             assert f.halo_mm <= CRACK_HALO_MM

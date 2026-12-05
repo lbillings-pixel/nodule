@@ -9,7 +9,8 @@ stored in the recipe, so a preview and a render read the same numbers.
 Every number is `effective` (chosen by eye on the probe's look sheets, 2026-12-05)
 unless marked otherwise. Rates among a type's own looks are assumptions resting on the
 owner's observation (ADR 0023, "The owner's choices") and are for the owner to judge.
-Brecciated jasper, puddingstone and folded bands follow in later build steps.
+Folded flat bands (`Fold`, step 2) bend a flat-banded stone's settled layers; brecciated
+jasper and puddingstone follow in later build steps.
 """
 
 from __future__ import annotations
@@ -70,8 +71,56 @@ BANDED_BAND_MM = (1.0, 2.5)
 # Flat (settled) layers: more and thinner (owner, 2026-12-05); a settled layer is several
 # times thicker than the band its growth step lays on the wall, hence the small width.
 FLAT_BAND_MM = (0.15, 0.4)
-BANDED_FLAT_SHARE = 0.5  # flat (settled) against wall-following; folded joins in step 2
+BANDED_FLAT_SHARE = 0.5  # flat (settled) against wall-following
 FLAT_FLOOR = 0.95  # a floor near 1 on a solid stone lays flat bands across it (probe)
+
+# Folded flat bands (ADR 0023 "Folded bands"; `nodule.variety.folds`). Shares are
+# assumptions for the owner to judge: half the flat stones folded, gentle and tight
+# alike. Wave and amplitude centre on the probe's two looks (gentle 30 / 2.5 mm, tight
+# 12 / 2 mm), drawn +-20 %. The wave runs within 45 degrees of across the cut face: the
+# cutter picks a face that shows the pattern (assumption; along the fold axis the bands
+# would look flat).
+FOLDED_SHARE = 0.5
+FOLD_STYLES: dict[str, tuple[tuple[float, float], tuple[float, float]]] = {
+    "gentle": ((24.0, 36.0), (2.0, 3.0)),  # (wave_mm range, amp_mm range)
+    "tight": ((10.0, 14.0), (1.5, 2.5)),
+}
+FOLD_ACROSS_DEG = 45.0
+FOLD_AMP_LIMIT_MM = 3.0
+
+
+class Fold(BaseModel):
+    """Folds of a flat-banded stone: its settled layers read from points shifted
+    vertically by a smooth wave in world coordinates (`nodule.variety.folds`). Drawn
+    once and stored whole, so every cut of the stone shows the same folds. All
+    `effective`; a form chosen for the look, not a folding mechanism (ADR 0002)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    style: Literal["gentle", "tight"]
+    wave_mm: float = Field(gt=0, description="Wavelength of the main wave.")
+    amp_mm: float = Field(gt=0, le=FOLD_AMP_LIMIT_MM, description="Its amplitude, mid-stone.")
+    azimuth_deg: float = Field(description="World direction the wave runs along, from +x.")
+    phase: tuple[float, float] = Field(description="Phases (radians) of the two waves.")
+
+    def summary(self) -> str:
+        return f"{self.style} folds {self.wave_mm:.0f} mm"
+
+
+def draw_fold(rng: np.random.Generator, cut_azimuth_deg: float) -> Fold:
+    """A fold for a stone whose cut normal points at `cut_azimuth_deg` (agatesim's
+    `SliceConfig.azimuth_deg`): the wave runs across the face, give or take
+    FOLD_ACROSS_DEG."""
+    style = pick(rng, {"gentle": 1.0, "tight": 1.0})
+    wave, amp = FOLD_STYLES[style]
+    across = cut_azimuth_deg + 90.0 + float(rng.uniform(-FOLD_ACROSS_DEG, FOLD_ACROSS_DEG))
+    return Fold(
+        style=style,  # type: ignore[arg-type]
+        wave_mm=float(rng.uniform(*wave)),
+        amp_mm=float(rng.uniform(*amp)),
+        azimuth_deg=across % 360.0,
+        phase=(float(rng.uniform(0, 2 * np.pi)), float(rng.uniform(0, 2 * np.pi))),
+    )
 
 
 class StoneType(BaseModel):

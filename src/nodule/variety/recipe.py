@@ -25,7 +25,7 @@ from nodule.eyes import Eyes, eligible
 from nodule.moss import Moss
 from nodule.plumes import Plumes
 from nodule.rind import SEDIMENT, VOLCANIC, Rind
-from nodule.stonetype import StoneType
+from nodule.stonetype import Fold, StoneType
 from nodule.thunderegg import ARMS_BASE, JAGGED_SHARE, ArmShape, ArmStyle
 from nodule.thunderegg3d import LENS_SHARE, LensStyle, jagged_solid, lens_solid, sinuous_solid
 from nodule.tubes import NO_TUBES, Channel
@@ -355,11 +355,23 @@ class StoneRecipe(BaseModel):
     # a stone type beside banded agate: carnelian, plain chalcedony, jasper (ADR 0023;
     # `nodule.stonetype`); None for an agate
     stone_type: StoneType | None = None
+    # folds of a flat-banded type stone (ADR 0023 "Folded bands"; `nodule.variety.folds`)
+    fold: Fold | None = None
 
     @model_validator(mode="after")
     def _type_is_solid(self) -> StoneRecipe:
         if self.stone_type is not None and self.centre != "solid":
             raise ValueError("a type stone (ADR 0023) has a solid centre")
+        return self
+
+    @model_validator(mode="after")
+    def _fold_on_flat_bands(self) -> StoneRecipe:
+        if self.fold is None:
+            return self
+        if self.stone_type is None or self.stone_type.bands != "flat" or not self.floor:
+            raise ValueError("folds bend a flat-banded type stone's settled layers")
+        if self.roughness is not None:
+            raise ValueError("a folded stone takes no band roughness (one warp a stone)")
         return self
 
     @model_validator(mode="after")
@@ -469,6 +481,8 @@ class StoneRecipe(BaseModel):
         if self.roughness is not None:
             kind = "ridged" if self.roughness.ridged else "rough"
             parts.append(f"{kind} {self.roughness.amplitude_mm:.2f} mm")
+        if self.fold is not None:
+            parts.append(self.fold.summary())
         if self.dust is not None:
             parts.append(self.dust.summary())
         if self.inclusions is not None:

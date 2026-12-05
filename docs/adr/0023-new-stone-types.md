@@ -227,6 +227,46 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
 - Cost: drawing sheets 0-11 with two preview sheets took 21.6 min, three times the
   estimate above.
 
+**Step 2, folded flat bands (2026-12-05).**
+
+- No agatesim change. Nodule already reads the growth model through a warp of the
+  sample points (`nodule.specimen.Warp`, ADR 0018 s.8); `nodule.variety.folds.FoldWarp`
+  is a second warp beside band roughness. One warp a stone, so a folded stone has no
+  roughness (its flat layers had none to show).
+- The form is the probe's, now in 3D world coordinates: each point reads the layers at
+  a point shifted along gravity by A (1.4 - 0.8 z') w(x), with w two sines (the second
+  0.35 as strong, at 0.43 of the wavelength) along one horizontal direction, and z' the
+  height through the stone. A height field cannot overturn a layer: its vertical slope
+  is at most 0.35 for any allowed amplitude on a stone over 10 mm (tested).
+- Coupling (assumption, pinned by `tests/test_folds.py`): agatesim gives a settled
+  layer's growth time from height alone, also outside the cavity (and the first layer
+  below its lowest point). A fold shifts reads by up to about 4.7 mm, so near the wall
+  they land outside the cavity and read the layer at that height; layers run into the
+  outline as a cut rock's do. Checked on 18 stones at 60 000 random points each: no
+  undefined reads inside any stone.
+- Drawn in the recipe (`StoneRecipe.fold`, `nodule.stonetype.Fold`) from a fifth
+  spawned stream of each type stone, so every other draw stays as it was: type sheets
+  0-25 redrawn, no stone changed except flat ones that gained folds (14 of 25).
+  Assumptions for the owner to judge: half the flat stones folded; gentle (wave 24-36
+  mm, amplitude 2-3 mm) and tight (10-14 mm, 1.5-2.5 mm) half each, around the probe's
+  two looks; the wave runs within 45 degrees of across the cut face (the cutter shows
+  the pattern; a cut along the fold axis shows flat layers, as checked).
+- Fold measure (`fold_relief`, from the growth time the stone returns, never from the
+  recipe): vertical columns over the stone; the share whose growth time rises all the
+  way up (settled), and the spread of the heights at which the settled columns meet a
+  layer. Measured: six flat stones 0.03-0.23 mm (0.23 on a lobed stone, the same
+  without its warp), six folded 1.1-1.75 mm; wall-banded stones with roughness and three
+  floored agates have no settled columns. Criterion: settled share at least 0.5 and
+  spread at least 0.5 mm. Negative controls in the tests: the same stone unfolded, and a
+  wall-banded stone with roughness.
+- Gentle folds with a 30 mm wave on a stone near 25 mm across show as tilted, gently
+  waving layers rather than folds.
+- First render of a banded jasper (a tight-fold stone, 144 s, 0.1 mm grid): the folds
+  follow the preview in the face and the backlit slice. It is also the first render at
+  jasper's 0.006 loading on banded jasper: deep red, orange-red, white and grey-black
+  layers; for the owner to judge.
+- No folded stone is cracked: cracks fall on opaque jasper only.
+
 ## Consequences
 
 - Six types join the generator; carnelian's colour range and band rates rest on one

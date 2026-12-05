@@ -33,6 +33,7 @@ from nodule.plumes import reach_mm as plume_reach_mm
 from nodule.specimen import Specimen, SpecimenConfig, SpecimenCut
 from nodule.variety.cracks import IRON_TRACE
 from nodule.variety.dendrites import MN_IMPURITY, DendriteLayer
+from nodule.variety.folds import FoldWarp
 from nodule.variety.mottle import (
     DARK_RIM_SHARE,
     LIGHT_RIM,
@@ -879,9 +880,12 @@ def build(recipe: StoneRecipe, max_slope: float = MAX_SLOPE) -> tuple[Specimen, 
             chalcedony_depth(specimen, layers),
         )
         layers = replace(layers, dendrites=dendrites)
-    warp = None
+    warp: BandRoughness | FoldWarp | None = None
     if recipe.roughness is not None:
         warp = BandRoughness.of(recipe.roughness, specimen.volume.solid, growth, recipe.seed)
+    elif recipe.fold is not None:  # one warp a stone: a folded stone has no roughness
+        gravity = np.asarray(config.gravity.vector(), dtype=np.float64)
+        warp = FoldWarp.of(recipe.fold, specimen.volume.solid, gravity)
     return replace(specimen, layers=layers, warp=warp), layers
 
 

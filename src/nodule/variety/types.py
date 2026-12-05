@@ -19,10 +19,12 @@ from nodule.stonetype import (
     FAINT_BAND_MM,
     FLAT_BAND_MM,
     FLAT_FLOOR,
+    FOLDED_SHARE,
     JASPER_CRACK_CHANCE,
     JASPER_MOTTLE_CHANCE,
     KINDS,
     Kind,
+    draw_fold,
     draw_type,
 )
 from nodule.variety.draw import draw_stone, with_dendrites
@@ -53,8 +55,10 @@ def thin_crack(f: FractureLayer) -> FractureLayer:
 def type_stone(index: int, seq: np.random.SeedSequence, kind: Kind, outline: str) -> StoneRecipe:
     """One type stone: an ordinary solid, mild-warped stone drawn as `draw_stone`
     draws it, with its type look laid over (`nodule.stonetype`). Agate-only parts
-    (quartz centres, floors, plumes, moss, crystals, eyes, tubes, rind) stay off."""
-    stone_seq, type_seq, dendrite_seq, size_seq = seq.spawn(4)
+    (quartz centres, floors, plumes, moss, crystals, eyes, tubes, rind) stay off.
+    Half the flat-banded stones are folded (`draw_fold`, from a fifth stream, so the
+    first four children, and every other draw, stay as they were before folds)."""
+    stone_seq, type_seq, dendrite_seq, size_seq, fold_seq = seq.spawn(5)
     trng = np.random.default_rng(type_seq)
     look = draw_type(trng, kind, flat_ok=outline != "pebble")
     jasper = kind == "jasper"
@@ -80,6 +84,10 @@ def type_stone(index: int, seq: np.random.SeedSequence, kind: Kind, outline: str
         update["band_mm"] = float(np.random.default_rng(size_seq).uniform(*BANDED_BAND_MM))
     if look.bands == "flat":
         update |= {"floor": FLAT_FLOOR, "floor_supply": 1.0}
+        frng = np.random.default_rng(fold_seq)
+        if frng.uniform() < FOLDED_SHARE:  # one warp a stone: folds replace roughness
+            fold = draw_fold(frng, base.cut.azimuth_deg)
+            update |= {"fold": fold.model_dump(), "roughness": None}
     if kind in ("carnelian", "chalcedony") and outline != "pebble":
         size = float(np.random.default_rng(size_seq).spawn(1)[0].uniform(*SMALL_SIZE_MM))
         k = size / base.solid.size_mm  # scale the stone and its cut together

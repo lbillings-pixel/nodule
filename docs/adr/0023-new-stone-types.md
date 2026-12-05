@@ -218,12 +218,13 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   the stand-in shows orange; hematite alone renders orange-red (a two-pigment mix
   alternates band by band, so it is no fix). Owner, 2026-12-05: orange and red
   carnelian take hematite; the iron pigment stays for sard alone.
-- Banded jasper takes jasper's 0.006 loading, an untested choice (the probe rendered it
-  at 0.0002); to check in its first render.
+- Banded jasper takes jasper's 0.006 loading (the probe rendered it at 0.0002); first
+  rendered in step 2, below.
 - Sheets 0-11: recipes, two preview sheets (seeds 0 and 7), and every stone's volume
   config and render optics were saved before the edit and compared after: identical.
-- No type stone has been rendered yet; the render path is checked only as far as the
-  band record (it carries the scaled translucency).
+- At this step no type stone had been rendered; the render path was checked only as
+  far as the band record (it carries the scaled translucency). Renders followed in the
+  backlit check above and in step 2.
 - Cost: drawing sheets 0-11 with two preview sheets took 21.6 min, three times the
   estimate above.
 
@@ -238,12 +239,14 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   0.35 as strong, at 0.43 of the wavelength) along one horizontal direction, and z' the
   height through the stone. A height field cannot overturn a layer: its vertical slope
   is at most 0.35 for any allowed amplitude on a stone over 10 mm (tested).
-- Coupling (assumption, pinned by `tests/test_folds.py`): agatesim gives a settled
-  layer's growth time from height alone, also outside the cavity (and the first layer
-  below its lowest point). A fold shifts reads by up to about 4.7 mm, so near the wall
-  they land outside the cavity and read the layer at that height; layers run into the
-  outline as a cut rock's do. Checked on 18 stones at 60 000 random points each: no
-  undefined reads inside any stone.
+- Coupling (assumption, pinned by `tests/test_folds.py` on one irregular stone):
+  agatesim gives a settled layer's growth time from height alone, also outside the
+  cavity (and the first layer below its lowest point); on the six flat stones checked
+  every column meets each layer at one height. A fold shifts reads by up to about
+  5.7 mm (3.0 x 1.35 x 1.4), so near the wall they land outside the cavity and read the
+  layer at that height; layers run into the outline as a cut rock's do. Checked on six
+  folded stones (irregular, vesicle, prolate) at 60 000 random points each: no
+  undefined reads inside any of them.
 - Drawn in the recipe (`StoneRecipe.fold`, `nodule.stonetype.Fold`) from a fifth
   spawned stream of each type stone, so every other draw stays as it was: type sheets
   0-25 redrawn, no stone changed except flat ones that gained folds (14 of 25).
@@ -254,9 +257,10 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
 - Fold measure (`fold_relief`, from the growth time the stone returns, never from the
   recipe): vertical columns over the stone; the share whose growth time rises all the
   way up (settled), and the spread of the heights at which the settled columns meet a
-  layer. Measured: six flat stones 0.03-0.23 mm (0.23 on a lobed stone, the same
-  without its warp), six folded 1.1-1.75 mm; wall-banded stones with roughness and three
-  floored agates have no settled columns. Criterion: settled share at least 0.5 and
+  layer (a true crossing only: a column re-entering a lobed stone across a gap meets no
+  layer there; counting those gave one flat stone 0.23 mm). Measured: six flat stones
+  0.03-0.05 mm (the sampling step), six folded 1.1-1.75 mm; six wall-banded stones with
+  roughness and three floored agates have no settled columns. Criterion: settled share at least 0.5 and
   spread at least 0.5 mm. Negative controls in the tests: the same stone unfolded, and a
   wall-banded stone with roughness.
 - Gentle folds with a 30 mm wave on a stone near 25 mm across show as tilted, gently
@@ -266,6 +270,9 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   jasper's 0.006 loading on banded jasper: deep red, orange-red, white and grey-black
   layers; for the owner to judge.
 - No folded stone is cracked: cracks fall on opaque jasper only.
+- Costs: a folded stone builds in 0.5-4.4 s and cuts in 0.5-1.9 s at 500 px, peak
+  110-165 MB (as unfolded stones); the fold measure takes a few seconds a stone; the
+  new tests about 30 s.
 
 ## Consequences
 

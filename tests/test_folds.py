@@ -50,7 +50,7 @@ def test_fold_measure_and_its_negative_controls(flat: StoneRecipe, wall: StoneRe
     # negative controls: the same stone flat, and a wall-banded stone with roughness
     plain = fold_relief(build(flat)[0], DOWN, N)
     assert plain.settled > 0.9
-    assert plain.relief_mm < 0.3
+    assert plain.relief_mm < 0.1
     assert not is_folded(plain)
     rough = fold_relief(build(wall)[0], DOWN, N)
     assert rough.settled < 0.1

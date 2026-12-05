@@ -81,8 +81,8 @@ class FoldWarp:
 
 
 # The fold measure. Thresholds set from measured controls (2026-12-05, type sheets 0-12):
-# six flat stones read relief 0.03-0.23 mm (0.23 on a lobed stone, warp or none), six
-# folded 1.1-1.75 mm; wall-banded stones with roughness and floored agates settle 0.
+# six flat stones and six folded ones (values in ADR 0023 build notes, step 2);
+# wall-banded stones with roughness and floored agates settle 0.
 SETTLED_DROP = 0.02  # a column is settled if its growth time falls by at most this share
 FOLDED_SETTLED = 0.5  # a folded stone's columns mostly settled...
 FOLDED_RELIEF_MM = 0.5  # ...and its layers met at heights spread this much or more
@@ -143,7 +143,9 @@ def fold_relief(
         heights: list[float] = []
         for c in settled:
             k = np.flatnonzero(c >= level)
-            if len(k) and np.nanmin(c) < level:
+            # a true crossing: the sample below lies in the stone, under the level (a
+            # column re-entering a lobed stone across a gap meets no layer there)
+            if len(k) and k[0] > 0 and np.isfinite(c[k[0] - 1]):
                 heights.append(float(z[k[0]]))
         if len(heights) >= LEAST_COLUMNS:
             spreads.append(float(np.std(heights)))

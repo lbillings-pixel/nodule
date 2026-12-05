@@ -1,0 +1,230 @@
+"""Stone types beside banded agate (ADR 0023): carnelian (sard included), plain
+chalcedony, opaque jasper and banded jasper.
+
+A type is a look laid over an ordinary recipe: its own palette and iron supply, its own
+band contrast, a translucency scale on the chalcedony (jasper is near-opaque) and the
+iron-oxide loading its renders take. Every value is drawn once, by `draw_type`, and
+stored in the recipe, so a preview and a render read the same numbers.
+
+Every number is `effective` (chosen by eye on the probe's look sheets, 2026-12-05)
+unless marked otherwise. Rates among a type's own looks are assumptions resting on the
+owner's observation (ADR 0023, "The owner's choices") and are for the owner to judge.
+Brecciated jasper, puddingstone and folded bands follow in later build steps.
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+import numpy as np
+from pydantic import BaseModel, ConfigDict, Field
+
+Kind = Literal["carnelian", "chalcedony", "jasper", "banded-jasper"]
+KINDS: tuple[Kind, ...] = ("carnelian", "chalcedony", "jasper", "banded-jasper")
+
+Bands = Literal["none", "faint", "agate", "wall", "flat"]
+
+# Renderer iron-oxide loadings, absolute `phi_iron_oxide` (ADR 0023, "Opaque jasper in the
+# renderer"): carnelian as today (base 4e-4 x CARNELIAN_LOADING 0.5); plain chalcedony
+# at the agates' base; jasper brick red at 6e-3 (owner approved red and green, 2026-12-05).
+CARNELIAN_PHI = 2e-4
+CHALCEDONY_PHI = 4e-4
+JASPER_PHI = 6e-3
+
+# Carnelian banding (owner's observation, ADR 0023 choice 4): usually none, sometimes
+# faint and tight, rarely agate-like. The shares are an assumption.
+CARNELIAN_BANDS: dict[Bands, float] = {"none": 0.70, "faint": 0.25, "agate": 0.05}
+CHALCEDONY_BANDS: dict[Bands, float] = {"none": 0.75, "faint": 0.25}
+UNBANDED_CONTRAST = (0.0, 0.06)  # drawn per stone: none to low (owner)
+FAINT_CONTRAST = (0.10, 0.18)
+FAINT_BAND_MM = (0.12, 0.20)  # tight bands (probe stones 7-9)
+AGATE_CONTRAST = (0.35, 0.6)
+CARNELIAN_IRON = (0.28, 0.92)  # pale grey-yellow to sard (probe sheet)
+SARD_FROM = 0.8  # iron supply above which a carnelian reads as sard (informal name)
+CHALCEDONY_IRON = (0.02, 0.08)
+
+# Opaque jasper colours: shares are an assumption. Yellow-brown (goethite) renders olive
+# at jasper loadings, an open fault (ADR 0023): its stand-in look is fine, renders wait.
+JASPER_COLOURS: dict[str, float] = {"red": 0.4, "yellow-brown": 0.25, "brown": 0.2, "green": 0.15}
+JASPER_PALETTES: dict[str, dict[str, float]] = {
+    "red": {"iron": 0.0, "hematite": 1.0},
+    "yellow-brown": {"iron": 0.0, "goethite": 1.0},
+    "brown": {"iron": 1.0},
+    "green": {"iron": 0.0, "celadonite": 1.0},
+}
+JASPER_IRON = (0.7, 0.95)
+JASPER_TRANSLUCENCY = 0.08  # share of the chalcedony's translucency kept (probe, by eye)
+JASPER_MOTTLE_CHANCE = 1 / 3  # assumption
+JASPER_CRACK_CHANCE = 1 / 3  # assumption
+
+# Banded jasper (probe stones 11-12): red, white and grey-black bands at half translucency.
+BANDED_PALETTE = {"iron": 0.0, "hematite": 1.0, "white": 0.6, "manganese": 0.15}
+BANDED_IRON = 0.6
+BANDED_TRANSLUCENCY = 0.5
+BANDED_BAND_MM = (1.0, 2.5)
+BANDED_FLAT_SHARE = 0.5  # flat (settled) against wall-following; folded joins in step 2
+FLAT_FLOOR = 0.95  # a floor near 1 on a solid stone lays flat bands across it (probe)
+
+
+class StoneType(BaseModel):
+    """One stone's type and its drawn look (module docstring). Band numbers feed
+    agatesim's procedural-growth model; `translucency` scales the chalcedony's own;
+    `loading` is the renders' absolute iron-oxide volume fraction."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    kind: Kind
+    shade: str = Field(description="The colour in words, for labels.")
+    palette: dict[str, float]
+    iron: float = Field(ge=0, le=1)
+    bands: Bands
+    contrast: float = Field(ge=0, le=1, description="agatesim's opacity_contrast.")
+    alternation: float = Field(ge=0, le=1)
+    contrast_variability: float = Field(ge=0, le=1)
+    iron_variability: float = Field(ge=0, le=1)
+    translucency: float = Field(gt=0, le=1)
+    loading: float = Field(gt=0, lt=0.05)
+
+    def model_params(self) -> dict[str, object]:
+        return {
+            "opacity_contrast": self.contrast,
+            "alternation": self.alternation,
+            "contrast_variability": self.contrast_variability,
+            "iron_variability": self.iron_variability,
+        }
+
+    def summary(self) -> str:
+        name = {"banded-jasper": "banded jasper", "chalcedony": "plain chalcedony"}.get(
+            self.kind, self.kind
+        )
+        bands = {
+            "none": f"unbanded {self.contrast:.2f}",
+            "faint": "faint bands",
+            "agate": "agate-like bands",
+            "wall": "wall bands",
+            "flat": "flat bands",
+        }[self.bands]
+        return f"{self.shade} {name}, {bands}"
+
+
+def pick[K: str](rng: np.random.Generator, shares: dict[K, float]) -> K:
+    keys = list(shares)
+    p = np.array([shares[k] for k in keys], float)
+    return keys[int(rng.choice(len(keys), p=p / p.sum()))]
+
+
+def carnelian_palette(rng: np.random.Generator, iron: float) -> tuple[str, dict[str, float]]:
+    """Pale stones yellowish (goethite) or brownish, middling ones mostly red
+    (hematite), dark ones mostly brown-red sard (the iron pigment); by eye."""
+    if iron < 0.45:
+        return (
+            ("pale yellow", {"iron": 0.0, "goethite": 1.0})
+            if rng.uniform() < 0.5
+            else (
+                "orange",
+                {"iron": 1.0},
+            )
+        )
+    if iron < SARD_FROM:
+        return (
+            ("red", {"iron": 0.0, "hematite": 1.0})
+            if rng.uniform() < 2 / 3
+            else (
+                "orange-red",
+                {"iron": 1.0},
+            )
+        )
+    return (
+        ("sard", {"iron": 1.0})
+        if rng.uniform() < 2 / 3
+        else (
+            "deep red",
+            {"iron": 0.0, "hematite": 1.0},
+        )
+    )
+
+
+def quiet(bands: Bands, rng: np.random.Generator) -> dict[str, float]:
+    """Band numbers for an unbanded or faint stone."""
+    if bands == "none":
+        return {
+            "contrast": float(rng.uniform(*UNBANDED_CONTRAST)),
+            "alternation": 0.0,
+            "contrast_variability": 0.0,
+            "iron_variability": 0.0,
+        }
+    return {
+        "contrast": float(rng.uniform(*FAINT_CONTRAST)),
+        "alternation": 0.3,
+        "contrast_variability": 0.0,
+        "iron_variability": 0.03,
+    }
+
+
+def draw_type(rng: np.random.Generator, kind: Kind, *, flat_ok: bool) -> StoneType:
+    """A stone's type look from its own stream. `flat_ok`: the outline takes a floor
+    (flat bands need one: not on a pebble or thunder egg)."""
+    match kind:
+        case "carnelian":
+            bands = pick(rng, CARNELIAN_BANDS)
+            iron = float(rng.uniform(*CARNELIAN_IRON))
+            shade, palette = carnelian_palette(rng, iron)
+            if bands == "agate":
+                palette = palette | {"white": 0.4}
+                look = {
+                    "contrast": float(rng.uniform(*AGATE_CONTRAST)),
+                    "alternation": 0.7,
+                    "contrast_variability": 0.5,
+                    "iron_variability": 0.3,
+                }
+            else:
+                look = quiet(bands, rng)  # type: ignore[arg-type]
+            return StoneType(
+                kind=kind,
+                shade=shade,
+                palette=palette,
+                iron=iron,
+                bands=bands,  # type: ignore[arg-type]
+                translucency=1.0,
+                loading=CARNELIAN_PHI,
+                **look,
+            )
+        case "chalcedony":
+            bands = pick(rng, CHALCEDONY_BANDS)
+            return StoneType(
+                kind=kind,
+                shade="grey",
+                palette={"iron": 1.0, "white": 0.2},
+                iron=float(rng.uniform(*CHALCEDONY_IRON)),
+                bands=bands,  # type: ignore[arg-type]
+                translucency=1.0,
+                loading=CHALCEDONY_PHI,
+                **quiet(bands, rng),  # type: ignore[arg-type]
+            )
+        case "jasper":
+            shade = pick(rng, JASPER_COLOURS)
+            return StoneType(
+                kind=kind,
+                shade=shade,
+                palette=JASPER_PALETTES[shade],
+                iron=float(rng.uniform(*JASPER_IRON)),
+                bands="none",
+                translucency=JASPER_TRANSLUCENCY,
+                loading=JASPER_PHI,
+                **quiet("none", rng),
+            )
+        case "banded-jasper":
+            flat = flat_ok and rng.uniform() < BANDED_FLAT_SHARE
+            return StoneType(
+                kind=kind,
+                shade="red-white-grey",
+                palette=BANDED_PALETTE,
+                iron=BANDED_IRON,
+                bands="flat" if flat else "wall",
+                contrast=0.9,
+                alternation=0.9,
+                contrast_variability=0.5,
+                iron_variability=0.5,
+                translucency=BANDED_TRANSLUCENCY,
+                loading=JASPER_PHI,
+            )

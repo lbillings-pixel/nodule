@@ -25,6 +25,7 @@ from nodule.eyes import Eyes, eligible
 from nodule.moss import Moss
 from nodule.plumes import Plumes
 from nodule.rind import SEDIMENT, VOLCANIC, Rind
+from nodule.stonetype import StoneType
 from nodule.thunderegg import ARMS_BASE, JAGGED_SHARE, ArmShape, ArmStyle
 from nodule.thunderegg3d import LENS_SHARE, LensStyle, jagged_solid, lens_solid, sinuous_solid
 from nodule.tubes import NO_TUBES, Channel
@@ -351,6 +352,15 @@ class StoneRecipe(BaseModel):
         description="The white opal's strength: 0 faint to 1 solid (ADR 0019 s.13; "
         "`nodule.varietyrender.white_transport`); 0 without white.",
     )
+    # a stone type beside banded agate: carnelian, plain chalcedony, jasper (ADR 0023;
+    # `nodule.stonetype`); None for an agate
+    stone_type: StoneType | None = None
+
+    @model_validator(mode="after")
+    def _type_is_solid(self) -> StoneRecipe:
+        if self.stone_type is not None and self.centre != "solid":
+            raise ValueError("a type stone (ADR 0023) has a solid centre")
+        return self
 
     @model_validator(mode="after")
     def _white_on_inclusions(self) -> StoneRecipe:
@@ -437,7 +447,7 @@ class StoneRecipe(BaseModel):
         parts = [
             self.outline if self.arms is None else f"{self.outline} ({self.arms})",
             self.centre if self.centre == "solid" else f"{self.centre} {self.centre_width:.2f}",
-            self.colour,
+            self.colour if self.stone_type is None else self.stone_type.summary(),
         ]
         if self.tint != "none":
             parts.append(self.tint)

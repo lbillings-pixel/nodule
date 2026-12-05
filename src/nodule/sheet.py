@@ -423,6 +423,9 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument("--dust", action="store_true", help="instead, the dust look sheet")
     parser.add_argument(
+        "--types", action="store_true", help="instead, a sheet of the new stone types (ADR 0023)"
+    )
+    parser.add_argument(
         "--plumes", action="store_true", help="instead, n plume stones from sheets seed on"
     )
     parser.add_argument(
@@ -448,6 +451,12 @@ def main(argv: list[str] | None = None) -> None:
         kind = "crystals" if args.crystals else ("moss" if args.moss else "plumes")
         recipes = plume_recipes(args.seed, args.n, kind=kind)
         name = f"sheet-{kind}-seed{args.seed}.png"
+        path = make_sheet(args.seed, args.n, args.px, args.out, recipes=recipes, name=name)
+    elif args.types:
+        from nodule.variety.types import draw_type_sheet
+
+        recipes = draw_type_sheet(args.seed, args.n)
+        name = f"sheet-types-seed{args.seed}.png"
         path = make_sheet(args.seed, args.n, args.px, args.out, recipes=recipes, name=name)
     elif args.dust:
         path = dust_sheet(args.seed, args.px, args.out)

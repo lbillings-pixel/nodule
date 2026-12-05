@@ -182,6 +182,37 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   jasper 80-350 s (63 mm stones and mottle the slowest).
 - Drawing a sheet's recipes with `draw_sheet`: about 35 s a sheet.
 
+## Build notes
+
+**Step 1, the type generator (2026-12-05).**
+
+- Recipes carry a new optional field, `stone_type` (`nodule.stonetype.StoneType`; None on
+  every agate). It stores each stone's drawn look: palette and iron, band numbers,
+  a translucency scale on the chalcedony, and the renders' absolute iron-oxide loading.
+  Nothing is re-drawn from the seed later.
+- `nodule.variety.types.draw_type_sheet` draws type sheets (`python -m nodule.sheet
+  --types`) from a stream under its own spawn key, so `draw_sheet` is untouched. Type
+  stones are not mixed into ordinary sheets: how often a type turns up among agates is
+  for the feature-freeze record.
+- The jasper translucency scale is applied once, where the layers set each band's
+  translucency, so the stand-in and the render read the same field (exact-mixture
+  control in `tests/test_stonetype.py`).
+- Rates and ranges below are assumptions, labelled `effective`, for the owner to judge:
+  - carnelian bands none 70 %, faint 25 %, agate-like 5 %;
+  - plain chalcedony none 75 %, faint 25 %;
+  - unbanded contrast 0-0.06, faint 0.10-0.18 over 0.12-0.20 mm bands;
+  - opaque jasper red 40 %, yellow-brown 25 %, brown 20 %, green 15 %, each with mottle
+    and with cracks one stone in three;
+  - banded jasper flat or wall-following, half each, bands 1.0-2.5 mm;
+  - outlines vesicle, prolate, irregular, pebble in equal shares (no thunder eggs);
+  - carnelian and plain chalcedony other than pebbles at 25-55 mm.
+- Banded jasper takes jasper's 0.006 loading, an untested choice (the probe rendered it
+  at 0.0002); to check in its first render.
+- Sheets 0-11: recipes, two preview sheets (seeds 0 and 7), and every stone's volume
+  config and render optics were saved before the edit and compared after.
+- Cost: drawing sheets 0-11 with two preview sheets took 21.6 min, three times the
+  estimate above.
+
 ## Consequences
 
 - Six types join the generator; carnelian's colour range and band rates rest on one

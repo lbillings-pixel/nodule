@@ -291,6 +291,8 @@ def volume_config(recipe: StoneRecipe, max_slope: float = MAX_SLOPE) -> tuple[Vo
         model |= {"alternation": 0.3, "opacity_contrast": 0.15}
     if recipe.outline == "pebble":  # the small unbanded pebble (s.7)
         model |= {"opacity_contrast": 0.05, "contrast_variability": 0.0, "iron_variability": 0.0}
+    if recipe.stone_type is not None:  # its drawn bands, a pebble's included (ADR 0023)
+        model |= recipe.stone_type.model_params()
     config = VolumeConfig.model_validate(
         {
             "name": f"variety-{recipe.index}",
@@ -305,7 +307,10 @@ def volume_config(recipe: StoneRecipe, max_slope: float = MAX_SLOPE) -> tuple[Vo
 def palette_of(recipe: StoneRecipe) -> tuple[dict[str, float], float]:
     """Palette and iron supply per stone, not from host [@mrozik2023, p. 23;
     @moxon2020, p. 18]. Onyx black is carbon in fibrous bands [@goetze2012];
-    agatesim's manganese black stands in for it here (an assumption)."""
+    agatesim's manganese black stands in for it here (an assumption). A type stone
+    (ADR 0023) takes its drawn palette and iron."""
+    if recipe.stone_type is not None:
+        return dict(recipe.stone_type.palette), recipe.stone_type.iron
     rng = np.random.default_rng(recipe.seed)
     match recipe.colour:
         case "neutral" | "stained":
@@ -453,6 +458,10 @@ class VarietyLayers:
         quartz = fields.phase == Phase.QUARTZ
         chal = fields.phase == Phase.CHALCEDONY
         fade = self.recipe.white_fade * depth
+        # A type's translucency scale (jasper near-opaque, ADR 0023) on the chalcedony,
+        # here so that previews and renders read the same field.
+        kind = self.recipe.stone_type
+        keep = np.float32(1.0 if kind is None else kind.translucency)
 
         def iron(imp: NDArray[np.float32]) -> NDArray[np.float32]:
             out = np.nan_to_num(imp, nan=0.0).astype(np.float32)
@@ -462,6 +471,8 @@ class VarietyLayers:
         def white(trans: NDArray[np.float32]) -> NDArray[np.float32]:
             out = trans.copy()
             out[chal] += (fade[chal] * (1 - out[chal])).astype(np.float32)
+            if keep != 1:
+                out[chal] *= keep
             return out
 
         bi, bt = fields.band_impurity, fields.band_translucency

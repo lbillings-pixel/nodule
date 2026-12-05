@@ -162,6 +162,9 @@ def optics_for(r: StoneRecipe, base: OpticsTable | None = None) -> OpticsTable:
     rims (ADR 0019 s.13) at `white_transport` of the recipe's level."""
     base = base or OpticsTable()
     phi = base.phi_iron_oxide * (CARNELIAN_LOADING if r.colour == "carnelian" else 1.0)
+    if r.stone_type is not None:  # a type's own loading, absolute (ADR 0023), times any
+        # scale `base` carries over the default table (the --phi-scale trial option)
+        phi = r.stone_type.loading * (base.phi_iron_oxide / OpticsTable().phi_iron_oxide)
     out = replace(base, hematite_red_k=HEMATITE_RED_K, phi_iron_oxide=phi)
     first = math.ceil(STAGE * STEPS - 1e-9)
     if r.takes_milk:

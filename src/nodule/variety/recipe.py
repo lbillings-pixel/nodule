@@ -487,7 +487,8 @@ class StoneRecipe(BaseModel):
             parts.append(self.dendrites.summary())
         if self.eyes is not None:
             parts.append(self.eyes.summary())
-        parts.append(f"bands {self.band_mm:.2f} mm")
+        if self.stone_type is None or self.stone_type.bands not in ("none", "flat"):
+            parts.append(f"bands {self.band_mm:.2f} mm")  # unbanded and flat: width unused
         return ", ".join(parts)
 
 

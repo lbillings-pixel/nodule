@@ -7,6 +7,7 @@ import pytest
 from agatesim.fields import Phase
 from agatesim.volume.config import SliceConfig, SolidConfig
 
+from nodule.render.record import BandRecord
 from nodule.sheet import preview_rgb
 from nodule.specimen import SpecimenCut
 from nodule.stonetype import (
@@ -129,6 +130,11 @@ def test_translucency_scale_is_exact_on_chalcedony_only() -> None:
     np.testing.assert_array_equal(f1.impurity, f2.impurity)
     np.testing.assert_allclose(f2.translucency[chal], 0.5 * f1.translucency[chal], rtol=1e-6)
     np.testing.assert_array_equal(f2.translucency[quartz], f1.translucency[quartz])
+    # the renders' record reads the same scaled field
+    r1, r2 = BandRecord.of(f1, cut1.inside), BandRecord.of(f2, cut2.inside)
+    steps = r1.seen & r2.seen & (r1.phase == Phase.CHALCEDONY)
+    assert steps.any()
+    np.testing.assert_allclose(r2.translucency[steps], 0.5 * r1.translucency[steps], rtol=1e-6)
 
 
 _CUTS: dict[str, SpecimenCut] = {}

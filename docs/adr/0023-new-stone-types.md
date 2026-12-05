@@ -209,7 +209,9 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
 - Banded jasper takes jasper's 0.006 loading, an untested choice (the probe rendered it
   at 0.0002); to check in its first render.
 - Sheets 0-11: recipes, two preview sheets (seeds 0 and 7), and every stone's volume
-  config and render optics were saved before the edit and compared after.
+  config and render optics were saved before the edit and compared after: identical.
+- No type stone has been rendered yet; the render path is checked only as far as the
+  band record (it carries the scaled translucency).
 - Cost: drawing sheets 0-11 with two preview sheets took 21.6 min, three times the
   estimate above.
 

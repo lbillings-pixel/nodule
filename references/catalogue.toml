@@ -3373,10 +3373,9 @@ venue = "Minerals 13(10), 1249"
 doi = "10.3390/min13101249"
 access = "open"
 licence = "CC BY 4.0"
-checked = "sections"
-sections_read = ["abstract", "p. 9", "p. 12", "discussion"]
-topics = ["carnelian", "iron", "colour", "chalcedony"]
-notes = """Local PDF (watchung-carnelian.pdf), sections read 2026-11-08 by a helper agent. Unbanded red carnelian: SiO2 97.51 +- 0.31 and Fe2O3 1.09 +- 0.07 wt% (p. 12), red attributed to Fe-oxide/hydroxide inclusions; pebbles 1.0-5.5 cm (p. 9)."""
+checked = "full-text"
+topics = ["carnelian", "iron", "colour", "chalcedony", "banding", "nodule-size", "translucency", "definitions"]
+notes = """Local PDF (watchung-carnelian.pdf): sections read 2026-11-08; whole text layer (pp. 1-22) read 2026-12-05 by a helper (figures unseen). Unbanded red carnelian: SiO2 97.51 +- 0.31 and Fe2O3 1.09 +- 0.07 wt% for three red samples (p. 12, Table 3); hematite (red) and/or goethite (yellow) proposed from other agate studies, not measured here (p. 12). Definitions (pp. 1-2): carnelian a red or orange chalcedony (citing gemdat.org, not refereed); 'The absence of banding in carnelian distinguishes it from agate' (the authors' convention); sard named only as a synonym. Stones mainly red, much less commonly reddish-orange or yellow (p. 8; Table 4); Fig. 4a 'reddish-brown to red'; massive, compact, translucent, waxy lustre (p. 8). Banding absent in all pieces, no macroscopic quartz crystals (pp. 8-9). Pebbles subangular to subrounded, 1.0-5.5 cm (p. 9), little abrasion (p. 7); some with a vesicular convex-upward lower surface, botryoidal upper surface, glauberite moulds up to 4 mm x 1.5 cm (p. 9, Fig. 4). No rind or skin described. Never seen in bedrock (p. 2)."""
 
 # --- Band-following dust (reading pass, 2026-11-09) --------------------------
 
@@ -3888,3 +3887,158 @@ checked = "sections"
 sections_read = ["IV.C (Eqs 27-29)", "V", "VI", "arXiv pp. 9, 11-13; keyword windows pp. 1-8, 10"]
 topics = ["haze", "gloss", "surface-scatter", "roughness", "correlation-length", "transmission", "index-matching", "optical-properties"]
 notes = """Read 2026-11-20 by a helper agent for item 20 (ADR 0020; local report notes/n1-reading/item20-optics.md) as arXiv:0904.3753v1, a copy the fetch tool auto-saved, with pymupdf; the quotes and Eqs 29a-b used in ADR 0020 re-checked by Claude in that copy (arXiv PDF pages). Haze = share of light sent more than 2.5° from the specular direction. 'the amount of integrated reflected or transmitted light is much less sensitive to the presence of surface roughness' (p. 8, keyword window). Phase-perturbation exponents (Eqs 29a-b, p. 9): reflection 16π²ε0(σ/λ)²cos²θ0, transmission 4π²ε0(σ/λ)²(√(ε1/ε0 - sin²θ0) - cos θ0)² (theory, plausible). Measured (Sec. V.B, p. 12): blown polyethylene film (n about 1.5, σ 0.04 µm, correlation length 1.3 µm), transmission haze 18.9 % at normal incidence; glycerol (n 1.47) on both faces cut it to 5 %, films at 12-30 % to 3-6 %. Polymer film: a transfer for stone."""
+
+[[references]]
+id = "kenoyer2025"
+kind = "article"
+authors = ["Kenoyer, J. M.", "Then-Obłuska, J.", "Law, R. W.", "Dussubieux, L."]
+year = 2025
+title = "Tracing the origins of Carnelian ornaments in Northeast Africa"
+venue = "Archaeological and Anthropological Sciences 17(6), 121"
+doi = "10.1007/s12520-025-02228-0"
+url = "https://doi.org/10.1007/s12520-025-02228-0"
+access = "open"
+licence = "open access (publisher licence not checked); cite only"
+checked = "sections"
+sections_read = ["PMC HTML, characters 0-100,000 of 117,703 (introduction, background, LA-ICP-MS sourcing, Dongola and Banganarti sections); read 2026-12-05 by a helper through a fetch summariser; figures unseen; title as given by the helper (full title not checked)"]
+topics = ["carnelian", "colour", "heat-treatment", "nodule-size", "cortex", "archaeology"]
+notes = """Archaeological beads, not geology. Carnelian called 'the red-orange form of chalcedony' (introduction) and a 'translucent to semi-translucent, reddish-orange variety of agate' (LA-ICP-MS section); sard named, not defined. Unheated carnelian greyish yellow to light brown, heated deep red-orange (LA-ICP-MS and Dongola sections; summariser wording). Nodules: Nubian raw material rolled nodules 7-10 cm; western Indian mines mostly 5-7 cm long, 3-5 cm wide (Banganarti section); cortex patches survive on some beads. Disagrees with volkert2023, whose natural carnelian is red: a choice of which stones to draw, not a contradiction to resolve here."""
+
+[[references]]
+id = "caggiani2023"
+kind = "article"
+authors = ["Caggiani, M. C.", "Cavarra, M.", "Barone, G.", "Coccato, A.", "Manenti, A. M.", "Mazzoleni, P."]
+year = 2023
+title = "Corroborating the autoptic identification of archeological glyptics in museum collections: The contribution of portable Raman spectroscopy"
+venue = "Journal of Raman Spectroscopy (early view, 2023, pp. 1-16)"
+doi = "10.1002/jrs.6588"
+url = "https://doi.org/10.1002/jrs.6588"
+access = "open"
+licence = "CC BY-NC-ND (as printed); cite only"
+checked = "full-text"
+topics = ["carnelian", "sard", "chalcedony", "colour", "translucency", "raman", "archaeology"]
+notes = """Text layer read in full 2026-12-05 by a helper (local copy saved by the fetch tool; figures unseen). No definition of carnelian or sard (sard absent). Colour words in Table 1 (pp. 3-7) are a historical museum catalogue's, not the authors': 'carnelian' spans light orange to red to dark brown; two 'carnelians' were garnet (p. 11). Patchy entries ('Light orange; white area', 'Light orange, yellow edge'); most 'Translucent, oily luster', a few 'Opaque'. Usage evidence only."""
+
+[[references]]
+id = "carter2016"
+kind = "article"
+authors = ["Carter, A. K.", "Dussubieux, L."]
+year = 2016
+title = "Geologic provenience analysis of agate and carnelian beads using laser ablation-inductively coupled plasma-mass spectrometry (LA-ICP-MS): A case study from Iron Age Cambodia and Thailand"
+venue = "Journal of Archaeological Science: Reports 6, 321-331"
+doi = "10.1016/j.jasrep.2016.02.025"
+url = "https://doi.org/10.1016/j.jasrep.2016.02.025"
+access = "open"
+licence = "author copy on scholarsbank.uoregon.edu (licence not checked); cite only"
+checked = "full-text"
+topics = ["carnelian", "agate", "chalcedony", "definitions", "nodules", "archaeology"]
+notes = """Text layer read in full 2026-12-05 by a helper (figures unseen). p. 322: agate and carnelian are varieties of chalcedony, a microcrystalline quartz 'like jasper, flint and chert'; agate a translucent banded chalcedony, carnelian 'yellow-orange to red, red-orange, or brown-red'. That definition cites Butler 1995, a Rock and Gem magazine piece: usage, not a refereed boundary. Sard absent. Geologic samples are loose nodules in riverbeds, conglomerates and eroded basalt (p. 323); no sizes."""
+
+[[references]]
+id = "fritsch1988"
+kind = "article"
+authors = ["Fritsch, E.", "Rossman, G. R."]
+year = 1988
+title = "An update on color in gems. Part 3: Colors caused by band gaps and physical phenomena"
+venue = "Gems & Gemology 24(2), 81-102 (volume and issue inferred from the Part 2 self-citation)"
+url = "https://www.gia.edu/gems-gemology"
+access = "open"
+licence = "© GIA; cite only"
+checked = "full-text"
+topics = ["colour", "carnelian", "jasper", "inclusions", "scattering", "gemmology"]
+notes = """Text layer read in full 2026-12-05 by a helper (figures unseen). Refereed status not stated (thanks GIA colleagues for comments, p. 81). Carnelian orange from 'hydrous iron oxides' (Table 2, p. 87; p. 92; Fig. 11, p. 93); orange-to-red carnelian and jasper from submicroscopic to microscopic hydrous Fe-oxide inclusions (Table 4, p. 95). All carnelian statements rest on a personal communication (J. Koivula 1988). Differs from wang2025 and powolny2025 (hematite red, goethite yellow): a source disagreement recorded here; the closed carnelian colour (ADR 0019 s.14) is not reopened."""
+
+[[references]]
+id = "heimann2021"
+kind = "review"
+authors = ["Heimann, A."]
+year = 2021
+title = "Part B, Volume 2, Chapter 6: Banded Iron Formations"
+venue = "Treatise Online 158, Paleontological Institute, University of Kansas, pp. 1-48"
+doi = "10.17161/to.vi.16273"
+url = "https://doi.org/10.17161/to.vi.16273"
+access = "open"
+licence = "open access (licence not checked); cite only"
+checked = "sections"
+sections_read = ["printed pp. 1, 3-5, 9-17, 27, 33, 37 (grep-targeted passages and figure captions 1-4, text layer; figures unseen); read 2026-12-05 by a helper"]
+topics = ["banded-iron-formation", "jasper", "chert", "hematite", "banding", "deformation"]
+notes = """Externally reviewed review chapter (acknowledgements, p. 37); the citation line on p. 1 says Volume 1, the title page Volume 2. DOI given by a helper, not printed in the chapter. Banding from micrometre-millimetre microbands to centimetre mesobands to metre macrobands (p. 1); no finer thickness numbers. Fig. 3 captions (pp. 12-13): 'red jasper (chert and hematite)', white chert, grey/black hematite; minor folding, deformed folded layers, crosscutting quartz veins. Algoma-type BIFs typically intensely deformed and folded (p. 4). Lokken jasper hematite microspheroids and soft-sediment deformation (p. 33) is second-hand from Grenne and Slack."""
+
+[[references]]
+id = "madondo2021"
+kind = "article"
+authors = ["Madondo, J.", "Canet, C.", "Núñez-Useche, F.", "González-Partida, E."]
+year = 2021
+title = "Geology and geochemistry of jasperoids from the 'Montaña de Manganeso' district, San Luis Potosí"
+venue = "Revista Mexicana de Ciencias Geológicas 38(3), 193-209"
+doi = "10.22201/cgeo.20072902e.2021.3.1651"
+url = "https://doi.org/10.22201/cgeo.20072902e.2021.3.1651"
+access = "open"
+licence = "open access (licence not checked); cite only"
+checked = "sections"
+sections_read = ["HTML full text through a fetch summariser (introduction; figure captions 3-8); read 2026-12-05 by a helper; wording paraphrased by the tool"]
+topics = ["jasperoid", "analogue", "colour", "hematite", "breccia", "veins"]
+notes = """Analogue only: jasperoid (replacement silica), not jasper. Bodies black or red, sometimes yellow, green or brown; banded yellowish-brown (goethitic), green and red (hematitic) (Fig. 5); mm-cm colour variation (Fig. 3). Hematite as <1 um globular aggregates or disseminated (Fig. 7); quartz veinlet networks (Fig. 8, no widths). Ranges from massive to brecciated and re-cemented by younger quartz (introduction, general statement; no clast sizes)."""
+
+[[references]]
+id = "papineau2022"
+kind = "article"
+authors = ["Papineau, D.", "et al. (full list not checked)"]
+year = 2022
+title = "Metabolically diverse primordial microbial communities in Earth's oldest seafloor-hydrothermal jasper"
+venue = "Science Advances 8, eabm2296"
+doi = "10.1126/sciadv.abm2296"
+url = "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9007518/"
+access = "open"
+licence = "CC BY (Science Advances open access; not checked); cite only"
+checked = "sections"
+sections_read = ["PMC HTML (all main text: geological setting, results, discussion, methods) through a fetch summariser, read 2026-12-05 by two helpers; supplement (fig. S1) unread"]
+topics = ["jasper", "banded-iron-formation", "hematite", "nodules", "texture"]
+notes = """Metamorphosed jasper-carbonate BIF. 'Orange to red outcrops with irregular white chert bands'; bedded red jasper (geological setting). Jasper nodules centimetre to decimetre size, deflecting the laminae (geological setting; discussion); samples from stratabound layers and nodules, not veins. Quartz cryptocrystalline to submillimetre; hematite filaments about 16.5 um across, rosettes (results). Appearance claims only; formation claims of the paper are not used."""
+
+[[references]]
+id = "egglseder2018"
+kind = "article"
+authors = ["Egglseder, M. S.", "et al. (full list not checked)"]
+year = 2018
+title = "Colloidal origin of microbands in banded iron formations"
+venue = "Geochemical Perspectives Letters 6, 43-49"
+doi = "10.7185/geochemlet.1808"
+url = "https://doi.org/10.7185/geochemlet.1808"
+access = "open"
+licence = "CC BY (journal standard; not checked); cite only"
+checked = "sections"
+sections_read = ["HTML full text through a fetch summariser (introduction, results, Figs 1-3 legends); read 2026-12-05 by a helper"]
+topics = ["banded-iron-formation", "banding", "hematite", "chert", "colour"]
+notes = """Banding on metre to micrometre scales (introduction), no thickness numbers. Fig. 1 legend: chert/quartz white, chert with colloidal hematite red-brown, hematite bands blue-grey. Hematite microbands have highly irregular boundaries against chert, some laterally uniform. Samples brown, orange, pink or red; sub-um hematite looks orange, coarser red. First author's initials as given by the helper (not checked)."""
+
+[[references]]
+id = "powolny2017"
+kind = "article"
+authors = ["Powolny, T.", "Dumańska-Słowik, M."]
+year = 2017
+title = "True Colors of 'Dalmatian Jasper'"
+venue = "Gems & Gemology 53(3), Notes & New Techniques"
+url = "https://www.gia.edu/gems-gemology"
+access = "open"
+licence = "© GIA; cite only"
+checked = "sections"
+sections_read = ["HTML introduction through a fetch summariser, read 2026-12-05 by a helper; reference list did not load"]
+topics = ["jasper", "definitions", "gemmology"]
+notes = """Definition evidence only (the rock studied is not jasper). Quotes three differing definitions of jasper: a dense translucent-to-opaque impure chalcedony or chert (Manutchehr-Danai 2010); microcrystalline silica with iron oxide and illite (Götze 2010); a metamorphic or metasomatic material (Kievlenko 1980); calls the name commercialised and misused. The three are second-hand here."""
+
+[[references]]
+id = "crandell2014"
+kind = "article"
+authors = ["Crandell, O. N."]
+year = 2014
+title = "Knappable lithic resources of North-Western Romania: A mineralogical study"
+venue = "Journal of Lithic Studies 1(1), 73-84"
+doi = "10.2218/jls.v1i1.824"
+url = "https://doi.org/10.2218/jls.v1i1.824"
+access = "open"
+licence = "open access (licence not checked); cite only"
+checked = "sections"
+sections_read = ["HTML galley through a fetch summariser (sections 2, 4.1, 4.3; Figs 4-6 captions); read 2026-12-05 by a helper"]
+topics = ["jasper", "chalcedony", "analogue", "colour", "definitions"]
+notes = """Analogue only: an opal-rich limnic sinter called jasper (section 4.1: mostly quartz with high opal content, often Fe-oxyhydroxides and carbonate), unlike dense hematitic jasper. Colours 'white to brown, red and orange and sometimes even black', varying within a sample; often matt; some irregular chalcedony bands (section 4.1). Chalcedony there almost pure microfibrous quartz (4.3)."""

@@ -929,7 +929,8 @@ and about 0.8 USD), or stay paused.
 
 - A one-page summary goes to the owner: which parts of ID and look-alikes work now, which
   work partly, and which need building. The plan follows, with an options record on
-  platforms, where the app lives and signing.
+  platforms, where the app lives and signing. (Written 2026-12-05:
+  [the summary](../photo-id-summary-2026-12.md).)
 - Nodule's own features have no real-photo key, except its eye labels (C5 rind, C22
   fracture traces). Helpers proposed those labels, so a score against them is agreement,
   not accuracy.

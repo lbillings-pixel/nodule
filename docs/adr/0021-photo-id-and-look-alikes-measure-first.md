@@ -899,6 +899,32 @@ same rules, prompt and model. Counts on 12 stones, no verdict, not pooled with s
 - **Grade.** *Verified* as counts for these 12 renders, this prompt and this model
   version on this date. Twelve stones support no rate and no verdict.
 
+### Part 2 stopped at the counts (2026-12-05)
+
+The owner paused part 2 after the third pilot (2026-12-04) and stopped it on 2026-12-05.
+The choice offered was: stop at the counts, run stage 2 (8.5 to 12 GPU hours, up to 19,
+and about 0.8 USD), or stay paused.
+
+- **Not run.** Stage 2: no key of sheet 103 was computed, no stone was picked, no twin
+  was rendered and no shuffle was scored. Neither negative control ran (the paired
+  twins, the 20 further shuffles).
+- **What stands.** The three pilots' tables above, each as counts for its own 12 renders.
+  They are not pooled: each sheet was drawn under a different look. No word has a
+  verdict, a rate, a precision or a recall, and none is called "works now" or not. The
+  eye's notes under each table stay leads, not results.
+- **The closing rule ends with part 2.** The look is no longer closed by this record.
+  The leads written down under sheets 101 and 102 (hollows drawn as grey crystal
+  patches, the smooth lilac-grey and the white filled centres, plumes drawn as small
+  clumps at the wall) are open again. They are judged by the owner's eye on look sheets,
+  as before, and never by a reader's answers.
+- **If the read-back is taken up again.** It starts as a new run under the rules above,
+  on sheets no one has seen (103 on). Once the look changes, sheet 102's stones leave
+  the verdict count as 100's and 101's did.
+- **Costs.** Part 2 spent 0.45 of its 3 USD and about 5.3 hours of GPU time on the three
+  sheets (82, 90 and 148 minutes). The rest of the 3 USD is unspent.
+- **Grade.** Unchanged: *verified* as counts for those renders, that prompt and that
+  model version on those dates.
+
 ## Consequences
 
 - A one-page summary goes to the owner: which parts of ID and look-alikes work now, which

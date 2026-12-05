@@ -236,6 +236,13 @@ the realism score are deferred, not dropped. Step 1: measure today's tools befor
 building ([ADR 0021](adr/0021-photo-id-and-look-alikes-measure-first.md)). Then an options
 record on platforms (open), where the app lives and signing.
 
+Update, 2026-12-05: the look-alike from a photo is tabled (owner), after a probe by hand
+showed no advantage over a random stone of the same kind
+([ADR 0022](adr/0022-photo-to-recipe-a-probe-by-hand.md); summary in
+[photo-id-summary-2026-12.md](photo-id-summary-2026-12.md)). Photo upload and
+identification stand. What the app offers beside the ID is for the feature-freeze
+record. "Photo to recipe" in the list below is tabled with it.
+
 ## Follow-on projects (when the feature work pauses)
 
 In this order (ideas doc, section 4):

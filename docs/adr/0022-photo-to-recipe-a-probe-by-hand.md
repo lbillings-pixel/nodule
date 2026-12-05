@@ -180,6 +180,20 @@ The owner judged the two sheets blind and gave one pick for each photo.
   picked are photo 1 (band count 16 for 17), photo 2 (28 for 7, and the missed cavity)
   and photo 5 (a tumbled surface, and the missed tube). Six photos cannot separate these
   from chance.
+- **The owner's notes on what was wrong** (given after the sides were told, so not
+  blind; M is the filled-in stone, G the generic one):
+  - Photo 1, M: replicates neither the shape nor the rind nor the proper banding.
+  - Photo 2, M and G: neither replicates the shape and colour.
+  - Photo 3, G: does not capture the shape, banding or colour.
+  - Photo 4, M and G: both fail on the structure of the banding; M is slightly better in
+    colour.
+  - Photo 5, M and G: both "okay", neither very close to the specimen.
+  - Photo 6, G: "egregiously wrong in shape, banding, moss, and overall appearance".
+
+  Shape, banding and colour recur, on filled-in stones as well as generic ones. Claude's
+  reading, *plausible* and not tested: a handful of classes for outline, colour and band
+  fineness is too coarse to reach one specimen's face. The notes are about
+  likeness to the photo; they do not say whether a stone looks real on its own.
 - **Grade.** *Verified* as counts for these six photos, these renders and one judge. No
   rate, and nothing about the inside of any specimen.
 

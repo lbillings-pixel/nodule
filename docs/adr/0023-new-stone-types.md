@@ -50,9 +50,9 @@ they support, by grade (ADR 0002):
 - *Plausible (figures and outcrop descriptions):* banded iron formation with red jasper,
   white chert and grey hematite bands, often folded, with crosscutting quartz veins
   [@heimann2021, pp. 4, 12-13]; band scales from micrometres to metres with no
-  hand-specimen numbers [@heimann2021, p. 1; @egglseder2018]; jasper as beds, lenses and
-  centimetre-to-decimetre nodules that bend the layers, never a cavity fill
-  [@papineau2022]. Analogues only: jasperoid red, black, yellow, green or brown, massive
+  hand-specimen numbers [@heimann2021, p. 1; @egglseder2018]; jasper as beds and as
+  centimetre-to-decimetre nodules that bend the layers [@papineau2022]. No source read
+  describes jasper filling a cavity. Analogues only: jasperoid red, black, yellow, green or brown, massive
   to brecciated and recemented by younger quartz [@madondo2021]; an opal-rich sinter
   called jasper, white to brown, red, orange and black [@crandell2014].
 - *Not found:* breccia fragment sizes, cement fractions, band thicknesses in mm, vein
@@ -70,8 +70,8 @@ blocks the build.
 
 ## The owner's choices (2026-12-05)
 
-From the probe's look sheets and four carnelian and four jasper renders
-(`runs/stone-types-probe/`, local):
+From the probe's look sheets and four carnelian renders (`runs/stone-types-probe/`,
+local); the jasper renders below came after these choices:
 
 1. **Sard** is an informal word for darker, browner carnelian, not its own type.
 2. **Jasper reuses the existing nodule outlines** (vesicle, prolate, irregular, pebble),
@@ -121,8 +121,8 @@ full run agree (CLAUDE.md). Angular pieces: Voronoi cells, edges bent a little, 
 fit (Jebrak's hydraulic breccia as the analogue [@jebrak1997], an assumption for
 jasper). Rounded pieces: a different construction (packed rounded bodies), checked on
 several cuts. Each piece may shade a little or take another colour (mixed puddingstone).
-Cement or matrix fills between pieces, white, clear or light grey, reaching the path
-tracer the way a crack's clear fill does. Starting values from the owner's pick (probe
+Cement or matrix fills between pieces, white, clear or light grey; how it reaches the
+path tracer (perhaps as a crack's clear fill does) is to be confirmed at the build. Starting values from the owner's pick (probe
 stone 9, typical breccia): pieces about 7 mm, cement about 0.5 mm, thin; puddingstone
 (probe stone 10): pieces about 5 mm, cement wider, about a third of pieces another
 colour. All `effective`.
@@ -130,7 +130,9 @@ colour. All `effective`.
 **Folded bands.** Flat settled bands bent by a smooth displacement field in world
 coordinates, applied to the points where the bands are sampled, never to the outline.
 A height-field displacement cannot overturn a fold, which keeps agatesim's no-fold
-rule for its own bands (ADR 0018 s.8) untouched; no agatesim change. Gentle (wave about
+rule for its own bands (ADR 0018 s.8) untouched. That nodule can warp the sample points
+without an agatesim change is to be confirmed at the build; if not, the change needs the
+owner's approval. Gentle (wave about
 30 mm, amplitude 2.5 mm) and tight (wave about 12 mm, amplitude 2 mm) as in the probe.
 
 ### Checks and negative controls
@@ -152,15 +154,26 @@ as salmon, yellow as cream) and passes no light in the 3 mm backlit slice. Real 
 carries more iron oxide than carnelian's 1.1 wt% [@volkert2023, p. 12]; how much is not
 in the sources read.
 
-- **Red:** loading x10 renders orange-red, x30 brick red. Jasper takes a loading of
-  about x30 (`effective`, by eye; the owner judges on the built sheet).
-- **Yellow-brown (goethite):** more loading turns it olive green, not ochre (x10, x30).
-  The renderer's goethite absorption is wrong at high loading. **Open:** a fix before
-  yellow and brown jasper are rendered, from the goethite spectra already catalogued
-  [@sherman1985; @scheinost1998]; until then they keep the stand-in look. The red fix
-  stays closed (ADR 0019 s.14); this is goethite only.
-- Banded jasper rendered at loading x1 and half translucency: flat red, white and grey
-  bands, with red bands glowing in the backlit slice; it will take the jasper loading.
+Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, absolute
+(carnelian renders at 0.0002: the base 0.0004 times CARNELIAN_LOADING 0.5).
+
+- **Red:** 0.002 renders orange-red, 0.006 brick red. A starting value of about 0.006
+  (`effective`, by Claude's eye; the owner has not yet judged it).
+- **Yellow-brown (goethite):** more loading turns it olive green, not ochre (0.002,
+  0.006). Observation only; the cause is open (absorption, scattering, or both: the
+  pale carnelian's face was already greenish at 0.0002). **Open:** find and fix before
+  yellow jasper is rendered, the goethite spectra already catalogued
+  [@sherman1985; @scheinost1998] a first place to look; until then it keeps the stand-in
+  look. The red fix stays closed (ADR 0019 s.14).
+- **Brown (the iron pigment) and green (celadonite)** at 0.006: chocolate brown and a
+  teal green. So the olive turn is the goethite pigment's alone. Whether the green
+  reads as green jasper is for the owner.
+- Banded jasper rendered at 0.0002 and half translucency: flat red, white and grey
+  bands; at half translucency its red bands pass light in the backlit slice (to settle at
+  the build). Untested: the clear-floor cap's effect on it, and a cut parallel to its
+  bands.
+- On opaque jasper, cracks and dendrites barely show in the quick look; to strengthen at
+  the build.
 
 ## Costs (measured, 2026-12-05)
 
@@ -173,7 +186,7 @@ in the sources read.
 
 - Six types join the generator; carnelian's colour range and band rates rest on one
   deposit and the owner's observation, and are graded so.
-- Two new 3D layers, built in nodule with tests; no agatesim change foreseen.
+- Two new 3D layers, built in nodule with tests; no agatesim change foreseen (to confirm).
 - The fetch list may refine numbers; it reopens nothing above by itself.
 - Next: build in a fresh session (save sheet baselines first), then the feature-freeze
   ADR and platform options.

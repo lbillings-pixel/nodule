@@ -74,9 +74,12 @@ are as the sheet's own rules draw them.
 **Recipes.** A local script (`runs/photo-to-recipe-probe/`) calls the sheet's own
 functions with the form's values and applies the sheet's later steps in the sheet's
 order, ending in a validated recipe; no field is patched after the cut is refined. For
-each stone it draws 16 seeds and keeps the one whose band count is nearest the form's
-(then centre width), provided part 2's face key reads every named feature as *shown* on
-the cut; an eye or moss stone may take up to 200 seeds to find one. The choice is by
+each stone it draws 16 seeds and keeps the one whose centre width is in the form's class
+and whose band count is nearest the form's, provided part 2's face key reads every named
+feature as *shown* on the cut; an eye or moss stone may take up to 200 seeds to find
+one. (Amended 2026-12-05 after the photos were opened and the forms filled, before any
+recipe was drawn: the first wording put band count first and width second, which would
+have left the form's width unused.) The choice is by
 these numbers, never by a look. One probe recipe is compared field by field with a sheet
 stone of the same kind before any render.
 
@@ -115,6 +118,28 @@ The owner was told 2 to 4 hours; past 4 the run stops and the owner is asked. Si
 and six short answers of the owner's time.
 
 **Grade.** *Verified* as counts for these six photos, these renders and this judge.
+
+## The run (2026-12-05; the owner's answers to follow)
+
+- **Photos.** 189 test-slice photos: 71 are not tagged a cut face, 70 have no confirmed
+  outline, 20 have a barred word or fit no slot, 28 are eligible (12 for slot 1, 7 for
+  slots 2 and 3, 2 for slot 4, 6 for slot 5, 1 for slot 6). The first in order filled
+  each slot; none was set aside. The eye slot's photo is a tumbled, polished surface and
+  not a flat cut; it was kept, because the tags call it a cut face and the rule's reasons
+  for setting a photo aside do not cover it. The moss slot's photo shows black dendrites,
+  which the reader names "moss" and the rule draws as moss.
+- **Forms.** Filled once, before any recipe (`forms.json`, local). No "none fits".
+- **Recipes.** Every matched stone met its centre-width class; its band count against the
+  form's: 16 for 17, 28 for 7, 9 for 7, 39 for 40, 15 for 17, 19 for 7. Two forms asked
+  for few bands on stones whose drawn size and band width (0.2 to 1 mm) do not reach so
+  few among 16 seeds. Each generic stone was the first, second or fifth seed tried.
+- **Field check.** Against sheet 102's stones, the probe's recipes leave at their defaults
+  only what the rules turn off (plumes, crystals, tubes, dust), a tint and a sinuous
+  thunder egg's arm shape (none came up), and the full-wobble flag, which the probe does
+  not draw (one mild stone in 12 on a sheet).
+- **Costs, measured.** Drawing the recipes with their face keys took 6 minutes. The 12
+  renders took 85 to 720 s a stone, 56 minutes in all, where 2.2 hours was estimated
+  (none of these stones has a hollow). No API call.
 
 ## Consequences
 

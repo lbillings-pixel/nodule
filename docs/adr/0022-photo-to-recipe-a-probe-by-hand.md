@@ -119,7 +119,7 @@ and six short answers of the owner's time.
 
 **Grade.** *Verified* as counts for these six photos, these renders and this judge.
 
-## The run (2026-12-05; the owner's answers to follow)
+## The run (2026-12-05)
 
 - **Photos.** 189 test-slice photos: 71 are not tagged a cut face, 70 have no confirmed
   outline, 20 have a barred word or fit no slot, 28 are eligible (12 for slot 1, 7 for
@@ -141,9 +141,49 @@ and six short answers of the owner's time.
   renders took 85 to 720 s a stone, 56 minutes in all, where 2.2 hours was estimated
   (none of these stones has a hollow). No API call.
 
+## The result (2026-12-05)
+
+The owner judged the two sheets blind and gave one pick for each photo.
+
+| Photo | Kind drawn | Owner's pick | That side was |
+|---|---|---|---|
+| 1 | fortification | left | generic |
+| 2 | fortification, quartz centre | right | generic |
+| 3 | fortification, quartz centre | left | matched |
+| 4 | fortification with waterline | left | matched |
+| 5 | eye | left | generic |
+| 6 | moss | left | matched |
+
+- **Count.** The matched stone was picked on 3 of 6 photos, the generic stone on 3,
+  "neither" on none. Coin flips give exactly three in 20 of 64 tries and three or more in
+  42 of 64. That is under the line of five fixed above: the by-eye attributes are not
+  shown to add anything over the kind alone, and the look-alike has no shown advantage
+  over "ID plus a stone explorer". The by-eye fill was the best case, so an automatic
+  fill does not rescue it.
+- **What was not answered.** The owner gave no per-photo answer to "reads as that kind of
+  stone". Their overall answer was a remark sent with the picks, before the key or the
+  count was shown: "these results suggest we should either just table the 'let's
+  replicate your stone in Nodule' or put *lots* more work in, and I suspect that work
+  would be very hard to justify." Whether a drawn stone of the right kind reads as that
+  kind is therefore open. A stone explorer would rest on the same question, so this
+  probe does not show that the fallback works either.
+- **The reader against the library labels** (all six labels are "Claude, proposed", not
+  the owner's). The kinds agree on four photos. Photo 2's labels list an open cavity and
+  photo 5's a tube; the reader named neither, and either word would have barred the
+  photo. So photo 2 was drawn with a filled centre and photo 5 without a tube.
+- **Noted after the result, not as causes.** The three photos where the generic stone was
+  picked are photo 1 (band count 16 for 17), photo 2 (28 for 7, and the missed cavity)
+  and photo 5 (a tumbled surface, and the missed tube). Six photos cannot separate these
+  from chance.
+- **Grade.** *Verified* as counts for these six photos, these renders and one judge. No
+  rate, and nothing about the inside of any specimen.
+
 ## Consequences
 
 - The summary's "photo to recipe" line points here; the probe runs before the stone-type
   mock-ups.
 - The photos, the form, the recipes and the renders stay in `runs/` (local). Results come
   back to this ADR as counts.
+- After the result: no photo-to-recipe work is planned on this evidence. Whether the
+  look-alike is tabled is the owner's decision (asked 2026-12-05), and the shape of the
+  app belongs to the feature-freeze ADR.

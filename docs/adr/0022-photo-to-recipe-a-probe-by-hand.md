@@ -1,0 +1,124 @@
+# 22. Photo to recipe: a probe by hand before any plan
+
+- Status: accepted as a probe (owner, 2026-12-05). The rules below are fixed before any
+  photo is opened for it. No part of the app is decided here.
+- Date: 2026-12-05
+- Builds on: [ADR 0021](0021-photo-id-and-look-alikes-measure-first.md) (the reader, its
+  cached answers, the limits; part 2's face key),
+  [ADR 0018](0018-the-variety-gap-broad-mock-ups.md) (the recipe),
+  [ADR 0019](0019-rendering-the-variety-layers.md) (the renderer),
+  [ADR 0002](0002-founding-nodule.md) (graded claims).
+
+## Context
+
+ADR 0021 found that nothing sets Nodule's 3D recipe from a photo. Before planning that
+work the owner raised two doubts (2026-12-05): whether it is computationally tractable,
+and whether its result would be diagnostic of the real specimen's 3D structure.
+
+- **The inside.** ADR 0021's limit stands: one photo shows one face, and a look-alike is
+  a stone that could show such a face, not that stone. No probe here tests the inside. A
+  photo of a second cut face of the same stone would be the only check; whether the
+  friend's 31 photos of 10 stones hold such pairs has not been looked up (a follow-up,
+  outside this probe).
+- **Tractability** depends on the design. A direct fill-in (read the photo once, set the
+  recipe's fields, build and render one stone) costs one reading and one render, 62 to
+  3,128 s a stone as measured in ADR 0021 part 2. A search over recipes for the closest
+  render needs many builds and an automatic judge of likeness; the one tried preferred
+  faded renders (the critic test, 2026-11-06). Search is not probed.
+- **What is left to ask** is whether a direct fill-in gives a face the owner reads as
+  "that kind of stone", and whether filling in more than the ID's answers shows.
+
+## Decision: six photos, filled in by hand, judged blind by the owner
+
+**Photos, by rule.** The library's 189 test-slice photos (`vision-slices.json`,
+`lib_test`; open-licence photos only, no owner's, friend's or private photo), in the
+order of a seeded shuffle (seed 22). A photo is eligible when the library tags give
+`view_kind = "cut face"` and `outline_check = "yes"` (a whole face with a confirmed
+outline), and the cached reader's answers (Opus 5.5, prompt v1) name none of seam,
+botryoidal, shadow, iris (Nodule draws none), plume, open void (open look leads, ADR 0021
+part 2), tube or stick (the ID cannot judge them). The first eligible photo in order
+fills each slot, one specimen group at most once:
+
+| Slot | Reader's answers |
+|---|---|
+| 1 | fortification; no quartz centre, waterline, eye or moss |
+| 2, 3 | fortification and quartz centre; no waterline, eye or moss |
+| 4 | fortification with waterline; no eye or moss |
+| 5 | eye; no moss |
+| 6 | moss |
+
+On opening a photo it may be set aside only when it does not show one whole cut face
+(several stones, a detail, a rough surface); the next in order takes the slot, and each
+one set aside is listed. A slot with no eligible photo stays empty.
+
+**Kind from the reader, the rest by eye.** The feature set (the stone's *kind*) is the
+cached answers, right or wrong: a quartz centre is drawn quartz-filled, a waterline as a
+floor, moss and eyes by their own draws; every feature the reader did not name is off
+(plumes, crystals, tubes, dendrites, dust). The answers hold nothing else, so the rest is
+filled once per photo, by Claude looking at the photo, on a closed form, written to a
+file before any render and never revised:
+
+- outline: vesicle, prolate, irregular, pebble, thunder egg, or none fits;
+- colour: neutral, iron, onyx, stained, carnelian, or none fits;
+- a quartz centre's tint (none, amethyst, smoky) and width (small, medium, large);
+- warp: mild, crenulated or lobed;
+- bands from wall to centre: few (about 7), some (about 17) or many (about 40); the
+  tags' eye count (`C6_eye`) is used where there is one;
+- cracks, mottle: yes or no.
+
+"None fits" takes the commonest value (vesicle, neutral) and is reported. Photos carry
+no millimetres: the stone's size is the recipe's own draw (an assumption), and band
+fineness is matched as a count, not a width. Rind, milk, the graded contact and the cut
+are as the sheet's own rules draw them.
+
+**Recipes.** A local script (`runs/photo-to-recipe-probe/`) calls the sheet's own
+functions with the form's values and applies the sheet's later steps in the sheet's
+order, ending in a validated recipe; no field is patched after the cut is refined. For
+each stone it draws 16 seeds and keeps the one whose band count is nearest the form's
+(then centre width), provided part 2's face key reads every named feature as *shown* on
+the cut; an eye or moss stone may take up to 200 seeds to find one. The choice is by
+these numbers, never by a look. One probe recipe is compared field by field with a sheet
+stone of the same kind before any render.
+
+**Negative control: a same-kind generic stone.** For each photo a second stone has the
+same kind and nothing else from the photo: outline, colour, warp, tint, cracks and
+mottle are drawn at the sheet's shares, the seed is the first whose face shows the kind.
+It is what "ID plus any stone of that kind" would give. A stone matched to another kind
+would only test the ID again.
+
+**Renders.** Whole-face look only, the renderer as it stands at this commit, no close-up,
+sparkle or slice. Nothing is tuned for the probe.
+
+**Judging.** The owner sees each photo beside its two renders, in a seeded left-right
+order, without being told which is which, and answers per photo: which is closer (left,
+right, neither), and whether the closer one reads as that kind of stone (yes, somewhat,
+no). Then one overall answer: worth building, or not.
+
+**What the answers mean, fixed now.**
+
+- Counts on six photos; they support no rate. By coin flips alone the matched stone is
+  picked on all six in 1 of 64 tries and on five or more in 7 of 64.
+- If the matched stone is not picked on at least five, the by-eye attributes are not
+  shown to add anything over the kind alone, and the look-alike has no shown advantage
+  over "ID plus a stone explorer".
+- A by-eye fill is a best case. A pass says an automatic fill is worth trying, not that
+  it works; a fail is not rescued by automation.
+- "Reads as that kind of stone" is the owner's judgement of appearance only (ADR 0002).
+  Nothing here is evidence about the inside of any specimen or about formation.
+- The reader's errors stay in: a wrong kind is drawn wrong, and is noted after the
+  judging from the library labels.
+
+**Costs.** No API call (the answers are cached). Draws and builds: minutes, under 1 GB
+(part 2's measure). Twelve whole-face renders at part 2's mean for feature stones (662 s)
+are about 2.2 hours on the GPU; those estimates ran 1.6 times low, so up to 3.5 hours.
+The owner was told 2 to 4 hours; past 4 the run stops and the owner is asked. Six photos
+and six short answers of the owner's time.
+
+**Grade.** *Verified* as counts for these six photos, these renders and this judge.
+
+## Consequences
+
+- The summary's "photo to recipe" line points here; the probe runs before the stone-type
+  mock-ups.
+- The photos, the form, the recipes and the renders stay in `runs/` (local). Results come
+  back to this ADR as counts.

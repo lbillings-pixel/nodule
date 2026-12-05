@@ -71,8 +71,13 @@ drawing; this test cannot tell which. Twelve stones support no rate.
 
 **Needs building**
 
-- **Photo to recipe.** Nothing yet sets the 3D recipe from a photo. This is the main gap
-  between today's parts and the app.
+- **Photo to recipe.** Nothing yet sets the 3D recipe from a photo. One photo shows one
+  face, so a look-alike is a stone that could show such a face, not that stone (ADR 0021,
+  Context): its inside is at best typical for the kind and is not checked against the
+  specimen. Whether a filled-in recipe reads as "that kind of stone" at all is probed
+  first, by eye on a few photos
+  ([ADR 0022](adr/0022-photo-to-recipe-a-probe-by-hand.md)). If it does not, the app
+  becomes ID plus a stone explorer.
 - **Readers for the other features.** The prompt has no word for cracks or for a thunder
   egg. Plumes have a word but too few labelled photos to judge; so does "stick", which
   is read as wall crystals by assumption. Dendrites are asked under "moss".
@@ -88,7 +93,8 @@ Which reader the app uses: today's tool, which is free and runs offline, or the 
 model, which finds more and costs about 2 cents a photo through an online service (who
 pays, and where the key lives).
 
-## 3. Next, in the approved order
+## 3. Next
 
-1. Stone-type mock-ups by eye (literature pass and look sheet first; their own ADR).
-2. A feature-freeze ADR with the platform options.
+1. The photo-to-recipe probe (owner, 2026-12-05; ADR 0022).
+2. Stone-type mock-ups by eye (literature pass and look sheet first; their own ADR).
+3. A feature-freeze ADR with the platform options.

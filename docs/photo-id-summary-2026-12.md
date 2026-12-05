@@ -69,18 +69,20 @@ has a verdict. The last sheet's tallies: fortification named on 12 of 12, waterl
 4 (all four were called a quartz centre). A miss may be the reader's error or the
 drawing; this test cannot tell which. Twelve stones support no rate.
 
+**Tabled: turning a photo into a look-alike (owner, 2026-12-05)**
+
+One photo shows one face, so a look-alike is a stone that could show such a face, not
+that stone (ADR 0021, Context); its inside is not checked against the specimen. A probe
+by hand ([ADR 0022](adr/0022-photo-to-recipe-a-probe-by-hand.md)) put six photos beside
+two drawn stones of the kind the vision model named, one filled in from the photo by eye
+and one drawn at random. Judging blind, the owner picked the filled-in stone on 3 of 6,
+which is what coin flips give; the line fixed in advance was 5. Asked whether the drawn
+stones read as the same kind as the photos, the owner said "somewhat": some things
+right, and glaringly wrong where wrong. The owner tabled the look-alike. What the app
+offers beside the ID is for the feature-freeze record.
+
 **Needs building**
 
-- **Photo to recipe.** Nothing sets the 3D recipe from a photo. One photo shows one
-  face, so a look-alike is a stone that could show such a face, not that stone (ADR 0021,
-  Context): its inside is at best typical for the kind and is not checked against the
-  specimen. A probe by hand ([ADR 0022](adr/0022-photo-to-recipe-a-probe-by-hand.md))
-  put six photos beside two drawn stones of the kind the vision model named, one filled
-  in from the photo by eye and one drawn at random. Judging blind, the owner picked the
-  filled-in stone on 3 of 6, which is what coin flips give; the line fixed in advance
-  was 5. Filling in more than the kind has no shown advantage, and no further work on it
-  is planned. Whether a drawn stone reads as "that kind of stone" at all was not
-  answered, and a stone explorer would rest on the same question.
 - **Readers for the other features.** The prompt has no word for cracks or for a thunder
   egg. Plumes have a word but too few labelled photos to judge; so does "stick", which
   is read as wall crystals by assumption. Dendrites are asked under "moss".
@@ -98,7 +100,6 @@ pays, and where the key lives).
 
 ## 3. Next
 
-1. Done: the photo-to-recipe probe (ADR 0022; result in section 2). Whether the
-   look-alike is tabled is the owner's decision.
+1. Done: the photo-to-recipe probe (ADR 0022). The look-alike is tabled.
 2. Stone-type mock-ups by eye (literature pass and look sheet first; their own ADR).
 3. A feature-freeze ADR with the platform options.

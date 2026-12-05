@@ -1,7 +1,8 @@
 # 22. Photo to recipe: a probe by hand before any plan
 
 - Status: accepted as a probe (owner, 2026-12-05). The rules below are fixed before any
-  photo is opened for it. No part of the app is decided here.
+  photo is opened for it. Result, same day: the probe failed its line, and the owner
+  tabled the photo-to-3D look-alike (see The result, Consequences).
 - Date: 2026-12-05
 - Builds on: [ADR 0021](0021-photo-id-and-look-alikes-measure-first.md) (the reader, its
   cached answers, the limits; part 2's face key),
@@ -160,13 +161,15 @@ The owner judged the two sheets blind and gave one pick for each photo.
   shown to add anything over the kind alone, and the look-alike has no shown advantage
   over "ID plus a stone explorer". The by-eye fill was the best case, so an automatic
   fill does not rescue it.
-- **What was not answered.** The owner gave no per-photo answer to "reads as that kind of
-  stone". Their overall answer was a remark sent with the picks, before the key or the
-  count was shown: "these results suggest we should either just table the 'let's
-  replicate your stone in Nodule' or put *lots* more work in, and I suspect that work
-  would be very hard to justify." Whether a drawn stone of the right kind reads as that
-  kind is therefore open. A stone explorer would rest on the same question, so this
-  probe does not show that the fallback works either.
+- **Reads as that kind of stone.** The owner gave no per-photo answer. Their first
+  overall answer was a remark sent with the picks, before the key or the count was
+  shown: "these results suggest we should either just table the 'let's replicate your
+  stone in Nodule' or put *lots* more work in, and I suspect that work would be very hard
+  to justify." Asked once more for a rough overall reading, after the count was told and
+  before the sides were: "somewhat. It gets some things right, but when it's wrong, it's
+  *really* glaringly so." One overall answer for twelve stones; it does not say which
+  stones or which features were wrong. A stone explorer would show stones like the
+  generic ones, so this probe does not show that fallback works either.
 - **The reader against the library labels** (all six labels are "Claude, proposed", not
   the owner's). The kinds agree on four photos. Photo 2's labels list an open cavity and
   photo 5's a tube; the reader named neither, and either word would have barred the
@@ -184,6 +187,8 @@ The owner judged the two sheets blind and gave one pick for each photo.
   mock-ups.
 - The photos, the form, the recipes and the renders stay in `runs/` (local). Results come
   back to this ADR as counts.
-- After the result: no photo-to-recipe work is planned on this evidence. Whether the
-  look-alike is tabled is the owner's decision (asked 2026-12-05), and the shape of the
-  app belongs to the feature-freeze ADR.
+- **The photo-to-3D look-alike is tabled (owner, 2026-12-05).** No photo-to-recipe work
+  is planned. Reopening it needs new evidence and the owner's say.
+- What the app offers beside the photo ID is not decided here; it belongs to the
+  feature-freeze ADR. The recipe, the renderer and the planned stone types are needed
+  either way.

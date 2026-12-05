@@ -167,7 +167,9 @@ The owner judged the two sheets blind and gave one pick for each photo.
   stone in Nodule' or put *lots* more work in, and I suspect that work would be very hard
   to justify." Asked once more for a rough overall reading, after the count was told and
   before the sides were: "somewhat. It gets some things right, but when it's wrong, it's
-  *really* glaringly so." One overall answer for twelve stones; it does not say which
+  *really* glaringly so." The message that asked also carried Claude's guess at the
+  answer ("not really") and the reader's two misses below, so this answer was not given
+  blind. One overall answer for twelve stones; it does not say which
   stones or which features were wrong. A stone explorer would show stones like the
   generic ones, so this probe does not show that fallback works either.
 - **The reader against the library labels** (all six labels are "Claude, proposed", not

@@ -1,8 +1,8 @@
 # Photo ID and look-alikes: where things stand (2026-12-05)
 
-One page for the owner. Every figure comes from
-[ADR 0021](adr/0021-photo-id-and-look-alikes-measure-first.md), which holds the rules and
-the conditions. All of it is about appearance only; nothing here is evidence for how a
+One page for the owner. The figures come from
+[ADR 0021](adr/0021-photo-id-and-look-alikes-measure-first.md) and, for the probe in
+section 2, ADR 0022; they hold the rules and the conditions. All of it is about appearance only; nothing here is evidence for how a
 stone formed (ADR 0002). Unless marked otherwise a figure is *verified* as a count on the
 photos or renders named, and is not a rate for photos in general.
 
@@ -48,7 +48,7 @@ yet" is "no" (moss: unsettled between "no" and "partly").
 - **Limits.** The 189 test photos are spent: a better prompt needs freshly labelled
   photos to be scored honestly. Photos hide fine bands (ADR 0006 section 10).
 
-## 2. Building a look-alike stone
+## 2. The drawn stones, and the look-alike (tabled)
 
 **Exists**
 
@@ -81,10 +81,10 @@ stones read as the same kind as the photos, the owner said "somewhat": some thin
 right, and glaringly wrong where wrong. The owner tabled the look-alike. What the app
 offers beside the ID is for the feature-freeze record.
 
-**Needs building**
+**Not built**
 
-- **Readers for the other features.** The prompt has no word for cracks or for a thunder
-  egg. Plumes have a word but too few labelled photos to judge; so does "stick", which
+- **Words the ID lacks.** With the look-alike tabled these matter only for what the ID
+  can name. The prompt has no word for cracks or for a thunder egg. Plumes have a word but too few labelled photos to judge; so does "stick", which
   is read as wall crystals by assumption. Dendrites are asked under "moss".
 - **New stone types** (plain chalcedony, carnelian, sard; opaque, brecciated and banded
   jasper): not drawn yet.
@@ -102,4 +102,5 @@ pays, and where the key lives).
 
 1. Done: the photo-to-recipe probe (ADR 0022). The look-alike is tabled.
 2. Stone-type mock-ups by eye (literature pass and look sheet first; their own ADR).
-3. A feature-freeze ADR with the platform options.
+3. A feature-freeze ADR with the platform options, and with what the app offers beside
+   the ID.

@@ -20,11 +20,13 @@ from nodule.stonetype import (
     FLAT_BAND_MM,
     FLAT_FLOOR,
     FOLDED_SHARE,
+    FRAGMENT_KINDS,
     JASPER_CRACK_CHANCE,
     JASPER_MOTTLE_CHANCE,
     KINDS,
     Kind,
     draw_fold,
+    draw_fragments,
     draw_type,
 )
 from nodule.variety.draw import draw_stone, with_dendrites
@@ -57,8 +59,10 @@ def type_stone(index: int, seq: np.random.SeedSequence, kind: Kind, outline: str
     draws it, with its type look laid over (`nodule.stonetype`). Agate-only parts
     (quartz centres, floors, plumes, moss, crystals, eyes, tubes, rind) stay off.
     Half the flat-banded stones are folded (`draw_fold`, from a fifth stream, so the
-    first four children, and every other draw, stay as they were before folds)."""
-    stone_seq, type_seq, dendrite_seq, size_seq, fold_seq = seq.spawn(5)
+    first four children, and every other draw, stay as they were before folds).
+    Brecciated jasper and puddingstone draw their pieces (`draw_fragments`) from a sixth;
+    they take no mottle, cracks or dendrites (the pieces should read clearly)."""
+    stone_seq, type_seq, dendrite_seq, size_seq, fold_seq, fragment_seq = seq.spawn(6)
     trng = np.random.default_rng(type_seq)
     look = draw_type(trng, kind, flat_ok=outline != "pebble")
     jasper = kind == "jasper"
@@ -95,6 +99,10 @@ def type_stone(index: int, seq: np.random.SeedSequence, kind: Kind, outline: str
             "solid": base.solid.model_dump() | {"size_mm": size},
             "cut": base.cut.model_dump() | {"offset_mm": base.cut.offset_mm * k},
         }
+    if kind in FRAGMENT_KINDS:
+        update["fragments"] = draw_fragments(
+            np.random.default_rng(fragment_seq), kind, look.shade, base.solid.size_mm
+        ).model_dump()
     if base.fractures:  # thin cracks on jasper (owner, 2026-12-05): no pooled stain
         update["fractures"] = tuple(thin_crack(f) for f in base.fractures)
     rec = StoneRecipe.model_validate(base.model_dump() | update)

@@ -277,6 +277,58 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   flat stones folded; gentle and tight half each), the 0.006 loading on banded jasper,
   and gentle folds reading as tilted layers on small stones.
 
+**Step 3, the fragment layer (2026-12-05).**
+
+- Owner's choices before the build: cement white or light grey only (option A; a
+  clear cement would need the renderer to scatter by place, as white opal does); the
+  new kinds draw on sheets of their own (`python -m nodule.sheet --fragments`), so the
+  type sheets already judged keep their stones; the look sheet comes before renders.
+- No agatesim change. `nodule.variety.fragments.FragmentLayer` is a place-to-place
+  layer in `VarietyLayers.__call__`: a 3D Voronoi partition in world coordinates
+  (seeds from `Fragments.seed`, through the stone's bounds and two spacings round it),
+  read through a gentle bend (sines of 0.05 of the spacing; the probe's 0.08 sheared
+  cells into strips). A point is in its piece when ||max(rho - g_j, 0)|| <= r over its
+  five nearest neighbours' faces (g_j the distance to the face, r the corner radius,
+  rho = w/2 + r): angular pieces at r = 0, rounded ones with their corners rounded.
+  Pieces are unbanded and keep the stone's translucency; each is shaded (impurity x 1
+  +- shade) and, in a puddingstone, some take another colour (red, brown, green or
+  grey-black; not yellow-brown, which renders olive). Cement removes the pigment.
+- Drawn from a sixth spawned stream of each type stone (`draw_fragments`); the first
+  five, and every other draw, are as before: type recipes 0-25 identical, and type
+  sheets 1, 7, 22 and agate sheet 0 identical to the pixel before and after.
+- Render check (a 34 mm red jasper with a monkeypatched prototype, 254 s each): white
+  cement renders white (bright, with soft glowing edges: light runs through the
+  unpigmented cement), the 6 % shading between pieces faint but visible; the backlit
+  3 mm slice is black (opaque jasper). Manganese oxide at impurity 0.05 (no floor)
+  renders the cement light grey (189, 190, 192) and softens the glow; 0.01 stays white.
+  The stand-in shows so little manganese as white, so the preview paints grey cement
+  that colour (`nodule.sheet.CEMENT_GREY_RGB`).
+- Sizes, set on the face: a plane shows pieces about 0.72 times the seed spacing wide
+  (square root of the median piece area). The owner's probe picks, measured the same
+  way, had cement on 19 % of the breccia's face and matrix on 68 % of the
+  puddingstone's; the first build's fragment stones show cement on 8-21 % (breccia) and
+  matrix on 22-64 % (puddingstone; sheets 0-1, stones of 25 mm and up). On small stones pieces shrink to a 3.5th of the
+  stone, the cement with them; rounded pieces take half the matrix width (rounding
+  opens matrix at corners); corner radius 0.1-0.2 of the spacing (0.25-0.45 shrank
+  pieces to blobs).
+- Fragment measure (`fragment_face`, from the cut's fields): cement where impurity is
+  under a quarter of the face's 90th percentile; pieces the connected rest of 1 mm2 or
+  more; and the number of distinct long straight lines (piece edges lined up over half
+  the face's width or more, lines within 5 degrees and 2 mm counted once). Criterion:
+  5 or more pieces, none over 45 % of the face, at most 2 long lines. Measured at 300
+  px a stone, three cuts each: 54 cuts of fragment stones (sheets 0-1, 25 mm and up)
+  0-2 long lines, 8-81 pieces; negative controls: the probe's crack net (6, 10, 16
+  clear flat cracks through four jasper stones, pebbles included) 4 or more long lines
+  in all 36 cuts, plain jasper one piece. Tried first and dropped: the longest straight
+  run alone (crack nets 0.69-1.05 of the face, fragments up to 0.68 on stones and 0.94
+  on pebbles) and the count of pieces along one line (no separation). Pebbles under
+  25 mm are not judged by the measure (a piece's edge spans much of so small a face)
+  and are judged by eye.
+- Costs: a fragment stone builds in 0.2-4.4 s and cuts in 1-7 s at 500 px, peak
+  90-330 MB; a fragment sheet of 12 about 55 s; the measure 1-2.5 s a cut; the tests
+  about 25 s. The prototype's renders took 254 s, against about 150 s estimated: the
+  shading touches every node, so the bake samples the whole stone finely.
+
 ## Consequences
 
 - Six types join the generator; carnelian's colour range and band rates rest on one

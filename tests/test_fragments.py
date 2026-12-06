@@ -1,0 +1,152 @@
+"""Brecciated jasper and puddingstone (ADR 0023 "Fragment layer"; nodule.variety.fragments)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+import numpy as np
+import pytest
+from agatesim.fields import Pigment
+from pydantic import ValidationError
+
+from nodule.sheet import CEMENT_GREY_RGB, cut_of, preview_rgb
+from nodule.specimen import SpecimenCut
+from nodule.stonetype import FRAGMENT_KINDS, KINDS
+from nodule.variety import StoneRecipe, build
+from nodule.variety.fragments import LEAST_STONE_MM, fragment_face, is_fragmented
+from nodule.variety.recipe import FractureLayer
+from nodule.variety.types import draw_type_sheet
+
+PX = 300  # pixels across a stone's box: the measure's thresholds were set at this
+
+
+def face_cut(r: StoneRecipe, turn_deg: float = 0.0) -> SpecimenCut:
+    r = r.model_copy(
+        update={
+            "cut": r.cut.model_copy(update={"azimuth_deg": (r.cut.azimuth_deg + turn_deg) % 360})
+        }
+    )
+    specimen, _ = build(r)
+    lo, hi = specimen.volume.solid.bounds()
+    return cut_of(specimen, r, float(np.max(np.asarray(hi) - np.asarray(lo))) / PX)
+
+
+def first(pred: Callable[[StoneRecipe], bool]) -> StoneRecipe:
+    for r in draw_type_sheet(0, 12, FRAGMENT_KINDS):
+        if pred(r):
+            return r
+    raise AssertionError("no such stone on fragment sheet 0")
+
+
+def big(r: StoneRecipe) -> bool:
+    return r.outline != "pebble" and r.solid.size_mm >= LEAST_STONE_MM
+
+
+@pytest.fixture(scope="module")
+def breccia() -> StoneRecipe:
+    return first(
+        lambda r: big(r) and r.stone_type is not None and r.stone_type.kind == "brecciated-jasper"
+    )
+
+
+@pytest.fixture(scope="module")
+def rounded() -> StoneRecipe:
+    return first(lambda r: big(r) and r.fragments is not None and r.fragments.style == "rounded")
+
+
+def plain(r: StoneRecipe) -> StoneRecipe:
+    """The same stone as an unbroken opaque jasper."""
+    assert r.stone_type is not None
+    kind = r.stone_type.model_copy(update={"kind": "jasper"})
+    return r.model_copy(update={"stone_type": kind, "fragments": None})
+
+
+def crack_net(r: StoneRecipe, n: int, seed: int) -> StoneRecipe:
+    """The probe's jigsaw stand-in (runs/stone-types-probe): n flat clear-filled cracks
+    right through an unbroken jasper; straight traces that the measure must reject."""
+    rng = np.random.default_rng(seed)
+    span = float(r.solid.size_mm)
+    cracks: list[FractureLayer] = []
+    for _ in range(n):
+        v = rng.normal(size=3)
+        cracks.append(
+            FractureLayer(
+                centre_mm=tuple((rng.uniform(-0.35, 0.35, 3) * span).tolist()),  # type: ignore[arg-type]
+                normal=tuple((v / np.linalg.norm(v)).tolist()),  # type: ignore[arg-type]
+                radius_mm=span,
+                aperture_mm=float(np.exp(rng.uniform(np.log(0.3), np.log(1.0)))),
+                fill="clear",
+                stain=0.0,
+                halo_mm=0.0,
+                pool_mm=0.0,
+            )
+        )
+    return plain(r).model_copy(update={"fractures": tuple(cracks)})
+
+
+def test_kinds_draw_their_fragments_and_leave_the_type_sheets() -> None:
+    assert not set(FRAGMENT_KINDS) & set(KINDS)  # judged type sheets keep their stones
+    for r in draw_type_sheet(1, 12, FRAGMENT_KINDS):
+        assert r.stone_type is not None
+        assert r.stone_type.kind in FRAGMENT_KINDS
+        assert r.fragments is not None
+        assert not r.fractures
+        assert r.mottle is None
+        assert r.dendrites is None
+    for r in draw_type_sheet(1):
+        assert r.fragments is None
+    # the sixth stream leaves the first five as they were
+    seq = np.random.SeedSequence(7)
+    five = [s.generate_state(2).tolist() for s in np.random.SeedSequence(7).spawn(5)]
+    assert [s.generate_state(2).tolist() for s in seq.spawn(6)[:5]] == five
+
+
+def test_fragments_belong_to_their_kinds(breccia: StoneRecipe) -> None:
+    assert breccia.fragments is not None
+    with pytest.raises(ValidationError):  # an unbroken jasper takes no fragments
+        StoneRecipe.model_validate(
+            plain(breccia).model_dump() | {"fragments": breccia.fragments.model_dump()}
+        )
+    with pytest.raises(ValidationError):  # and a fragment kind needs them
+        StoneRecipe.model_validate(breccia.model_dump() | {"fragments": None})
+
+
+def test_pieces_read_alike_however_points_are_grouped(breccia: StoneRecipe) -> None:
+    _, layers = build(breccia)
+    assert layers.fragments is not None
+    pts = np.random.default_rng(3).uniform(-20, 20, (4000, 3))
+    cell, piece = layers.fragments.pieces(pts)
+    c2, p2 = layers.fragments.pieces(pts[1000:2000])
+    assert np.array_equal(cell[1000:2000], c2)
+    assert np.array_equal(piece[1000:2000], p2)
+    assert 0.0 < piece.mean() < 1.0
+
+
+def test_fragment_measure_and_its_negative_controls(
+    breccia: StoneRecipe, rounded: StoneRecipe
+) -> None:
+    for r in (breccia, rounded):
+        face = fragment_face(face_cut(r))
+        assert is_fragmented(face), (r.summary(), face)
+    # negative controls: the stone unbroken, and the probe's crack net through it
+    assert not is_fragmented(fragment_face(face_cut(plain(breccia))))
+    net = fragment_face(face_cut(crack_net(breccia, 10, 10)))
+    assert net.pieces >= 8  # the net does cut the face into pieces...
+    assert not is_fragmented(net)  # ...but along straight traces
+
+
+def test_grey_cement_shows_grey_in_the_preview(breccia: StoneRecipe) -> None:
+    assert breccia.fragments is not None
+    looks = {}
+    for shade in ("white", "grey"):
+        r = breccia.model_copy(
+            update={"fragments": breccia.fragments.model_copy(update={"cement": shade})}
+        )
+        cut = face_cut(r)
+        rgb = preview_rgb(cut, r)
+        looks[shade] = np.all(rgb == np.rint(CEMENT_GREY_RGB).astype(np.uint8), axis=-1).mean()
+        if shade == "grey":
+            assert cut.fields.pigment is not None
+            assert (cut.inside & (cut.fields.pigment == Pigment.MANGANESE)).any()
+    assert looks["white"] == 0.0
+    assert looks["grey"] > 0.05

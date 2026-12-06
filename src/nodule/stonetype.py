@@ -9,8 +9,9 @@ stored in the recipe, so a preview and a render read the same numbers.
 Every number is `effective` (chosen by eye on the probe's look sheets, 2026-12-05)
 unless marked otherwise. Rates among a type's own looks are assumptions resting on the
 owner's observation (ADR 0023, "The owner's choices") and are for the owner to judge.
-Folded flat bands (`Fold`, step 2) bend a flat-banded stone's settled layers; brecciated
-jasper and puddingstone follow in later build steps.
+Folded flat bands (`Fold`, step 2) bend a flat-banded stone's settled layers. Brecciated
+jasper and puddingstone (step 3) are opaque jasper broken into pieces with a light cement
+or matrix between them (`Fragments`, `nodule.variety.fragments`).
 """
 
 from __future__ import annotations
@@ -20,8 +21,13 @@ from typing import Literal
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
-Kind = Literal["carnelian", "chalcedony", "jasper", "banded-jasper"]
+Kind = Literal[
+    "carnelian", "chalcedony", "jasper", "banded-jasper", "brecciated-jasper", "puddingstone"
+]
+# Default type-sheet kinds. The fragment kinds draw on sheets of their own, so the type
+# sheets already judged keep their stones (`draw_type_sheet` shares stones among kinds).
 KINDS: tuple[Kind, ...] = ("carnelian", "chalcedony", "jasper", "banded-jasper")
+FRAGMENT_KINDS: tuple[Kind, ...] = ("brecciated-jasper", "puddingstone")
 
 Bands = Literal["none", "faint", "agate", "wall", "flat"]
 
@@ -123,6 +129,87 @@ def draw_fold(rng: np.random.Generator, cut_azimuth_deg: float) -> Fold:
     )
 
 
+# Fragment layer (ADR 0023 "Fragment layer", step 3). Pieces are cells of a 3D partition
+# whose seeds lie SPACING apart on average; a plane cut through it shows pieces about
+# FACE_PER_SPACING times as wide (sqrt of the median piece area; measured on
+# runs/fragment-probe). Starting values from the owner's probe picks (2026-12-05): a
+# typical breccia (pieces about 7 mm, thin cement about 0.5 mm, near white) and a
+# puddingstone (pieces about 5 mm, wider matrix, about a third of pieces another colour).
+# Ranges round them, the cement and matrix shades and the puddingstone styles' shares
+# are assumptions for the owner to judge. All `effective`.
+FACE_PER_SPACING = 0.72
+PIECES_ACROSS = 3.5  # on a small stone pieces shrink so a face shows several across
+BRECCIA_FACE_MM = (5.0, 9.0)
+BRECCIA_CEMENT_MM = (0.3, 0.6)  # median width; each piece draws its own about it
+BRECCIA_SHADE = (0.03, 0.08)
+PUDDING_FACE_MM = (3.5, 6.5)
+PUDDING_MATRIX_MM = (1.0, 2.0)
+PUDDING_SHADE = (0.05, 0.12)
+PUDDING_STYLES: dict[str, float] = {"rounded": 1.0, "angular": 1.0, "mixed": 1.0}
+MIXED_ROUNDED_SHARE = 0.5
+CORNER = (0.1, 0.2)  # a rounded piece's corner radius, as a share of the spacing
+# Rounding opens matrix where corners meet, so rounded pieces sit in narrower strips.
+ROUNDED_MATRIX = 0.5
+OTHER_SHARE = (0.25, 0.45)  # puddingstone pieces of another colour
+# Other pieces' colours: jasper's own minus yellow-brown (renders olive, ADR 0023), plus
+# grey-black (manganese oxide; an assumption standing for dark chert pieces).
+OTHER_COLOURS = ("red", "brown", "green", "grey-black")
+CEMENT_SHADES: dict[str, float] = {"white": 0.6, "grey": 0.4}
+# Grey cement takes a little manganese oxide: impurity 0.05 renders light grey on a
+# jasper-scattering cement (runs/fragment-probe/grey, 2026-12-05); 0.01 stays white.
+CEMENT_GREY_MN = 0.05
+
+
+class Fragments(BaseModel):
+    """A stone broken into pieces with cement or matrix between them, drawn once and
+    stored whole: `seed` re-creates the partition in world coordinates, so every cut,
+    preview and render shows the same pieces. A form chosen for the look (ADR 0002);
+    Jebrak's hydraulic breccia is the analogue for the angular jigsaw fit [@jebrak1997]."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    style: Literal["angular", "rounded", "mixed"]
+    seed: int = Field(ge=0)
+    spacing_mm: float = Field(gt=0, description="Mean seed spacing of the 3D partition.")
+    cement_mm: float = Field(gt=0, description="Median cement width between pieces.")
+    cement: Literal["white", "grey"]
+    shade: float = Field(ge=0, lt=0.5, description="Each piece's impurity x 1 +- shade.")
+    corner: float = Field(ge=0, lt=0.5, description="Rounded pieces' corner radius / spacing.")
+    rounded_share: float = Field(ge=0, le=1)
+    other_share: float = Field(ge=0, le=1)
+    others: tuple[str, ...] = ()
+
+    def summary(self) -> str:
+        what = {"angular": "angular", "rounded": "rounded", "mixed": "rounded and angular"}
+        face = self.spacing_mm * FACE_PER_SPACING
+        return f"{what[self.style]} pieces {face:.0f} mm, {self.cement} cement"
+
+
+def draw_fragments(rng: np.random.Generator, kind: Kind, shade: str, size_mm: float) -> Fragments:
+    """The fragment look of a brecciated jasper or puddingstone `size_mm` across."""
+    breccia = kind == "brecciated-jasper"
+    drawn = float(rng.uniform(*(BRECCIA_FACE_MM if breccia else PUDDING_FACE_MM)))
+    face = min(drawn, size_mm / PIECES_ACROSS)
+    style = "angular" if breccia else pick(rng, PUDDING_STYLES)
+    rounded = {"angular": 0.0, "rounded": 1.0, "mixed": MIXED_ROUNDED_SHARE}[style]
+    cement = float(rng.uniform(*(BRECCIA_CEMENT_MM if breccia else PUDDING_MATRIX_MM)))
+    # cement shrinks with the pieces (a small stone keeps its look), and round pieces
+    # take narrower strips
+    cement *= face / drawn * (1.0 - (1.0 - ROUNDED_MATRIX) * rounded)
+    return Fragments(
+        style=style,  # type: ignore[arg-type]
+        seed=int(rng.integers(2**31)),
+        spacing_mm=face / FACE_PER_SPACING,
+        cement_mm=cement,
+        cement=pick(rng, CEMENT_SHADES),  # type: ignore[arg-type]
+        shade=float(rng.uniform(*(BRECCIA_SHADE if breccia else PUDDING_SHADE))),
+        corner=0.0 if style == "angular" else float(rng.uniform(*CORNER)),
+        rounded_share=rounded,
+        other_share=0.0 if breccia else float(rng.uniform(*OTHER_SHARE)),
+        others=() if breccia else tuple(c for c in OTHER_COLOURS if c != shade),
+    )
+
+
 class StoneType(BaseModel):
     """One stone's type and its drawn look (module docstring). Band numbers feed
     agatesim's procedural-growth model; `translucency` scales the chalcedony's own;
@@ -151,9 +238,11 @@ class StoneType(BaseModel):
         }
 
     def summary(self) -> str:
-        name = {"banded-jasper": "banded jasper", "chalcedony": "plain chalcedony"}.get(
-            self.kind, self.kind
-        )
+        name = {
+            "banded-jasper": "banded jasper",
+            "chalcedony": "plain chalcedony",
+            "brecciated-jasper": "brecciated jasper",
+        }.get(self.kind, self.kind)
         bands = {
             "none": f"unbanded {self.contrast:.2f}",
             "faint": "faint bands",
@@ -244,7 +333,7 @@ def draw_type(rng: np.random.Generator, kind: Kind, *, flat_ok: bool) -> StoneTy
                 loading=CHALCEDONY_PHI,
                 **quiet(bands, rng),  # type: ignore[arg-type]
             )
-        case "jasper":
+        case "jasper" | "brecciated-jasper" | "puddingstone":
             shade = pick(rng, JASPER_COLOURS)
             return StoneType(
                 kind=kind,

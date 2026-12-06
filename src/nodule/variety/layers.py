@@ -34,6 +34,7 @@ from nodule.specimen import Specimen, SpecimenConfig, SpecimenCut
 from nodule.variety.cracks import IRON_TRACE
 from nodule.variety.dendrites import MN_IMPURITY, DendriteLayer
 from nodule.variety.folds import FoldWarp
+from nodule.variety.fragments import FragmentLayer
 from nodule.variety.mottle import (
     DARK_RIM_SHARE,
     LIGHT_RIM,
@@ -359,6 +360,7 @@ class VarietyLayers:
     edge_noise: SmoothNoise3 | None = None
     dust: DustLayer | None = None
     dendrites: DendriteLayer | None = None
+    fragments: FragmentLayer | None = None
     # growth time over which the last chalcedony clears toward the quartz (0: sharp)
     grade_t: float = 0.0
     # growth-time ranges of thick clear floor layers, capped at FLOOR_CLEAR_CAP
@@ -609,6 +611,9 @@ class VarietyLayers:
             # Milky (porous) bands take more than clear ones, so bands show through
             # a patch (assumption).
             stain(chal, amount * (0.4 + 0.6 * (1 - trans)), Pigment.HEMATITE)
+
+        if self.fragments is not None:  # pieces and cement (ADR 0023 step 3)
+            self.fragments.apply(points, chal, imp, pig)
 
         if self.stain_noise is not None:
             patch = np.clip(0.7 + 0.5 * self.stain_noise(points), 0, 1)
@@ -880,6 +885,11 @@ def build(recipe: StoneRecipe, max_slope: float = MAX_SLOPE) -> tuple[Specimen, 
             chalcedony_depth(specimen, layers),
         )
         layers = replace(layers, dendrites=dendrites)
+    if recipe.fragments is not None:
+        lo, hi = specimen.volume.solid.bounds()
+        layers = replace(
+            layers, fragments=FragmentLayer.of(recipe.fragments, np.asarray(lo), np.asarray(hi))
+        )
     warp: BandRoughness | FoldWarp | None = None
     if recipe.roughness is not None:
         warp = BandRoughness.of(recipe.roughness, specimen.volume.solid, growth, recipe.seed)

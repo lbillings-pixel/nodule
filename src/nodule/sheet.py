@@ -27,7 +27,7 @@ from pathlib import Path
 
 import numpy as np
 from agatesim import progress
-from agatesim.fields import Phase
+from agatesim.fields import Phase, Pigment
 from agatesim.grid import FloatArray
 from agatesim.render import QUARTZ_CLEAR, QUARTZ_MILKY, chalcedony_colour
 from numpy.typing import NDArray
@@ -40,6 +40,7 @@ from nodule.render.record import plume_points
 from nodule.render.whiteopal import RIM_MM
 from nodule.rind import VOLCANIC, draw_rind_rgb, host_specks
 from nodule.specimen import Specimen, SpecimenCut, window_cut
+from nodule.stonetype import CEMENT_GREY_MN
 from nodule.variety import (
     MAX_SLOPE,
     Roughness,
@@ -63,6 +64,10 @@ WHITE_FAINT_RGB = np.array([221.0, 224.0, 225.0])
 WHITE_SOLID_RGB = np.array([242.0, 242.0, 238.0])
 LABEL_H = 64  # label rows under each stone: summary on up to 3 lines, scale bar
 LABEL_CHARS = 64  # characters per label line in a 400 px tile
+# Grey cement (ADR 0023 step 3): agatesim's stand-in shows its little manganese oxide as
+# white, so the preview paints it the light grey the renderer gives it (runs/fragment-probe/
+# grey, cement median colour, 2026-12-05).
+CEMENT_GREY_RGB = np.array([189.0, 190.0, 192.0])
 TINT = {"amethyst": np.array([1.0, 0.82, 1.08]), "smoky": np.array([0.72, 0.68, 0.64])}
 
 
@@ -80,6 +85,9 @@ def preview_rgb(cut: SpecimenCut, recipe: StoneRecipe) -> NDArray[np.uint8]:
         ) * QUARTZ_MILKY
         rgb[quartz] = q * TINT.get(recipe.tint, 1.0)
     rgb[cut.inside & (f.phase == Phase.VOID)] = VOID_RGB
+    if recipe.fragments is not None and recipe.fragments.cement == "grey" and f.pigment is not None:
+        cement = cut.inside & (f.pigment == Pigment.MANGANESE) & (iron < 1.5 * CEMENT_GREY_MN)
+        rgb[cement] = CEMENT_GREY_RGB
     # Plumes (and tubes) by their tint through nodule's ramp (`nodule.plumes`).
     inclusion = cut.inside & (f.phase == Phase.INCLUSION)
     rgb[inclusion] = inclusion_rgb(f.impurity[inclusion])
@@ -426,6 +434,11 @@ def main(argv: list[str] | None = None) -> None:
         "--types", action="store_true", help="instead, a sheet of the new stone types (ADR 0023)"
     )
     parser.add_argument(
+        "--fragments",
+        action="store_true",
+        help="instead, a sheet of brecciated jasper and puddingstone (ADR 0023 step 3)",
+    )
+    parser.add_argument(
         "--plumes", action="store_true", help="instead, n plume stones from sheets seed on"
     )
     parser.add_argument(
@@ -452,11 +465,14 @@ def main(argv: list[str] | None = None) -> None:
         recipes = plume_recipes(args.seed, args.n, kind=kind)
         name = f"sheet-{kind}-seed{args.seed}.png"
         path = make_sheet(args.seed, args.n, args.px, args.out, recipes=recipes, name=name)
-    elif args.types:
+    elif args.types or args.fragments:
+        from nodule.stonetype import FRAGMENT_KINDS, KINDS
         from nodule.variety.types import draw_type_sheet
 
-        recipes = draw_type_sheet(args.seed, args.n)
-        name = f"sheet-types-seed{args.seed}.png"
+        kinds = FRAGMENT_KINDS if args.fragments else KINDS
+        recipes = draw_type_sheet(args.seed, args.n, kinds)
+        what = "fragments" if args.fragments else "types"
+        name = f"sheet-{what}-seed{args.seed}.png"
         path = make_sheet(args.seed, args.n, args.px, args.out, recipes=recipes, name=name)
     elif args.dust:
         path = dust_sheet(args.seed, args.px, args.out)

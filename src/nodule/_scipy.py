@@ -52,6 +52,25 @@ def label_patches(mask: NDArray[np.bool_]) -> tuple[NDArray[np.int32], int]:
     return cast("tuple[NDArray[np.int32], int]", ndimage.label(mask))
 
 
+class SeedTree:
+    """Nearest-seed lookup over 3D points (a k-d tree)."""
+
+    def __init__(self, seeds: NDArray[np.float64]) -> None:
+        self._tree = KDTree(seeds)
+
+    def query(
+        self, points: NDArray[np.floating], k: int
+    ) -> tuple[NDArray[np.float64], NDArray[np.intp]]:
+        """Distances to, and indices of, each point's k nearest seeds, nearest first."""
+        d, i = self._tree.query(points, k=k)
+        return np.asarray(d, dtype=np.float64), np.asarray(i, dtype=np.intp)
+
+
+def dilate(mask: NDArray[np.bool_]) -> NDArray[np.bool_]:
+    """A 2D or 3D mask grown by one pixel (face neighbours)."""
+    return np.asarray(ndimage.binary_dilation(mask), dtype=bool)
+
+
 def largest_patch_size(mask: NDArray[np.bool_]) -> int:
     """Pixels in the largest 4-connected patch of a 2D mask; 0 if none."""
     found, n = cast("tuple[NDArray[np.int32], int]", ndimage.label(mask))

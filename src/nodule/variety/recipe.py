@@ -25,7 +25,7 @@ from nodule.eyes import Eyes, eligible
 from nodule.moss import Moss
 from nodule.plumes import Plumes
 from nodule.rind import SEDIMENT, VOLCANIC, Rind
-from nodule.stonetype import Fold, StoneType
+from nodule.stonetype import FRAGMENT_KINDS, Fold, Fragments, StoneType
 from nodule.thunderegg import ARMS_BASE, JAGGED_SHARE, ArmShape, ArmStyle
 from nodule.thunderegg3d import LENS_SHARE, LensStyle, jagged_solid, lens_solid, sinuous_solid
 from nodule.tubes import NO_TUBES, Channel
@@ -357,6 +357,16 @@ class StoneRecipe(BaseModel):
     stone_type: StoneType | None = None
     # folds of a flat-banded type stone (ADR 0023 "Folded bands"; `nodule.variety.folds`)
     fold: Fold | None = None
+    # pieces and cement of a brecciated jasper or puddingstone (ADR 0023 "Fragment layer";
+    # `nodule.variety.fragments`)
+    fragments: Fragments | None = None
+
+    @model_validator(mode="after")
+    def _fragments_on_their_kinds(self) -> StoneRecipe:
+        kind = None if self.stone_type is None else self.stone_type.kind
+        if (self.fragments is not None) != (kind in FRAGMENT_KINDS):
+            raise ValueError("brecciated jasper and puddingstone, and they alone, take fragments")
+        return self
 
     @model_validator(mode="after")
     def _type_is_solid(self) -> StoneRecipe:
@@ -483,6 +493,8 @@ class StoneRecipe(BaseModel):
             parts.append(f"{kind} {self.roughness.amplitude_mm:.2f} mm")
         if self.fold is not None:
             parts.append(self.fold.summary())
+        if self.fragments is not None:
+            parts.append(self.fragments.summary())
         if self.dust is not None:
             parts.append(self.dust.summary())
         if self.inclusions is not None:

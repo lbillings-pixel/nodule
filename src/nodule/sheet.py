@@ -74,10 +74,13 @@ TINT = {"amethyst": np.array([1.0, 0.82, 1.08]), "smoky": np.array([0.72, 0.68, 
 # dark green. The look render sets its exposure per stone (`render.cutface.look_exposure`),
 # so a colour depends on the whole face: a whole stone is painted as it rendered, and a
 # fragment stone's pieces at PIECE_EXPOSURE, a red puddingstone's (fragment sheet 0 stone 9,
-# where both pigments imply 3.8). Anchors per pigment: (stone iron, rendered sRGB, look
-# exposure), four plain jaspers, runs/preview-colour (2026-12-05); between them linear
-# light is interpolated over impurity, clamped. Painted at impurity >= JASPER_PAINT_FROM
-# only: white cement is IRON at impurity 0, pieces carry 0.6 and more. All `effective`.
+# where both pigments imply 3.8; four fragment renders span 2.2-4.4). Green, the brightest,
+# sets a green fragment stone's exposure as on a whole green stone (2.2 on a green
+# breccia), so a green stone's own green pieces take the whole-stone colours. Anchors per
+# pigment: (stone iron, rendered sRGB, look exposure), four plain jaspers,
+# runs/preview-colour (2026-12-05); between them linear light is interpolated over
+# impurity, clamped. Painted at impurity >= JASPER_PAINT_FROM only: white cement is IRON
+# at impurity 0, pieces carry 0.6 and more. All `effective`.
 JASPER_RENDERED: dict[int, tuple[tuple[float, tuple[int, int, int], float], ...]] = {
     Pigment.IRON: ((0.725, (118, 82, 48), 5.84), (0.920, (117, 77, 46), 7.97)),
     Pigment.CELADONITE: ((0.710, (105, 141, 127), 2.22), (0.944, (96, 132, 118), 2.39)),
@@ -128,9 +131,12 @@ def preview_rgb(cut: SpecimenCut, recipe: StoneRecipe) -> NDArray[np.uint8]:
     kind = recipe.stone_type.kind if recipe.stone_type is not None else None
     if kind in OPAQUE_JASPER and f.pigment is not None:
         chal = cut.inside & (f.phase == Phase.CHALCEDONY) & (iron >= JASPER_PAINT_FROM)
+        green = recipe.stone_type is not None and recipe.stone_type.shade == "green"
         for pigment in JASPER_RENDERED:
             m = chal & (f.pigment == pigment)
-            rgb[m] = jasper_rgb(pigment, iron[m], pieces=recipe.fragments is not None)
+            own_green = green and pigment == Pigment.CELADONITE
+            pieces = recipe.fragments is not None and not own_green
+            rgb[m] = jasper_rgb(pigment, iron[m], pieces=pieces)
     # Plumes (and tubes) by their tint through nodule's ramp (`nodule.plumes`).
     inclusion = cut.inside & (f.phase == Phase.INCLUSION)
     rgb[inclusion] = inclusion_rgb(f.impurity[inclusion])

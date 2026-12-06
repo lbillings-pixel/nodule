@@ -350,8 +350,14 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   jaspers as they rendered (linear light interpolated over impurity) and fragment stones'
   pieces at exposure 3.8 (`nodule.sheet.JASPER_RENDERED`, `PIECE_EXPOSURE`; `effective`).
   On the puddingstone the painted pieces come within 1 level (brown) and 4 (green) of the
-  render. Limit: a fragment stone whose face is mostly brown or green would render
-  brighter or darker than 3.8 gives; not measured. Red and yellow-brown stay as before,
+  render. Three more fragment renders (brown breccia, white cement; green breccia; brown
+  puddingstone; 57-451 s) logged exposures 4.4, 2.2 and 2.9, and their pieces imply the
+  same within 3 %. So colour is the material times the stone's exposure, which runs
+  2.2-4.4 on fragment stones. At 3.8 the brown pieces come within about 10 levels; the
+  green breccia came 30 too light, as green, the brightest, sets a green stone's exposure
+  as on a whole green stone. So a green stone's own green pieces take the whole-stone
+  colours. Not modelled: the preview does not compute each stone's exposure (it would
+  need every material's reflectance). Red and yellow-brown stay as before,
   and so do sard (the same iron pigment at carnelian loading) and banded jasper. White
   cement is the iron pigment at impurity 0, so only impurity 0.5 and above is painted
   (pieces carry 0.6 and more); the tests hold red jasper, sard and white cement unchanged.

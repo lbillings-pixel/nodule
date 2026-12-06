@@ -10,7 +10,7 @@ from agatesim.fields import Phase, Pigment
 from pydantic import ValidationError
 
 import nodule.sheet
-from nodule.sheet import CEMENT_GREY_RGB, JASPER_PAINT_FROM, cut_of, preview_rgb
+from nodule.sheet import CEMENT_GREY_RGB, JASPER_PAINT_FROM, cut_of, jasper_rgb, preview_rgb
 from nodule.specimen import SpecimenCut
 from nodule.stonetype import FRAGMENT_KINDS, JASPER_PALETTES, KINDS
 from nodule.variety import StoneRecipe, build
@@ -186,3 +186,25 @@ def test_brown_pieces_painted_and_white_cement_kept(
     rgb = painted[pieces].astype(int)
     assert (rgb[:, 0] < 110).all()
     assert (rgb[:, 0] > rgb[:, 1]).all()
+
+
+def test_green_stone_pieces_take_whole_stone_green(breccia: StoneRecipe) -> None:
+    """A green breccia renders at a whole green stone's exposure (2.2, runs/preview-colour),
+    so its own green pieces take the whole-stone colours, not the pieces' (exposure 3.8)."""
+    assert breccia.stone_type is not None
+    t = breccia.stone_type.model_copy(
+        update={"shade": "green", "palette": JASPER_PALETTES["green"]}
+    )
+    r = breccia.model_copy(update={"stone_type": t})
+    cut = face_cut(r)
+    f = cut.fields
+    assert f.pigment is not None
+    imp = np.nan_to_num(f.impurity, nan=0.0).astype(np.float64)
+    m = cut.inside & (f.phase == Phase.CHALCEDONY) & (f.pigment == Pigment.CELADONITE)
+    m &= imp >= JASPER_PAINT_FROM
+    assert m.sum() > 1000
+    got = preview_rgb(cut, r)[::-1][m].astype(float)  # rows back to the cut's order
+    whole = np.rint(jasper_rgb(Pigment.CELADONITE, imp[m], pieces=False))
+    pieces = np.rint(jasper_rgb(Pigment.CELADONITE, imp[m], pieces=True))
+    assert np.abs(got - whole).max() <= 0.5
+    assert np.abs(got - pieces).max() > 20

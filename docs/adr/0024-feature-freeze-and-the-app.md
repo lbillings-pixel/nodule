@@ -283,7 +283,8 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   for this speed work are approved, on the usual terms: each keeps every seed's stone
   unchanged (verified by recipe and pixel checks on several stones), carries its own
   agatesim tests with a negative control, and moves nodule's pin.
-- **The other moss recipes timed (2026-12-06 pm; native, one thread, build only):** the
+- **The other moss recipes timed (2026-12-06 pm; native, build only; nearest searches on
+  one thread but k-nearest searches on all cores, so stones with sticks read low):** the
   10 moss recipes of the identity check's agate sheets took 11-151 s. Five took over 60 s:
   sheet 180 stone 10 (vesicle) 151 s, sheet 2 stone 7 (prolate) 146 s, sheet 180 stone 4
   (vesicle) 120 s, sheet 68 stone 8 (prolate) 93 s, sheet 68 stone 7 (irregular) 61 s.
@@ -294,14 +295,33 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   to 48 s (callers not yet split), and the moss's aggregation loop 0.7-30 s. So `contains`
   alone leaves the slow vesicle moss stones slow.
 - **B, step 1 built (2026-12-06 pm): the search-free `contains`** (agatesim ADR 0093,
-  branch `search-free-contains`, not yet pushed; the pin is unchanged). 23 stones (all 17
-  prolates of the check sheets, and 6 controls of other shapes) gave the same recipes and
+  agatesim a486afd; owner approved the push, 2026-12-06 evening; nodule's pin moved).
+  23 stones (all 17 prolates of the check sheets, and 6 controls of other shapes) gave the same recipes and
   preview pixels as before (*verified*); on the prolate outline, 1 million points near
   the edge gave the same inside answers. One thread natively: sheet 103 stone 1 recipe
   7.6 -> 3.2 s, build 118 -> 70 s; sheet 2 stone 7 build 138 -> 84 s; peak memory
   unchanged (512 -> 516 MB). In the browser, both stones run alike before and after: sheet
   103 stone 1 195 -> 116 s (206 s in the earlier three-stone run), sheet 2 stone 7
   244 -> 156 s; heap 606 -> 584 MB; recipes and pixels as natively.
+- **Sheet 180 stone 10 split by caller (2026-12-06 evening; one thread, every search
+  included).** Its build took 499 s, not 151: the earlier timing left the k-nearest
+  searches on all cores. 389 s were the wall-crystal sticks' nearest-sample search, made
+  slow by points far from any stick (up to 270 microseconds each); then the moss's
+  nearest-ball search 43 s and its aggregation loop 28 s. Skipping points whose stick
+  distance cannot matter would save at most 6 % of them (measured), so not built.
+- **B, step 2 built: a faster tree for the stick search** (agatesim ADR 0094, branch
+  `far-stick-queries`, not yet pushed). The same exact search on a tree built differently
+  (scipy's `compact_nodes=False, balanced_tree=False`), for the sticks only: on every tree
+  at once it changed 6 of 23 stones' pixels (moss and thunder-egg samples lie on
+  lattices, where tied distances are common and their order changes). 29 stones, all 8
+  with sticks among them, gave the same recipes and pixels (*verified*). Sheet 180
+  stone 10, one thread natively 499 -> 191 s.
+- **Found on the way: no stone with wall-crystal sticks could be made in the browser**
+  (numpy in WebAssembly refuses the sticks' int64 repeat counts). Fixed in the same
+  agatesim change (owner: "You can edit agatesim", 2026-12-06 evening); natively the
+  same values and type. Sheet 180 stone 10 in the browser, both runs with the fix:
+  869 -> 341 s, recipe and pixels as natively. *Unmeasured:* other browser-only faults
+  in features no browser run has reached yet.
 - Known slow case: moss on a prolate (revolution) outline, 3 of 68 agate recipes drawn
   here. *Unmeasured:* other slow cases; a stone whose recipe needs the sampled distance
   field (up to 7.9 s natively alone, sheet 2 stone 8) in the browser; first-visit download

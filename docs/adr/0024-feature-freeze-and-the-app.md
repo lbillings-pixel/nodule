@@ -277,6 +277,12 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   about 71 s. In the browser that suggests about 125-130 s instead of 206 s (*estimate*:
   `contains` is 51 % of the one-thread searches, so about 86 of the browser's 170 s,
   less the new test's own cost).
+- **Owner's choice (2026-12-06 afternoon): option B** of three put to them (A: the
+  search-free `contains` only; B: A plus speeding the other searches and the moss's
+  aggregation loop; C: no agatesim work, slow stones labelled in the app). agatesim changes
+  for this speed work are approved, on the usual terms: each keeps every seed's stone
+  unchanged (verified by recipe and pixel checks on several stones), carries its own
+  agatesim tests with a negative control, and moves nodule's pin.
 - Known slow case: moss on a prolate (revolution) outline, 3 of 68 agate recipes drawn
   here. *Unmeasured:* other slow cases; a stone whose recipe needs the sampled distance
   field (up to 7.9 s natively alone, sheet 2 stone 8) in the browser; first-visit download

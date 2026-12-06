@@ -320,8 +320,10 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   (numpy in WebAssembly refuses the sticks' int64 repeat counts). Fixed in the same
   agatesim change (owner: "You can edit agatesim", 2026-12-06 evening); natively the
   same values and type. Sheet 180 stone 10 in the browser, both runs with the fix:
-  869 -> 341 s, recipe and pixels as natively. *Unmeasured:* other browser-only faults
-  in features no browser run has reached yet.
+  869 -> 341 s, recipe and pixels as natively; three more stones with sticks (sheet 68
+  stone 10, sheet 1 stone 6, sheet 180 stone 1) 17-41 s, as natively. Only 8 stones have
+  run in the browser so far. *Unmeasured:* other browser-only faults in features no
+  browser run has reached yet.
 - Known slow case: moss on a prolate (revolution) outline, 3 of 68 agate recipes drawn
   here. *Unmeasured:* other slow cases; a stone whose recipe needs the sampled distance
   field (up to 7.9 s natively alone, sheet 2 stone 8) in the browser; first-visit download

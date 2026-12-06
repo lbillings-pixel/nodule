@@ -130,6 +130,24 @@ def nearest_within(
     points: NDArray[np.float64], queries: NDArray[np.float64], bound: float
 ) -> tuple[NDArray[np.float64], NDArray[np.intp]]:
     """Distance to, and index of, the nearest of `points` for each query; queries
-    with none within `bound` get distance inf and index len(points)."""
-    dist, index = KDTree(points).query(queries, distance_upper_bound=bound)
-    return np.asarray(dist, dtype=np.float64), np.asarray(index, dtype=np.intp)
+    with none within `bound` get distance inf and index len(points).
+
+    Among equally near points the lowest index wins (ADR 0024 s.9.1): the search
+    tree may order tied points differently on different platforms (natively and in
+    the browser), so its own choice among them is not portable."""
+    n = len(points)
+    tree = KDTree(points)
+    dist, index = tree.query(queries, distance_upper_bound=bound)
+    dist = np.asarray(dist, dtype=np.float64)
+    index = np.asarray(index, dtype=np.intp)
+    near = np.flatnonzero(np.isfinite(dist))  # only these can have ties
+    todo, k = near, 8
+    while todo.size:  # widen k until the k-th nearest is farther than the nearest
+        d, i = tree.query(queries[todo], k=k, distance_upper_bound=bound)
+        d = np.asarray(d, dtype=np.float64)
+        i = np.asarray(i, dtype=np.intp)
+        # sentinel n, not a 64-bit maximum: that wraps where indices are 32-bit
+        index[todo] = np.where(d == d[:, :1], i, n).min(axis=1)
+        todo = todo[np.isfinite(d[:, -1]) & (d[:, -1] == d[:, 0])]
+        k *= 2
+    return dist, index

@@ -328,27 +328,34 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   (24 stones; agatesim a077681). Natively one thread 0.5-74 s each (284 s in all); in the
   browser, all in one page, 0.5-116 s (452 s; heap 832 MB at the end, and it never
   shrinks). No stone crashed. 23 of 24 gave the same recipe and pixels as natively
-  (*verified*), 15 of them with the sampled distance field (browser 5.6-10.6 s of it).
+  (*verified*), 12 of them with the sampled distance field (browser 5.6-10.6 s of it).
   Sheet 103 stone 4, a winding thunder egg, did not: its stored cavity differed at 0.3 %
   of the lattice nodes (by up to 0.21 cell; 54 nodes changed side), so 4 % of its
   preview pixels differ. Traced stage by stage: the drawing, the blurred field, the wall
   points and the distances are identical; only which of several equally near wall points
   the search returns differs (`nodule._scipy.nearest_within`, used by `level_cells` for
-  winding and lens thunder eggs), and that point's normal sets the stored distance. Most
-  likely cause, not checked: scipy's balanced tree is built with the C++ library's
-  median step, which differs between the two platforms. Tested, not built: an explicit
-  tie rule (the lowest-numbered point among equal distances, from the 8 nearest) gave the
-  same stored cavity in both (*verified* on this stone; distances differ only in the last
-  bits, which the 8-bit storage drops), for 0.9 s against 0.7 s, but moves today's
-  cavity at 0.5 % of nodes (73 change side). Not swept: brecciated jasper and
-  puddingstone, lens thunder eggs, moss on a prolate outline (slow), sheet 2 stone 8.
+  winding and lens thunder eggs), and that point's normal sets the stored distance.
+  Cause (*plausible*): the search tree orders the same wall points differently on the
+  two platforms (its point order differed on the two eggs checked), as scipy's balanced
+  tree is built with the C++ library's median step; numpy and scipy versions also differ
+  (2.5.5 / 1.18.1 natively, 2.4.6 / 1.18.0 in Pyodide). agatesim's own tie-sensitive
+  searches matched on these stones. Ten more cavities from fresh streams: all 6 winding
+  ones stored differently in the browser, all 4 lens ones alike. Tested, not built: an
+  explicit tie rule (the lowest-numbered point among equal distances, from the 8 nearest)
+  stored all 10 alike in both (*verified*; distances differ only in the last bits, which
+  the 8-bit storage drops), about 0.2 s more an egg, but moves today's cavities (stone 4:
+  0.5 % of nodes, 73 change side; 0.13 % of its preview pixels, unseen by eye). On the
+  way, a probe of the rule failed only in the browser: a 64-bit placeholder wrapped in
+  Pyodide's 32-bit indices (a test fault, not a stone fault; any built rule must avoid
+  it). Not swept: brecciated jasper, puddingstone, sheet 2 stone 8.
 - Known slow case: moss on a prolate (revolution) outline, 3 of 68 agate recipes drawn
   here. *Unmeasured:* other slow cases; first-visit download (the source bundle is
   0.77 MB compressed).
 - Files: runs/browser-stones/ (`make_zip.py` builds the bundle; `stone.py` times parts;
   `native-one.json`; `result.json` now holds the one-stone run; `probe/` holds the identity
   and `contains` probe scripts; the sweep: `native_sweep.py`, `native-sweep.json`,
-  `result-sweep.json`, `compare.py`; the tie probes `probe_sinuous.py`, `probe_tierule.py`).
+  `result-sweep.json`, `compare.py`; the tie probes `probe_sinuous.py`, `probe_tierule.py`,
+  `probe_eggs.py`, `probe_refuse.py`).
 
 ## 10. Photo reading: plan for a later release (Claude's draft; owner: "looks right", 2026-12-06)
 

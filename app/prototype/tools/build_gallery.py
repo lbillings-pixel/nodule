@@ -22,10 +22,10 @@ from PIL import Image
 from scipy.ndimage import binary_dilation, gaussian_filter
 
 ROOT = Path(__file__).resolve().parents[3]
-AGATE_SETS = [  # (folder, sheet seed): renders of draw_sheet(seed), ADR 0021 part 2 (2026-12-03/04)
-    ("runs/photo-id-measure/part2-renders/seed100", 100),
-    ("runs/photo-id-measure/part2-renders/seed101", 101),
-    ("runs/photo-id-measure/part2-renders/seed102", 102),
+AGATE_SETS = [  # (folder, sheet seed): renders of draw_sheet(seed) with the current look
+    # seeds 100 and 101 predate the owner's look fixes (f4b5b0b, c21e84d): left out
+    ("runs/photo-id-measure/part2-renders/seed102", 102),  # ADR 0021 third pilot, 2026-12-04
+    ("runs/app-gallery/seed103", 103),  # rendered for the prototype, 2026-12-07
 ]
 TYPE_DIR = "runs/app-gallery/types"
 MAX_SIDE = 900
@@ -34,7 +34,7 @@ WHOLE_PX = 600  # nodule.varietyrender: pixels across the stone's box
 SHAPE = {
     "vesicle": "rounded",
     "prolate": "almond-shaped",
-    "pebble": "waterworn pebble",
+    "pebble": "pebble-shaped",
     "irregular": "lobed",
     "thunder-egg (sinuous)": "thunder egg, winding star",
     "thunder-egg (jagged)": "thunder egg, jagged star",
@@ -49,10 +49,10 @@ COLOUR = {
 # a drawn stone's name: its most telling feature first, as collectors name them (a name
 # for a look, not a claim about origin)
 LEAD = [
+    (r"^thunder-egg", "Thunder egg"),
     (r"moss", "Moss agate"),
     (r"plumes", "Plume agate"),
     (r"^eyes", "Eye agate"),
-    (r"^thunder-egg", "Thunder egg"),
     (r"^floor", "Waterline agate"),
     (r"^amethyst", "Amethyst-hearted agate"),
     (r"^smoky", "Smoky-hearted agate"),
@@ -70,7 +70,7 @@ TRAITS = [
     (r"plumes", "plumes"),
     (r"^eyes", "eyes"),
     (r"^tube", "escape tube"),
-    (r"cracks", "healed cracks"),
+    (r"cracks", "crack traces"),
     (r"^mottle", "mottle"),
     (r"needles|blades", "early crystals"),
     (r"^white rims", "white rims"),
@@ -100,6 +100,9 @@ def plain(summary: str, type_summary: str | None) -> tuple[str, list[str]]:
             traits.append(name)
     if type_summary is not None:
         name = type_summary.split(",")[0]
+        name = {"sard carnelian": "sard", "grey plain chalcedony": "grey chalcedony"}.get(
+            name, name
+        )
         name = name[0].upper() + name[1:]
         return name, traits[:4]
     lead = next((n for pat, n in LEAD if any(re.search(pat, w) for w in words)), None)
@@ -193,7 +196,10 @@ def main() -> None:
     entries = []
     jobs: list[tuple[Path, str, str, int, int, str, str | None]] = []
     for folder, seed in AGATE_SETS:
-        for line in (ROOT / folder / "log.jsonl").read_text("utf-8").splitlines():
+        log = ROOT / folder / "log.jsonl"
+        if not log.exists():
+            continue
+        for line in log.read_text("utf-8").splitlines():
             row = json.loads(line)
             k = int(row["stone"])
             jobs.append(

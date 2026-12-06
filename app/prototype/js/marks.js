@@ -1,8 +1,8 @@
 // Marks: Nodule's emblem and the graded-claim glyphs, drawn in SVG.
 
-// The emblem: a fortification agate reduced to five lines. Each ring is the one
-// outside it pulled inward and bent, as bands follow the wall; the lamp sits at the
-// centre where the last band closed.
+// The emblem: a fortification agate's face reduced to five lines. Each ring is the
+// one outside it pulled inward and bent, as the bands of a cut face follow its rim;
+// the lamp sits at the centre.
 export function emblem(size = 22) {
   const rings = [];
   const n = 5;

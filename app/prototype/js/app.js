@@ -19,6 +19,34 @@ const no = (id) => {
   return m ? `N° ${m[1].toUpperCase()}${m[2]}·${m[3]}` : id;
 };
 
+// What the 3D view is showing, said plainly (ADR 0002): the faces are the physical
+// render only on the recipe's own cut; elsewhere stand-in colours; the skin is drawn.
+function faceNote(sv) {
+  if (sv.open < 0.03) return "Whole stone · outer skin illustrated";
+  const real = sv.faceMix > 0.98;
+  const parts = [real ? "Faces: the physical render of this cut" : "Faces: stand-in colours, off the rendered cut"];
+  if (!real && sv.light > 0.5) parts.push("glow approximated");
+  parts.push("outer skin illustrated");
+  return parts.join(" · ");
+}
+function watchNote(sv, el) {
+  let last = "";
+  const prev = sv.onframe;
+  sv.onframe = (v) => { if (prev) prev(v); const t = faceNote(v); if (t !== last && el) { el.textContent = t; last = t; } };
+}
+
+// The outer skin's tint from the recipe: its rind colour where it has one; thunder eggs
+// show their host rock (no rind, owner 2026-11-16); otherwise a muted grey-brown.
+function skinOf(summary) {
+  const rgb = (r, g, b) => [r / 255, g / 255, b / 255];
+  if (/^thunder-egg/.test(summary)) return rgb(150, 112, 98);
+  const tints = [["yellow-ochre", rgb(150, 118, 70)], ["red-brown", rgb(122, 74, 54)], ["brown-green", rgb(104, 98, 70)],
+    ["green", rgb(92, 104, 82)], ["tan", rgb(150, 128, 100)], ["brown", rgb(112, 86, 62)]];
+  for (const [w, c] of tints) if (summary.includes(`${w} rind`)) return c;
+  if (/^pebble/.test(summary)) return rgb(148, 128, 104);
+  return rgb(112, 104, 96);
+}
+
 async function boot() {
   try {
     stones = await (await fetch("assets/stones.json")).json();
@@ -111,7 +139,7 @@ async function threshold() {
   <section class="threshold" data-light="0">
     <canvas class="stone" aria-label="A drawn agate in 3D. Drag to turn it."></canvas>
     <div class="halo"></div>
-    <div class="loader" id="loader">${emblem(72)}<span class="eyebrow">Growing the bands</span></div>
+    <div class="loader" id="loader">${emblem(72)}<span class="eyebrow">Drawing the stone</span></div>
     <div class="title">
       <div class="eyebrow reveal" style="animation-delay:.2s">A cabinet of drawn agates</div>
       <h1 class="display reveal" style="animation-delay:.35s;margin-top:18px">The light<br>inside <em>stone.</em></h1>
@@ -129,7 +157,8 @@ async function threshold() {
     <div class="label-card reveal" style="animation-delay:1.4s">
       <div class="no">${no(HERO)}</div>
       <div class="what">${hero ? esc(hero.name) : "A drawn agate"}${hero ? ` · ${hero.size_mm.toFixed(0)} mm` : ""}</div>
-      <span class="meta" id="facenote">Drawn, not found</span>
+      <span class="meta">Drawn, not found</span>
+      <span class="meta" id="facenote" style="margin-top:4px"></span>
     </div>
   </section>`;
   const sec = $(".threshold");
@@ -138,7 +167,7 @@ async function threshold() {
   try { vol = await loadVolume(`assets/vol/${HERO}`); } catch (e) { console.warn(e); return; }
   const wide = innerWidth > 900;
   $("#loader")?.classList.add("done");
-  const sv = new StoneView(canvas, vol, { yaw: 0, pitch: 0.42, dist: 2.3, scale: 0.6, shift: wide ? [0.42, 0.04] : [0, 0.38] });
+  const sv = new StoneView(canvas, vol, { yaw: 0, pitch: 0.42, dist: 2.3, scale: 0.6, shift: wide ? [0.38, -0.04] : [0, 0.38], rindTint: skinOf(vol.meta.summary) });
   const still = new URLSearchParams(location.search).get("still");
   live = sv;
   sv.open = 0; sv.openTarget = 0; sv.cut = 0.6; // the saw starts beyond the stone: it is whole
@@ -146,7 +175,17 @@ async function threshold() {
   // the opening: the saw passes through, the halves part
   sv.cut = sv.box[2] * 1.2;
   let t0 = performance.now();
+  const frameAt = still && /^t[\d.]+$/.test(still) ? parseFloat(still.slice(1)) : null; // ?still=t2.5: one moment of the intro
   sv.onframe = () => {
+    if (frameAt !== null) {
+      const T = frameAt;
+      const k = Math.min(1, Math.max(0, (T - 1.0) / 1.6));
+      sv.cut = (1 - (1 - Math.pow(1 - k, 3))) * sv.box[2] * 1.2;
+      const o = Math.min(1, Math.max(0, (T - 2.7) / 1.8));
+      sv.open = sv.openTarget = 1 - Math.pow(1 - o, 3);
+      sv.yaw = 0.3 * Math.sin(T * 0.22) * Math.min(1, T / 6);
+      return;
+    }
     const t = still ? 9 : (performance.now() - t0) / 1000;
     if (still && sv.openTarget === 0) { sv.cut = 0; sv.openTarget = still === "closed" ? 0 : 1; sv.open = sv.openTarget; if (still === "lit") { sv.lightTarget = sv.light = 1; sec.dataset.light = 1; $("#light .thumb").parentElement.dataset.on = "1"; $("#light").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === "1"))); } }
     if (t < 3.6) {
@@ -158,6 +197,7 @@ async function threshold() {
     if (!sv.touched) sv.yaw = 0.3 * Math.sin(t * 0.22) * Math.min(1, t / 6);
   };
   sv.spin = false;
+  watchNote(sv, $("#facenote"));
   bindSwitch($("#light"), (v) => { sv.lightTarget = v; sec.dataset.light = v; });
   const openBtn = $("#open");
   openBtn.addEventListener("click", () => {
@@ -182,8 +222,8 @@ function cabinet(filter = "all") {
     <div class="page-head">
       <div>
         <div class="eyebrow reveal">The cabinet · ${stones.length} drawn stones</div>
-        <h1 class="reveal" style="animation-delay:.1s;margin-top:14px">Every one<br>cut once, <em style="color:var(--lamp)">at random.</em></h1>
-        <p class="reveal" style="animation-delay:.2s">No stone here was found. Each was drawn whole by Nodule, then sawn through a random plane and lit as a polished slab would be. Hover to hold one up to the light. Sizes are true to one another.</p>
+        <h1 class="reveal" style="animation-delay:.1s;margin-top:14px">Drawn whole,<br>sawn <em style="color:var(--lamp)">once.</em></h1>
+        <p class="reveal" style="animation-delay:.2s">No stone here was found. Each was drawn whole by Nodule, sawn once near its middle as a lapidary might, and lit as a polished slab. Hover to hold one up to the light. Sizes are true to one another.</p>
       </div>
       <div class="reveal" style="animation-delay:.3s;display:grid;gap:12px;justify-items:end">
         ${switchHTML("clight")}
@@ -232,7 +272,7 @@ function describe(s) {
   const w = s.summary.split(", ");
   const out = [];
   out.push(["Size", `${s.size_mm.toFixed(0)} mm across`]);
-  const outline = { vesicle: "Rounded cavity (vesicle)", prolate: "Almond-shaped cavity", pebble: "Waterworn pebble", irregular: "Lobed cavity", "thunder-egg (sinuous)": "Thunder egg, winding star", "thunder-egg (jagged)": "Thunder egg, jagged star" }[w[0]];
+  const outline = { vesicle: "Rounded cavity (vesicle)", prolate: "Almond-shaped cavity", pebble: "Pebble-shaped", irregular: "Lobed cavity", "thunder-egg (sinuous)": "Thunder egg, winding star", "thunder-egg (jagged)": "Thunder egg, jagged star" }[w[0]];
   if (outline) out.push(["Outline", outline]);
   const centre = w.find((x) => /^(solid|quartz-lined|quartz-filled)/.test(x));
   if (centre) out.push(["Centre", centre.startsWith("solid") ? "Banded to the middle" : centre.startsWith("quartz-lined") ? "Crystal-lined hollow" : "Filled with quartz"]);
@@ -252,10 +292,14 @@ async function specimen(id) {
     <div class="stage">
       <img class="look" src="assets/${s.look}" alt="The cut face of ${esc(s.name)} in reflected light">
       <img class="lit" src="assets/${s.lit}" alt="A 3 mm slice of the same stone, lit from behind">
-      <canvas aria-label="The same stone in 3D"></canvas>
+      <canvas aria-label="The same stone in 3D. Drag to turn it."></canvas>
+      ${hasVol ? `<div class="stage-rail">${railHTML()}</div>` : ""}
+      <div class="stage-note meta" id="facenote"></div>
       <div class="controls">
         ${switchHTML("slight")}
-        ${hasVol ? `<button class="btn" id="cutit">Saw it again <span class="arrow">→</span></button>` : `<span class="eyebrow" style="color:var(--ash-2)">3D cut view: not built for this stone yet</span>`}
+        <span style="display:flex;gap:10px">
+        ${hasVol ? `<button class="btn" id="openit" hidden>Close the stone</button><button class="btn" id="cutit">Saw it again <span class="arrow">→</span></button>` : `<span class="eyebrow" style="color:var(--ash-2)">3D cut view: not built for this stone yet</span>`}
+        </span>
       </div>
     </div>
     <aside>
@@ -273,17 +317,28 @@ async function specimen(id) {
   const folio = $(".folio");
   let sv = null;
   bindSwitch($("#slight"), (v) => { folio.dataset.light = v; if (sv) sv.lightTarget = v; });
+  if (hasVol && new URLSearchParams(location.search).get("still") === "cut") setTimeout(() => $("#cutit").click(), 50);
   if (hasVol) {
     $("#cutit").addEventListener("click", async () => {
-      if (folio.dataset.mode === "cut") { folio.dataset.mode = "face"; $("#cutit").innerHTML = `Saw it again <span class="arrow">→</span>`; return; }
+      if (folio.dataset.mode === "cut") {
+        folio.dataset.mode = "face"; $("#cutit").innerHTML = `Saw it again <span class="arrow">→</span>`; $("#openit").hidden = true; return;
+      }
       folio.dataset.mode = "cut";
-      $("#cutit").innerHTML = `Back to the photo-real face`;
+      $("#cutit").innerHTML = `Back to the rendered face`;
+      $("#openit").hidden = false;
       if (!sv) {
         const vol = await loadVolume(`assets/vol/${id}`);
-        sv = new StoneView($(".stage canvas"), vol, { yaw: 0.5, pitch: 0.35, dist: 2.2 });
+        sv = new StoneView($(".stage canvas"), vol, { yaw: 0.35, pitch: 0.4, dist: 2.2, spin: false, rindTint: skinOf(vol.meta.summary) });
         sv.lightTarget = Number(folio.dataset.light);
         sv.openTarget = 1;
         live = sv;
+        bindRail(sv);
+        watchNote(sv, $("#facenote"));
+        if (new URLSearchParams(location.search).get("still") === "cut") { sv.open = sv.openTarget = 1; sv.yaw = 0; sv.pitch = 0.3; }
+        $("#openit").addEventListener("click", () => {
+          sv.openTarget = sv.openTarget > 0.5 ? 0 : 1;
+          $("#openit").textContent = sv.openTarget > 0.5 ? "Close the stone" : "Open the stone";
+        });
       }
     });
   }
@@ -345,7 +400,7 @@ function scan() {
   const svg = $("#scan");
   const res = $("#results");
   res.innerHTML = "";
-  // the reading: rings close in from the rim like bands growing inward, then a sweep
+  // the reading: rings close in from the rim, then a sweep
   let rings = "";
   for (let k = 0; k < 9; k++) {
     rings += `<ellipse cx="50" cy="50" rx="${41 - k * 4.4}" ry="${41 - k * 4.4}" fill="none" stroke="#f0b866" stroke-width="0.15" opacity="0">
@@ -355,11 +410,9 @@ function scan() {
   }
   svg.innerHTML = `${rings}<line x1="0" y1="0" x2="0" y2="100" stroke="#f0b866" stroke-width="0.2" opacity="0.8"><animate attributeName="x1" values="0;100" dur="2.2s" begin="0.6s" fill="freeze"/><animate attributeName="x2" values="0;100" dur="2.2s" begin="0.6s" fill="freeze"/><animate attributeName="opacity" values="0.8;0.8;0" dur="2.4s" begin="0.6s" fill="freeze"/></line>`;
   setTimeout(() => {
-    const rows = [
-      { form: "Fortification", g: "verified", hits: 19, why: "Bands follow the wall all the way round." },
-      { form: "Crenulated bands", g: "plausible", hits: 14, why: "Fine teeth on the outer bands." },
-      { form: "Waterline", g: "speculative", hits: 0, why: "No level floor found; shown so absence is visible." },
-    ];
+    // only forms whose reader passed its measured test are ever named (ADR 0024 s.3)
+    const rows = [{ form: "Fortification", g: "verified", hits: 19, why: "Bands follow the rim all the way round." }];
+    const unseen = ["waterline", "botryoidal"];
     res.innerHTML = `<span class="mock-flag eyebrow">Mock reading · illustrative figures · reader not wired in</span>` + rows.map((r, i) => `
       <div class="verdict reveal" style="animation-delay:${0.15 * i}s">
         <span class="form">${r.form}</span>
@@ -367,6 +420,7 @@ function scan() {
         <span class="record" aria-label="Right ${r.hits} of 20 times in tests">${Array.from({ length: 20 }, (_, k) => `<i class="${k < r.hits ? "hit" : ""}"></i>`).join("")}</span>
         <span class="why">${r.why} ${r.hits ? `Right ${r.hits} of 20 times in tests.` : ""}</span>
       </div>`).join("") + `
+      <div class="verdict reveal" style="animation-delay:.2s"><span class="why" style="grid-column:1/-1">Not seen on this face: ${unseen.join(", ")}. Nodule only asks about forms it has been tested on.</span></div>
       <p class="unknowable reveal" style="animation-delay:.6s">One face shows one plane. Nodule can name what this face shows; it cannot see the rest of your stone, and a name is never evidence of how the stone formed.</p>
       <a class="btn reveal" style="animation-delay:.7s;margin-top:8px" href="#/cabinet/fortification">Stones of this kind in the cabinet <span class="arrow">→</span></a>`;
   }, 2600);

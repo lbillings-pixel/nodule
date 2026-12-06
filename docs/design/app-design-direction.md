@@ -1,6 +1,6 @@
 # The app's design direction: "the lightbox"
 
-Status: a proposal (Claude, 2026-12-07), shown as a working prototype in `app/prototype`.
+Status: a proposal (Claude, the night of 2026-12-06), shown as a working prototype in `app/prototype`.
 The owner judges it by eye; nothing here is settled until then. Companion to
 [ADR 0024](../adr/0024-feature-freeze-and-the-app.md) (the options this design serves).
 
@@ -28,7 +28,7 @@ it like a book**, because every stone in it exists whole, in 3D.
    reading carries its own measured record; certainty has a visual grammar (below). The
    design never lets a pretty picture pass for evidence (ADR 0002).
 4. **True scale.** Stones in the cabinet are sized true to one another, with a 10 mm bar
-   on every image: a 14 mm pebble looks small beside a 65 mm thunder egg.
+   on every image: an 18 mm pebble-shaped stone looks small beside a 64 mm one.
 5. **Museum, not dashboard.** The voice is a natural-history cabinet: catalogue numbers,
    specimen labels, plain words. No badges, no gamification, no counters.
 6. **Quiet motion with physical timing.** Things move as stones would: slow ease-in for
@@ -54,8 +54,8 @@ shows them as a *colour column*, a median-cut palette of its face, darkest to li
 - For release, an open-licence pairing should replace the system fonts (to be chosen
   and downloaded with the owner's approval); the roles above stay.
 
-**The emblem.** Five rings, each the one outside it pulled inward and bent, as agate
-bands follow the cavity wall, with a lamp-coloured point where the last band closed. It
+**The emblem.** Five rings, each the one outside it pulled inward and bent, as the bands
+of a cut fortification face follow its rim, with a lamp-coloured point at the centre. It
 is drawn in code, so it stays crisp at any size.
 
 **The plate.** Images sit in wells with photographic crop marks at the corners, like a
@@ -86,26 +86,38 @@ reading a number.
    plain facts, the provenance note, and the recipe in small type for the curious.
    "Saw it again" brings the 3D view where one is built.
 4. **Read a photo.** A lightbox: "Lay a cut face on the light." The reading draws rings
-   closing inward, the way bands grow, then names forms with their records and grades.
+   closing inward from the rim, then names only the forms that pass their measured test,
+   each with its record; forms not seen are listed plainly, without a grade.
    A closing note says what one face cannot tell. It leads back to stones of the same
    kind in the cabinet.
 
-## What was learned building it (2026-12-07)
+## What was learned building it (2026-12-06)
 
 - The stand-in colours in 3D look flat and stepped beside the renders. Putting the real
   render on the recipe's own cut fixed the first impression. It also makes the honesty
   visible: the face is photo-real at the true cut and plainer elsewhere.
 - Banded rinds showed through as moiré on the outer skin. The skin is now its own
   material: weathered, pitted, and tinted like a rind.
-- A 3D stone costs about 2 MB compressed. A cabinet of 40 stones in 3D is a reasonable
-  web download if stones load as they are opened.
+- A 3D stone costs about 2 MB compressed (1.75 MB volume, 0.25 MB faces). A cabinet in
+  3D is a reasonable web download if stones load as they are opened.
+- Thunder eggs are left out of 3D for now: the volume holds the agate star only, so the
+  sawn halves float as stars with no rock egg around them. They need the host egg in
+  the volume first.
+- Driven by hand in Chrome, drag-to-turn was too quick (a short drag spun the stone
+  about 80 degrees); it is now damped by about half. Saw, light and open answered as
+  meant, and the label switched between "the physical render of this cut" and
+  "stand-in colours" as the saw moved.
+- The cabinet holds the 12 seed-102 agates and 12 new-type stones; a fresh seed-103
+  agate sheet is queued behind the type renders. Seeds 100 and 101 were dropped because
+  they predate the last look fixes.
 
 ## Next, if the direction is accepted
 
 - An open-licence type pairing, with the owner's approval.
 - Motion studies, shown as short screen recordings: the opening, the light switch, and
   the reading.
-- A phone layout. Most collectors will meet the app on a phone at a rock show.
+- A phone layout beyond the first pass (stacked headers, two-column cabinet). Most
+  collectors will meet the app on a phone at a rock show; touch replaces hover there.
 - 3D volumes for every cabinet stone. Better through-light in 3D away from the true cut,
   perhaps a cheap backlit approximation from the translucency field, labelled.
 - Sound is a possible later touch, off by default: a soft saw, a click as the halves

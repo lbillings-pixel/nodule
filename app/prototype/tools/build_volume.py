@@ -53,17 +53,24 @@ def smooth_alpha(vol: np.ndarray) -> None:
     vol[..., 3] = np.clip(np.rint(a * 255), 0, 255).astype(np.uint8)
 
 
-def face_map(spec, rec, s0: float, t0: float, h: float, nx: int, ny: int) -> list[float]:
-    """Texture coordinates of the volume (x, y in [0, 1]) to those of the render's face
-    image (u right, v up): u = a_s x + b_s, v = a_t y + b_t. The render's window is
-    `nodule.varietyrender.render_stone`'s: WHOLE_PX across the stone's box, padded for
-    the rind."""
+def render_axes(spec, rec) -> tuple[np.ndarray, np.ndarray]:
+    """The plane axes (mm) of the render's whole face: `nodule.varietyrender.render_stone`'s
+    window, WHOLE_PX across the stone's box, padded for the rind."""
     from nodule.varietyrender import WHOLE_PX
 
     lo, hi = spec.volume.solid.bounds()
     hr = float(np.max(np.asarray(hi) - np.asarray(lo))) / WHOLE_PX
     pad = rec.rind.reach_mm() if rec.rind is not None else 0.0
-    sr, tr = spec.window(spec.plane(rec.cut), hr, pad)
+    return spec.window(spec.plane(rec.cut), hr, pad)
+
+
+def face_map(spec, rec, s0: float, t0: float, h: float, nx: int, ny: int) -> list[float]:
+    """Texture coordinates of the volume (x, y in [0, 1]) to those of the render's face
+    image (u right, v up): u = a_s x + b_s, v = a_t y + b_t. The render's window is
+    `nodule.varietyrender.render_stone`'s: WHOLE_PX across the stone's box, padded for
+    the rind."""
+    sr, tr = render_axes(spec, rec)
+    hr = float(sr[1] - sr[0])
     out: list[float] = []
     for v0, n, r in ((s0, nx, sr), (t0, ny, tr)):
         span = len(r) * hr
@@ -77,6 +84,8 @@ def main() -> None:
     sheet = sys.argv[5] if len(sys.argv) > 5 else "agates"
     render_dir = Path(sys.argv[6]) if len(sys.argv) > 6 else None
     rec = recipe_of(seed, stone, sheet)
+    if rec.outline == "thunder-egg":  # the volume would hold the agate star, not its rock egg
+        raise SystemExit("thunder eggs are not built in 3D (no host egg in the volume)")
     t0 = time.perf_counter()
     spec, _ = build(rec)
     plane = spec.plane(rec.cut)
@@ -130,8 +139,13 @@ def main() -> None:
         n_img = f"stone-{stone:02d}"
         from PIL import Image
 
+        sr, tr = render_axes(spec, rec)
         for tag, src in (("look", "look"), ("lit", "backlit")):
             im = Image.open(render_dir / f"{n_img}-{src}.png").convert("RGB")
+            # the render must be of this recipe's own window (a guard against recipe drift)
+            if im.size != (len(sr), len(tr)):
+                want = (len(sr), len(tr))
+                raise SystemExit(f"{sid}: render {im.size} is not this recipe's window {want}")
             im.save(out / f"{sid}-face-{tag}.webp", "WEBP", quality=92, method=6)
     (out / f"{sid}.json").write_text(json.dumps(meta, indent=1), "utf-8")
     print(json.dumps(meta))

@@ -1,10 +1,10 @@
 # 24. Feature freeze, and the app: its shape, its photo reader, its platform
 
-- Status: **proposed** (Claude, overnight 2026-12-06/07, under the owner's autonomy grant).
+- Status: **proposed** (Claude, the night of 2026-12-06, under the owner's autonomy grant).
   Nothing here is decided until the owner chooses; each section ends in options with
   Claude's recommendation. A working prototype (section 7) exists only to show the
   options; it is reversible and was not pushed.
-- Date: 2026-12-07
+- Date: 2026-12-06
 - Builds on: [ADR 0021](0021-photo-id-and-look-alikes-measure-first.md) (what the photo
   readers can name), [ADR 0022](0022-photo-to-recipe-a-probe-by-hand.md) (the look-alike,
   tabled), [ADR 0023](0023-new-stone-types.md) (the last features before the freeze),
@@ -42,9 +42,9 @@ for photos in general):
   photos could not be told from the files (it was retrained from the screen on the same
   day), so **the current head must not be published as it is**; a head retrained on
   tier 1 and Nodule's simulated slabs is needed, and its accuracy is *unmeasured*.
-- **Nodule's drawn stones** are its own work (MIT licence), and are the one thing no
-  other app has: whole stones in 3D, rendered by physics, judged by the owner's eye
-  over five weeks.
+- **Nodule's drawn stones** are its own work (MIT licence) and its distinctive part
+  (no search for similar apps was made): whole stones in 3D, rendered by physics, judged by the owner's eye
+  since 2026-11-06 (ADR 0018).
 - **agatesim's browser app** (React and TypeScript on Vite, served by a local Python
   server) runs on the owner's PC; it is a research workbench, not a public product.
 
@@ -89,12 +89,13 @@ carry them as allowed look fixes after it. *Recommendation: (b);* none blocks th
 - **R1. Today's tool, retrained for publishing, running on the user's device.** Free to
   the owner and the user; private (the photo never leaves the device); works offline.
   *Losses:* names few forms reliably; the retrained head is unmeasured; adds an 88 MB
-  model (or about 23 MB if a smaller quantised copy holds up, *unmeasured*) to the
-  download.
+  model to the download (a smaller quantised copy may do; its size and answers are
+  *unmeasured*).
 - **R2. The vision model with the user's own key** (opt-in, advanced setting): the user
   pastes an Anthropic API key, kept on their device; their photo goes to the service.
   Free to the owner. *Losses:* few users have keys; a privacy notice and key handling
-  are needed; answers vary with the model.
+  are needed; answers vary with the model; whether the service accepts calls made
+  straight from a web page is *unchecked*.
 - **R3. The vision model on the owner's credits.** Ruled out by the owner (2026-12-06).
 - **R4. No reader in the first release** (shape C).
 
@@ -115,7 +116,8 @@ and forms without one are not offered.
   measured, section 7) and the reader (if any).
 - **P2. A desktop program** (Windows first) with Python inside. *Gains:* a true
   executable, as first wished; could generate new stones on the user's machine (preview
-  quality in seconds; the physical render needs an NVIDIA GPU and minutes a stone).
+  quality in seconds; the physical render needs an NVIDIA GPU and took 62 to 3,128 s a
+  stone in ADR 0021 part 2).
   *Losses:* a download of several hundred MB to over 1 GB; one build per operating
   system; unsigned programs trigger "unknown publisher" warnings, and a code-signing
   certificate costs money each year; no phones.
@@ -156,7 +158,7 @@ gaining type checks; every downloaded tool is asked first.
 3. **The 3D stones' look:** the owner judges the prototype's 3D view against the renders
    by eye (rule in force: the owner's eye over statistics).
 
-## 7. The prototype (2026-12-07, app/prototype; not pushed)
+## 7. The prototype (2026-12-06 night, app/prototype; not pushed)
 
 A local, zero-dependency web page built to show the options (shape B, platform P1):
 
@@ -165,16 +167,22 @@ A local, zero-dependency web page built to show the options (shape B, platform P
   recipe's own cut the faces show the **real Monte Carlo render** (look and backlit);
   sawn anywhere else they show the stand-in preview colours, labelled so. A switch
   turns the room dark and lights the slice from behind.
-- **The cabinet:** the drawn stones at true scale to one another, each cut out on dark
-  velvet, held to the light on hover; drawers by form and stone type.
+- **The cabinet:** 24 drawn stones (12 agates of sheet 102, 12 of the new stone types)
+  at true scale to one another, each cut out on dark velvet, held to the light on hover;
+  drawers by form and stone type. Ten of the agates and three type stones open in 3D;
+  thunder eggs do not yet (the volume holds the agate star but not its rock egg).
 - **A stone's page:** the render, its backlit slice, its colours as a column, plain facts,
   and a provenance note ("drawn by Nodule; not evidence of how a real agate formed").
 - **Read a photo:** a lightbox; the photo stays on the device; the reading shown is a
-  **mock**, flagged on screen, to show how measured records and grades would look.
+  **mock**, flagged on screen, to show how a measured record and grade would look: one
+  form named with its record, the untested forms listed plainly without a grade.
 
 Costs (measured): a 3D stone builds in 28-36 s on the CPU (192 layers); 22 MB raw,
-1.75 MB compressed (gzip), plus about 0.25 MB for its two render faces. The 3D view runs
-in real time on the owner's GPU; phones are untested.
+1.75 MB compressed (gzip), plus about 0.25 MB for its two render faces. Its frame time
+is *unmeasured*: driven by hand in Chrome on the owner's PC it answered drag, saw and
+light, but stone renders were running in the background all night (Chrome's screen
+captures stalled several times), so no clean frame time was taken. The phone layout
+was checked only in 390 px frames, not on a phone.
 
 ## Consequences
 

@@ -303,8 +303,8 @@ export class StoneView {
     c.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, yaw: this.yaw, pitch: this.pitch }; c.setPointerCapture(e.pointerId); this.spin = false; this.touched = true; });
     c.addEventListener("pointermove", (e) => {
       if (!drag) return;
-      this.yaw = drag.yaw - (e.clientX - drag.x) * 0.008;
-      this.pitch = Math.max(-1.45, Math.min(1.45, drag.pitch + (e.clientY - drag.y) * 0.008));
+      this.yaw = drag.yaw - (e.clientX - drag.x) * 0.0045;
+      this.pitch = Math.max(-1.45, Math.min(1.45, drag.pitch + (e.clientY - drag.y) * 0.0045));
     });
     c.addEventListener("pointerup", () => { drag = null; });
     c.addEventListener("wheel", (e) => { e.preventDefault(); this.dist = Math.max(1.2, Math.min(4, this.dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });

@@ -274,8 +274,9 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   already holds plus the exact polygon test in a band of 6 pixels around the edge. Same
   answer for all 10.4 million points of stone 1 (*verified for this one stone*); 4.8 s
   instead of 61.5 s, so stone 1's one-thread native build would fall from about 128 s to
-  about 71 s. In the browser that suggests about 120 s instead of 206 s (*estimate*,
-  scaled from the native split).
+  about 71 s. In the browser that suggests about 125-130 s instead of 206 s (*estimate*:
+  `contains` is 51 % of the one-thread searches, so about 86 of the browser's 170 s,
+  less the new test's own cost).
 - Known slow case: moss on a prolate (revolution) outline, 3 of 68 agate recipes drawn
   here. *Unmeasured:* other slow cases; a stone whose recipe needs the sampled distance
   field (up to 7.9 s natively alone, sheet 2 stone 8) in the browser; first-visit download

@@ -45,6 +45,12 @@ JASPER_PHI = 6e-3
 # moss keep the source's (`render.materials.SHAPE`).
 JASPER_CELADONITE_MUA = 9.0
 JASPER_CELADONITE_SHAPE = (2.5, 1.0, 1.8)
+# Yellow-brown opaque jasper's goethite (owner's choice, 2026-12-06, runs/goethite-probe):
+# with the source's k(650) 0.08 it renders olive (hue 106 deg). k(650) 0.04 renders ochre,
+# hue 76 deg, inside goethite-coloured Xunke agates' measured 41-86 deg [@zhou2022]
+# (agate, not jasper). `effective`, fitted to that range and the owner's eye; opaque jasper
+# only (agates, carnelian and the IRON mixture keep the source's).
+JASPER_GOETHITE_K650 = 0.04
 OPAQUE_JASPER: tuple[Kind, ...] = ("jasper", "brecciated-jasper", "puddingstone")
 
 # Carnelian banding (owner's observation, ADR 0023 choice 4): usually none, sometimes
@@ -59,8 +65,8 @@ CARNELIAN_IRON = (0.28, 0.92)  # pale grey-yellow to sard (probe sheet)
 SARD_FROM = 0.8  # iron supply above which a carnelian reads as sard (informal name)
 CHALCEDONY_IRON = (0.02, 0.08)
 
-# Opaque jasper colours: shares are an assumption. Yellow-brown (goethite) renders olive
-# at jasper loadings, an open fault (ADR 0023): its stand-in look is fine, renders wait.
+# Opaque jasper colours: shares are an assumption. Yellow-brown (goethite) renders ochre
+# with JASPER_GOETHITE_K650 (ADR 0023 step 4; olive before).
 JASPER_COLOURS: dict[str, float] = {"red": 0.4, "yellow-brown": 0.25, "brown": 0.2, "green": 0.15}
 JASPER_PALETTES: dict[str, dict[str, float]] = {
     "red": {"iron": 0.0, "hematite": 1.0},

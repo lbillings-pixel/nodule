@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 from agatesim.fields import Phase, Pigment
@@ -19,6 +21,7 @@ from nodule.stonetype import (
     FAINT_BAND_MM,
     JASPER_CELADONITE_MUA,
     JASPER_CELADONITE_SHAPE,
+    JASPER_GOETHITE_K650,
     JASPER_PALETTES,
     JASPER_PHI,
     JASPER_TRANSLUCENCY,
@@ -150,6 +153,33 @@ def test_green_jasper_celadonite_on_opaque_jasper_only() -> None:
     )
     mua = green.pigment_mua(Pigment.CELADONITE, x)
     assert mua[0] > mua[2] > mua[1]  # greener: blue absorbed most, green least
+
+
+def test_yellow_jasper_goethite_on_opaque_jasper_only() -> None:
+    """Opaque jasper's goethite absorbs less red (owner, 2026-12-06; olive before): green
+    absorbed well over the red, as hematite's is. Negative controls: an agate, a
+    carnelian and banded jasper keep the source's goethite, and the IRON mixture (brown
+    jasper, agates) and hematite do not move on jasper."""
+    x = 0.8
+    base = OpticsTable()
+    source = base.pigment_mua(Pigment.GOETHITE, x)
+    assert source[1] / source[2] < 1.3  # the fault: green and red absorbed almost alike
+    for kind in OPAQUE_JASPER:
+        t = draw_type(np.random.default_rng(0), kind, flat_ok=True)
+        o = optics_for(plain(stone_type=t))
+        assert o.goethite_k650 == JASPER_GOETHITE_K650
+        mua = o.pigment_mua(Pigment.GOETHITE, x)
+        np.testing.assert_array_equal(
+            mua[:2],
+            replace(base, phi_iron_oxide=o.phi_iron_oxide).pigment_mua(Pigment.GOETHITE, x)[:2],
+        )
+        assert mua[1] / mua[2] > 2.0
+        ref = replace(o, goethite_k650=None)
+        for p in (Pigment.IRON, Pigment.HEMATITE):
+            np.testing.assert_array_equal(o.pigment_mua(p, x), ref.pigment_mua(p, x))
+    banded = draw_type(np.random.default_rng(0), "banded-jasper", flat_ok=True)
+    for r in (plain(), plain(stone_type=carnelian(0.03)), plain(stone_type=banded)):
+        assert optics_for(r).goethite_k650 is None
 
 
 def test_translucency_scale_is_exact_on_chalcedony_only() -> None:

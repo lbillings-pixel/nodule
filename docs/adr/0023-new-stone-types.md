@@ -161,10 +161,8 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   (`effective`, by Claude's eye; the owner has not yet judged it).
 - **Yellow-brown (goethite):** more loading turns it olive green, not ochre (0.002,
   0.006). Observation only; the cause is open (absorption, scattering, or both: the
-  pale carnelian's face was already greenish at 0.0002). **Open:** find and fix before
-  yellow jasper is rendered, the goethite spectra already catalogued
-  [@sherman1985; @scheinost1998] a first place to look; until then it keeps the stand-in
-  look. The red fix stays closed (ADR 0019 s.14).
+  pale carnelian's face was already greenish at 0.0002). Found and fixed for opaque
+  jasper in step 4 (build notes). The red fix stays closed (ADR 0019 s.14).
 - **Brown (the iron pigment) and green (celadonite)** at 0.006: chocolate brown and a
   teal green. So the olive turn is the goethite pigment's alone. Whether the green
   reads as green jasper is for the owner.
@@ -404,6 +402,29 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   pieces 14 too light, two red breccias 8 and 17 too dark (exposures 4.25, 4.68; the
   stand-in was 21 and 26 off). Hue now matches; the spread is each stone's exposure, not
   modelled.
+
+**Step 4, yellow jasper's goethite (2026-12-06).** Probe runs/goethite-probe (type
+sheet 15 stone 6, a yellow-brown jasper pebble; face hue CIELAB over the central third).
+
+- *Cause (verified on the renderer, not on stones):* absorption. The source's goethite k
+  is almost flat from 550 to 650 nm (0.085, 0.08), so green is absorbed only 1.21 times
+  red (hematite 2.7). At jasper's loading green and red are both nearly used up and the
+  face reads as dark yellow, that is olive: hue 106 deg. Making the chalcedony's
+  scattering equal across the channels moved it only to 96 deg; k(650) 0.04 gave 76 deg
+  and 0.03 gave 66 deg. Goethite-coloured Xunke agates measure 41-86 deg [@zhou2022]
+  (agate, not jasper; some carry hematite from heating). 650 nm sits by goethite's
+  ligand-field band at 640-665 nm [@sherman1985; @scheinost1998], so the source's value
+  need not be wrong, only unrepresentative of the whole red channel [inference].
+- *Owner's choice:* the ochre, k(650) 0.04 (`nodule.stonetype.JASPER_GOETHITE_K650`,
+  `effective`, fitted to the range above and the owner's eye), on opaque jasper only,
+  like green jasper's celadonite. The pigment alone moves: the IRON mixture (brown
+  jasper, agates' iron colour, stains, dust) and every other stone keep the source's k.
+  Pale yellow carnelian (sheet 11 stone 6, 0.0002) keeps its slight greyish-green: with
+  the same change it moved only from 110 to 93 deg, so it was not chosen.
+- *Checks:* the built code renders the probe's 0.04 stone pixel for pixel; test
+  `test_yellow_jasper_goethite_on_opaque_jasper_only` (negative controls: agate,
+  carnelian and banded jasper keep the source; IRON and hematite unchanged on jasper).
+  The yellow jasper's preview colour is still the stand-in's (not painted as rendered).
 
 ## Consequences
 

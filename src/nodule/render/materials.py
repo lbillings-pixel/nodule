@@ -74,6 +74,11 @@ HEMATITE_NK = {
 # value is `effective` and *speculative* (ADR 0007 s.3).
 GOETHITE_N = (2.42, 2.28, 2.21)
 GOETHITE_K = (0.25, 0.085, 0.08)  # k(450) = 0.25 effective; 550, 650 physical
+# With k(550) ~ k(650), green is absorbed only 1.21x red (hematite 2.7x), so a heavy loading
+# renders olive (opaque jasper; ADR 0023 step 4). Opaque jasper alone takes a lower k(650)
+# (OpticsTable.goethite_k650). 650 nm sits by goethite's 4T2 band (640-665 nm)
+# [@sherman1985; @scheinost1998], so the reading need not be wrong, only unrepresentative of
+# the whole red channel [inference].
 # Pigments without a measured k: absorption SHAPE at 450/550/650 (relative to 550), all
 # `effective`. Celadonite: relative K/S 1.5/1.0/1.8 from Bishop et al.'s powder spectrum
 # (Fig. 6) via Kubelka-Munk [@bishop2008]. Manganese oxide: no k found, a neutral black.
@@ -175,6 +180,10 @@ class OpticsTable:
     # place of mua550_shape and SHAPE. None keeps those (agate tints).
     celadonite_mua550: float | None = None
     celadonite_shape: tuple[float, float, float] | None = None
+    # GOETHITE alone (not the IRON mixture), where set (opaque yellow jasper,
+    # `nodule.stonetype` JASPER_GOETHITE_K650): k at 650 nm in place of GOETHITE_K's.
+    # None keeps GOETHITE_K (every other stone).
+    goethite_k650: float | None = None
     # MANGANESE (the dendrites' Mn oxide; plumes take their own strength) at impurity 1,
     # mm^-1, `effective`: Mn oxides are opaque, but at the shape pigments' 3.0 a dendrite
     # film ~0.1 mm thick passed about 3/4 of the light and rendered faint grey (owner:
@@ -239,7 +248,8 @@ class OpticsTable:
         if p is Pigment.HEMATITE:
             return self._hematite(phi, self.hematite_red_k)
         if p is Pigment.GOETHITE:
-            return rayleigh_absorption(GOETHITE_N, GOETHITE_K, phi)
+            k = GOETHITE_K if self.goethite_k650 is None else (*GOETHITE_K[:2], self.goethite_k650)
+            return rayleigh_absorption(GOETHITE_N, k, phi)
         if p is Pigment.IRON:
             h = min(max(x, 0.0), 1.0)
             goethite = rayleigh_absorption(GOETHITE_N, GOETHITE_K, (1 - h) * phi)

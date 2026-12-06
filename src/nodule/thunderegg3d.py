@@ -199,17 +199,25 @@ def level_cells(field: NDArray[np.float32]) -> FloatArray:
         nrm.append(g0[hit] * (1 - t)[:, None] + g1[hit] * t[:, None])
     p_all = np.concatenate(pts)
     n_all = np.concatenate(nrm)
-    n_len = np.linalg.norm(n_all, axis=1, keepdims=True)
+    n_len = np.sqrt(_dot3(n_all, n_all))[:, None]
     n_all = n_all / np.maximum(n_len, 1e-12)
     nodes = np.argwhere(np.ones(f.shape, dtype=bool)).astype(np.float64)
     dist, k = nearest_within(p_all, nodes, BAND)
     near = np.isfinite(dist)
     off = nodes[near] - p_all[k[near]]
-    plane = np.abs(np.einsum("ij,ij->i", off, n_all[k[near]]))
+    plane = np.abs(_dot3(off, n_all[k[near]]))
     good = n_len[k[near], 0] > 1e-9
     d = np.full(len(nodes), CLAMP)
     d[near] = np.minimum(np.where(good, plane, dist[near]), CLAMP)
     return _one_stored_piece(np.where(f > 0, 1.0, -1.0) * d.reshape(f.shape))
+
+
+def _dot3(a: FloatArray, b: FloatArray) -> FloatArray:
+    """Row dot products of (n, 3) arrays, summed in a fixed order: `einsum` and
+    `norm` may sum in another order on another platform (the browser), and a
+    last-bit difference can tip a node across the 8-bit storage step
+    (ADR 0024 s.9.1)."""
+    return a[:, 0] * b[:, 0] + a[:, 1] * b[:, 1] + a[:, 2] * b[:, 2]
 
 
 def _one_stored_piece(level: FloatArray) -> FloatArray:

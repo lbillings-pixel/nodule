@@ -137,17 +137,21 @@ def nearest_within(
     the browser), so its own choice among them is not portable."""
     n = len(points)
     tree = KDTree(points)
-    dist, index = tree.query(queries, distance_upper_bound=bound)
-    dist = np.asarray(dist, dtype=np.float64)
-    index = np.asarray(index, dtype=np.intp)
-    near = np.flatnonzero(np.isfinite(dist))  # only these can have ties
-    todo, k = near, 8
-    while todo.size:  # widen k until the k-th nearest is farther than the nearest
-        d, i = tree.query(queries[todo], k=k, distance_upper_bound=bound)
-        d = np.asarray(d, dtype=np.float64)
-        i = np.asarray(i, dtype=np.intp)
-        # sentinel n, not a 64-bit maximum: that wraps where indices are 32-bit
-        index[todo] = np.where(d == d[:, :1], i, n).min(axis=1)
-        todo = todo[np.isfinite(d[:, -1]) & (d[:, -1] == d[:, 0])]
-        k *= 2
+    dist = np.empty(len(queries), dtype=np.float64)
+    index = np.empty(len(queries), dtype=np.intp)
+    for lo in range(0, len(queries), _CHUNK):  # chunks bound the peak memory
+        q = queries[lo : lo + _CHUNK]
+        todo, k = np.arange(len(q)), 8
+        while todo.size:  # widen k until the k-th nearest is farther than the nearest
+            d, i = tree.query(q[todo], k=k, distance_upper_bound=bound)
+            d = np.asarray(d, dtype=np.float64)
+            i = np.asarray(i, dtype=np.intp)
+            dist[lo + todo] = d[:, 0]
+            # sentinel n, not a 64-bit maximum: that wraps where indices are 32-bit
+            index[lo + todo] = np.where(d == d[:, :1], i, n).min(axis=1)
+            todo = todo[np.isfinite(d[:, -1]) & (d[:, -1] == d[:, 0])]
+            k *= 2
     return dist, index
+
+
+_CHUNK = 1 << 16  # queries per search: about 10 MB of 8-neighbour results

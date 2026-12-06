@@ -350,26 +350,38 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   it).
   **Built 2026-12-06 night (owner's option A):** `nearest_within` now picks
   the lowest-numbered point among equal distances (sentinel `len(points)`, never a 64-bit
-  maximum), asking for 8, 16, ... neighbours only for nodes that have a wall point within
-  range. All 10 fresh cavities now store identically natively and in the browser, and
-  match the tested rule's hashes on both sides (*verified*). Cost on one winding egg
-  (1.15 M grid nodes, 39 k wall points; native): search 1.05 s -> 1.6 s, peak memory
-  46 -> 72 MB; asking for 8 neighbours at every node, as the probe did, peaked at 230 MB,
-  which a browser heap that never shrinks would keep. Ten eggs in the browser: about
-  0.4 s an egg slower than the probe's version, the price of the lower peak. Tests
+  maximum), asking for 8 neighbours (16, 32, ... while all are tied) in chunks of 65 536
+  grid nodes. All 10 fresh cavities now store identically natively and in the browser,
+  and match the tested rule's hashes on both sides (*verified*). Cost on one winding egg
+  (1.15 M grid nodes, 39 k wall points; native, one thread): search 1.03 -> 1.32 s, the
+  same as the tested rule; peak memory 46 -> 38 MB (the unchunked tested rule peaked at
+  230 MB, which a browser heap that never shrinks would keep). Tests
   (`tests/test_nearest_ties.py`): ties go to the lowest index in two point orders,
   48 tied points (widening), nothing in range; negative control: the plain tree search
-  misses the lowest index on the same tie lattice. Not swept: brecciated jasper,
-  puddingstone, sheet 2 stone 8.
+  misses the lowest index on the same tie lattice.
+  Sheet 103 stone 4 itself still differed by 17 pixels (0.01 %), traced in two steps.
+  (1) `level_cells` differed at 5 936 of 724 k nodes by at most 9e-16: `einsum` and
+  `norm` sum in a different order natively; now written as plain products in a fixed
+  order, its output is identical on both sides at every stage and the 10 fresh
+  cavities' stored hashes are unchanged (*verified*). (2) The remaining 17 pixels come
+  from agatesim's own node distances for the stored cavity (`sampled._node_distance`):
+  the stored cavity is identical, its nearest-wall search returns the same distances
+  but different points among ties, and refinement then starts from a different wall
+  point (*verified* by stage hashes). A fix there is an agatesim change: the owner's
+  call. Not swept: brecciated jasper, puddingstone, sheet 2 stone 8.
 - **Browser memory (2026-12-06 night, with the tie rule):** no leak found. One stone
-  repeated in a fresh page kept the heap flat (type sheet 101 stone 11: 487 MB five
-  times; agate sheet 103 stone 1: 584 MB twice), and Python's object count after a
-  garbage collection was the same after every repeat (*verified*). The sweep's 832 MB is
-  a high-water mark: the heap keeps the largest peak it has needed, and after twelve
-  differently sized stones the same agate stone left it 250 MB higher than alone
-  (*plausible*: fragmentation of the never-shrinking heap). It held at 832 MB through
-  the sweep's last 11 stones. *Unmeasured:* whether a long, varied session creeps
-  further; phones' memory limits.
+  repeated in a fresh page kept the heap flat (agate sheet 103 stone 1: 584 MB twice;
+  type sheet 101 stone 11: 487 MB five times, repeats 3 s against 12 s, likely from the
+  caches below). Natively
+  (tracemalloc, numpy included), the memory still held after each of 6 different stones
+  rose only 9 -> 29 MB, all in agatesim's and nodule's capped caches (4 built solids,
+  64 thunder-egg cavities, 256 lump shapes); clearing them left 1 MB (*verified*). Each
+  stone's temporary peak is 160-430 MB natively. So the sweep's 832 MB is a high-water
+  mark: the heap keeps the largest peak it has needed, and after twelve differently
+  sized stones the same agate stone left it 250 MB higher than alone (*plausible*:
+  fragmentation of the never-shrinking heap). It held at 832 MB through the sweep's
+  last 11 stones. *Unmeasured:* whether a long, varied session creeps further; phones'
+  memory limits.
 - Known slow case: moss on a prolate (revolution) outline, 3 of 68 agate recipes drawn
   here. *Unmeasured:* other slow cases; first-visit download (the source bundle is
   0.77 MB compressed).

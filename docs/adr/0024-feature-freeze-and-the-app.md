@@ -200,7 +200,10 @@ graphics card, and phones (the phone layout was checked only in 390 px frames).
    quick-preview stones on any device, labelled as such; a later desktop version adds
    full renders on PCs with an NVIDIA card. Shown before choosing: the preview and the
    render of four sheet-103 stones side by side (the preview is flat and opaque, the
-   render translucent).
+   render translucent). *Caution:* the figures given when the owner chose were 0.5-28 s
+   a stone natively and "2 to 3 times slower" in a browser; they left out drawing the
+   recipe. Measured since (section 9): 15-216 s a stone in the browser on this desktop.
+   Whether the choice stands now or waits on the speed work is put back to the owner.
 
 ## 9. Making stones in the browser (measured 2026-12-06)
 
@@ -210,14 +213,18 @@ numba, CuPy, zarr or onnxruntime. It was run unchanged in Pyodide 314.0.8 (Pytho
 numpy 2.4.6, scipy 1.18.0, pydantic 2.12.5) in headless Chrome on the owner's PC, source
 loaded as a zip with stub package metadata (no agatesim change).
 
-| stone | native, 1 thread, CPU (s) | browser (s) | browser memory (MB) |
+| stone | native, CPU only (s) | browser (s) | browser memory (MB) |
 |---|---|---|---|
 | type sheet 101 stone 2 | 7.1 | 14.6 | 487 |
 | sheet 103 stone 2 | 49.5 | 107.8 | 584 |
 | sheet 103 stone 1 | 37.7 | 216.2 | 701 |
 
-- **Same stone from the same seed: verified** for these three: recipes identical, faces
+- **Same stone from the same seed: verified for three stones**: recipes identical, faces
   identical to the pixel, despite the older numpy, scipy and pydantic and the newer Python.
+  The native GPU path (CuPy, default) also gave the same pixels for two of them (sheet 103
+  stone 1, type sheet 101 stone 2), so the cabinet's seeds reproduce in the browser.
+- The native column ran with GPU and numba off but without pinning threads; it includes
+  the native imports (about 5 s), which the browser column does not.
 - Start-up: Pyodide 1.6 s, packages 1.3-2.3 s, imports 3.5 s on this PC (packages may
   have come from the browser cache; first-visit download size *unmeasured*).
 - Most of the time is drawing the recipe (12-95 s: the sheet draws all 12 stones) and, for
@@ -225,11 +232,13 @@ loaded as a zip with stub package metadata (no agatesim change).
   *unmeasured*). Both are speed work, allowed after the freeze, and must keep each seed's
   stone unchanged.
 - *Unmeasured:* phones and laptops (expected slower), the 3D volume in the browser
-  (28-36 s natively for 192 layers), and the first-visit download.
+  (28-36 s natively for 192 layers), the first-visit download, and stones with
+  dendrites (numba's pure-Python fallback), moss, fragments or thunder eggs.
+- Files: runs/browser-stones/ (page, server, stone script, both results, comparison).
 - The full render stays desktop-only: it needs an NVIDIA GPU (62 to 3,128 s a stone in
   ADR 0021 part 2).
 
-## 10. Photo reading: plan for a later release
+## 10. Photo reading: plan for a later release (Claude's draft, not yet seen by the owner)
 
 Not built in the first release. To make it good enough to offer:
 
@@ -251,7 +260,7 @@ Not built in the first release. To make it good enough to offer:
 
 - Work order (owner's choices, section 8): the app's first release in TypeScript, built
   in steps and shown by pictures, including in-browser quick-preview stones (speed work
-  first); the desktop version with full renders later; photo reading in a later release
-  (section 10).
+  first: Claude's proposed order, not yet the owner's); the desktop version with full
+  renders later; photo reading in a later release (section 10, a draft).
 - Every stone in the app is labelled as drawn; any photo reading shows its measured
   record; nothing in the app is offered as evidence of how a stone formed (ADR 0002).

@@ -355,7 +355,8 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   and match the tested rule's hashes on both sides (*verified*). Cost on one winding egg
   (1.15 M grid nodes, 39 k wall points; native, one thread): search 1.03 -> 1.32 s, the
   same as the tested rule; peak memory 46 -> 38 MB (the unchunked tested rule peaked at
-  230 MB, which a browser heap that never shrinks would keep). Tests
+  230 MB, which a browser heap that never shrinks would keep). Ten eggs in the browser:
+  22.7 -> 25.2 s, about 0.25 s an egg. Tests
   (`tests/test_nearest_ties.py`): ties go to the lowest index in two point orders,
   48 tied points (widening), nothing in range; negative control: the plain tree search
   misses the lowest index on the same tie lattice.
@@ -363,12 +364,18 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   (1) `level_cells` differed at 5 936 of 724 k nodes by at most 9e-16: `einsum` and
   `norm` sum in a different order natively; now written as plain products in a fixed
   order, its output is identical on both sides at every stage and the 10 fresh
-  cavities' stored hashes are unchanged (*verified*). (2) The remaining 17 pixels come
+  cavities' stored hashes are unchanged (*verified*). It moved no pixel of stone 4 on
+  either side: a safeguard, not the cause (that a last-bit difference could tip a
+  stored node is *plausible*, not seen). (2) The remaining 17 pixels come
   from agatesim's own node distances for the stored cavity (`sampled._node_distance`):
   the stored cavity is identical, its nearest-wall search returns the same distances
   but different points among ties, and refinement then starts from a different wall
-  point (*verified* by stage hashes). A fix there is an agatesim change: the owner's
-  call. Not swept: brecciated jasper, puddingstone, sheet 2 stone 8.
+  point (*verified* by stage hashes). Tested without an agatesim edit (`probe_a4tie.py`:
+  the same lowest-index rule swapped into that search only): stone 4 then matched to the
+  pixel on both sides, and moved 80 pixels (0.03 %) from today's stone natively; type
+  sheet 101 stones 1 and 5, which also use this search, did not move (*verified*). Node
+  distances took about 0.3-0.4 s longer natively on those (6.0 -> 6.3, 6.6 -> 6.9 s). A
+  fix there is an agatesim change: the owner's call. Not swept: brecciated jasper, puddingstone, sheet 2 stone 8.
 - **Browser memory (2026-12-06 night, with the tie rule):** no leak found. One stone
   repeated in a fresh page kept the heap flat (agate sheet 103 stone 1: 584 MB twice;
   type sheet 101 stone 11: 487 MB five times, repeats 3 s against 12 s, likely from the

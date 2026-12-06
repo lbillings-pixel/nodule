@@ -4042,3 +4042,19 @@ checked = "sections"
 sections_read = ["HTML galley through a fetch summariser (sections 2, 4.1, 4.3; Figs 4-6 captions); read 2026-12-05 by a helper"]
 topics = ["jasper", "chalcedony", "analogue", "colour", "definitions"]
 notes = """Analogue only: an opal-rich limnic sinter called jasper (section 4.1: mostly quartz with high opal content, often Fe-oxyhydroxides and carbonate), unlike dense hematitic jasper. Colours 'white to brown, red and orange and sometimes even black', varying within a sample; often matt; some irregular chalcedony bands (section 4.1). Chalcedony there almost pure microfibrous quartz (4.3)."""
+
+[[references]]
+id = "yuzbasioglu2024"
+kind = "article"
+authors = ["Yüzbaşıoğlu, T. Y.", "Kaydu Akbudak, İ."]
+year = 2024
+title = "Mineralogical characteristics and their usability as gemstones of jaspers in altered metavolcanics belonging to the Topçam Formation, Tokat, Turkiye"
+venue = "Minerals 14(11), 1072"
+doi = "10.3390/min14111072"
+url = "https://www.mdpi.com/2075-163X/14/11/1072"
+access = "open"
+licence = "CC BY 4.0 (stated on the article page); cite only"
+checked = "sections"
+sections_read = ["All text sections (1-4) and the reference list, HTML read 2026-12-06 in Chrome; Tables 1-4 and figures are images, not read"]
+topics = ["jasper", "hematite", "colour", "manganese"]
+notes = """Not a green-jasper source (it was on the fetch list as one): red, brown-red, black and white jaspers with Mn ore in altered Permian-Triassic metavolcanics. Green tones are mentioned once, second hand (intro, citing an encyclopedia and Kostov 2010): chlorite, actinolite, epidote; hematite red/pink, iron oxides yellow/brown. Bulk jasper (TK-25, WDXRF): SiO2 82.5 %, Fe2O3 15.5 %, about 3x the 4-5 % Fe2O3 of the jaspers it cites. ICP-MS by colour: white Fe 0.70 wt %, Mn 936 ppm; red Fe 4.69 wt %, Mn 3220 ppm; black Fe 9.64 wt %, Mn 6040 ppm (darker = more Fe and Mn). XRD: quartz, hematite, calcite, pyrite (red and black parts). Field: bodies cm to 1.5 m, dark red or brownish red, thin grey-black veins, many quartz and calcite veins, many cracks; polished slabs show grey-black spots and white veins. Quality caution: Cs reported at 1.4-17.6 wt % (implausible; likely a reporting error), so its ICP-MS table is weak evidence; bulk Fe2O3 trend usable as plausible."""

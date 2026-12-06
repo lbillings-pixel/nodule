@@ -67,6 +67,9 @@ bedded jasper textures) first; Grenne and Slack 2005 (Economic Geology 100:1511)
 Huggett and Longstaffe 2016 (Proc. Geol. Assoc. 127:327, puddingstone petrography);
 optionally a 2024 Minerals paper on green jasper. They may refine numbers here; none
 blocks the build.
+*Read 2026-12-06:* the Minerals paper [@yuzbasioglu2024] is on red, brown and black
+jasper, not green (green named once, second hand: chlorite, actinolite, epidote); it
+changes nothing here.
 
 ## The owner's choices (2026-12-05)
 
@@ -391,7 +394,7 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   colours (12 at 3.8), so that rule stays; pieces in the red and brown puddingstones come
   within 2 and 14 (their exposures 3.69 and 2.9 are not modelled). The stand-in's dark
   green now sits within about 6 levels of the render. Open: a source for green jasper's
-  pigment colour (MDPI Minerals 14:1072 on the fetch list).
+  pigment colour (MDPI Minerals 14:1072, read 2026-12-06, is not one).
 - Red pieces (2026-12-06, owner: "match the puddingstones"): fragment stones' hematite
   pieces render more orange than the stand-in. Impurity read back from each piece's
   stand-in colour (18 pieces on the red and brown puddingstones); render colour over the

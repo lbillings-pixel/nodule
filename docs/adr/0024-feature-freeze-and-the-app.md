@@ -1,9 +1,8 @@
 # 24. Feature freeze, and the app: its shape, its photo reader, its platform
 
-- Status: **proposed** (Claude, the night of 2026-12-06, under the owner's autonomy grant).
-  Nothing here is decided until the owner chooses; each section ends in options with
-  Claude's recommendation. A working prototype (section 7) exists only to show the
-  options; it is reversible and was not pushed.
+- Status: **accepted, amended by the owner's choices** (section 8, 2026-12-06 morning).
+  Proposed by Claude the night of 2026-12-06 under the owner's autonomy grant; sections
+  1 to 7 keep the proposal as written, and section 8 records what the owner chose.
 - Date: 2026-12-06
 - Builds on: [ADR 0021](0021-photo-id-and-look-alikes-measure-first.md) (what the photo
   readers can name), [ADR 0022](0022-photo-to-recipe-a-probe-by-hand.md) (the look-alike,
@@ -112,7 +111,8 @@ and forms without one are not offered.
   example GitHub Pages from the public repo); updates reach everyone; photos stay on the
   device; no installer warnings or signing fees. *Losses:* not an ".exe"; it shows
   stones made in advance (Python and the GPU renderer cannot run in a browser), so users
-  cannot generate new stones; first visit downloads the stones (about 2 MB each in 3D,
+  cannot generate new stones (*amended:* the Python preview generator does run in a
+  browser, section 9; the GPU render does not); first visit downloads the stones (about 2 MB each in 3D,
   measured, section 7) and the reader (if any).
 - **P2. A desktop program** (Windows first) with Python inside. *Gains:* a true
   executable, as first wished; could generate new stones on the user's machine (preview
@@ -185,9 +185,73 @@ frame), so the true cost is at most that. Driven by hand in Chrome, drag, saw, l
 open answered, with no console errors. Not measured: other GPUs, laptops without a
 graphics card, and phones (the phone layout was checked only in 390 px frames).
 
+## 8. The owner's choices (2026-12-06 morning)
+
+1. **Freeze now** (option (b)): the stone generator is frozen as of f057c0e; the three
+   open look leads are carried as allowed look fixes after the freeze.
+2. **Shape C for the first release:** stones only, no photo reading. The owner: the
+   reader "as-is isn't good enough to feature prominently". The prototype's read door
+   is out of the first release (it stays in the prototype as a sketch only).
+3. **Reader: none in the first release; R1 plus the own-key option (R2) in a later one**,
+   planned in section 10.
+4. **Platform: web first, TypeScript (P3 with stack (ii)), on one condition** (owner):
+   making new stones "is one of the most important features, so whatever choice we make
+   must support that." Owner's follow-up choice: **both, in steps**: the web app makes
+   quick-preview stones on any device, labelled as such; a later desktop version adds
+   full renders on PCs with an NVIDIA card. Shown before choosing: the preview and the
+   render of four sheet-103 stones side by side (the preview is flat and opaque, the
+   render translucent).
+
+## 9. Making stones in the browser (measured 2026-12-06)
+
+The quick-preview generator (recipe, build, 512-pixel face) imports only numpy, scipy,
+pydantic, Pillow and tomli-w; with `AGATESIM_GPU=0` and `AGATESIM_NUMBA=0` it loads no
+numba, CuPy, zarr or onnxruntime. It was run unchanged in Pyodide 314.0.8 (Python 3.14.2,
+numpy 2.4.6, scipy 1.18.0, pydantic 2.12.5) in headless Chrome on the owner's PC, source
+loaded as a zip with stub package metadata (no agatesim change).
+
+| stone | native, 1 thread, CPU (s) | browser (s) | browser memory (MB) |
+|---|---|---|---|
+| type sheet 101 stone 2 | 7.1 | 14.6 | 487 |
+| sheet 103 stone 2 | 49.5 | 107.8 | 584 |
+| sheet 103 stone 1 | 37.7 | 216.2 | 701 |
+
+- **Same stone from the same seed: verified** for these three: recipes identical, faces
+  identical to the pixel, despite the older numpy, scipy and pydantic and the newer Python.
+- Start-up: Pyodide 1.6 s, packages 1.3-2.3 s, imports 3.5 s on this PC (packages may
+  have come from the browser cache; first-visit download size *unmeasured*).
+- Most of the time is drawing the recipe (12-95 s: the sheet draws all 12 stones) and, for
+  stone 1, the build (182 s in the browser against 27 s natively; the cause is
+  *unmeasured*). Both are speed work, allowed after the freeze, and must keep each seed's
+  stone unchanged.
+- *Unmeasured:* phones and laptops (expected slower), the 3D volume in the browser
+  (28-36 s natively for 192 layers), and the first-visit download.
+- The full render stays desktop-only: it needs an NVIDIA GPU (62 to 3,128 s a stone in
+  ADR 0021 part 2).
+
+## 10. Photo reading: plan for a later release
+
+Not built in the first release. To make it good enough to offer:
+
+1. **R1, the free on-device reader.** Retrain the head on tier-1 images plus simulated
+   slabs (section 6, rule 1). The ADR 0021 test slice is spent, so a **fresh held-out
+   test set** is gathered first from tier-1 sources by automated harvest (the owner has
+   no capacity to tag at scale; small audits only), with the 0.8 precision floor and
+   the chance test fixed before the run. Only forms that pass are offered, each with its
+   measured record. Then rule 2: model size, load time and seconds a photo in the browser,
+   and whether a quantised copy keeps the same answers.
+2. **R2, the user's own key** (opt-in, advanced setting): needs a privacy notice, key
+   handling on the device, and a check that the service accepts calls made straight from
+   a web page (*unchecked*). The vision model beat today's tool on most forms in the ADR
+   0021 trial (moss excepted), so R2 may read better than R1; its answers are shown with
+   the same grammar of certainty.
+3. Neither is offered until its own measure passes; a later ADR fixes the test rules.
+
 ## Consequences
 
-- On the owner's choices this ADR is amended to accepted, and the work order follows:
-  the reader measure (if R1), then the app build in steps, each shown by pictures.
+- Work order (owner's choices, section 8): the app's first release in TypeScript, built
+  in steps and shown by pictures, including in-browser quick-preview stones (speed work
+  first); the desktop version with full renders later; photo reading in a later release
+  (section 10).
 - Every stone in the app is labelled as drawn; any photo reading shows its measured
   record; nothing in the app is offered as evidence of how a stone formed (ADR 0002).

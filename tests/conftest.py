@@ -24,8 +24,9 @@ def plain_config() -> SpecimenConfig:
 
 @pytest.fixture(scope="session")
 def sheets() -> list[StoneRecipe]:
-    """The recipes of variety sheets 0-11 (144 stones, about 9 s), drawn once for the
-    whole run; recipes are frozen, so tests share them safely."""
+    """The recipes of variety sheets 0-11 (144 stones, about 6 min on the owner's PC,
+    2026-12-06), drawn once for the whole run; recipes are frozen, so tests share them
+    safely."""
     return [r for seed in range(12) for r in draw_sheet(seed)]
 
 

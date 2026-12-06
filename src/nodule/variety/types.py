@@ -119,3 +119,18 @@ def draw_type_sheet(seed: int, n: int = 12, kinds: Sequence[Kind] = KINDS) -> li
     types = quota(plan, dict.fromkeys(kinds, 1.0), n)
     outlines = quota(plan, dict.fromkeys(OUTLINES, 1.0), n)
     return [type_stone(i, seqs[i], types[i], outlines[i]) for i in range(n)]  # type: ignore[arg-type]
+
+
+def draw_type_stone(
+    seed: int, index: int, n: int = 12, kinds: Sequence[Kind] = KINDS
+) -> StoneRecipe:
+    """Stone `index` (from 0) of `draw_type_sheet(seed, n, kinds)`, the same recipe,
+    drawing no other stone (ADR 0024 s.9: the app makes one stone at a time)."""
+    if not 0 <= index < n:
+        raise ValueError(f"stone index {index} outside a sheet of {n}")
+    root = np.random.SeedSequence(seed, spawn_key=(TYPE_KEY,))
+    plan_seq, *seqs = root.spawn(n + 1)
+    plan = np.random.default_rng(plan_seq)
+    types = quota(plan, dict.fromkeys(kinds, 1.0), n)
+    outlines = quota(plan, dict.fromkeys(OUTLINES, 1.0), n)
+    return type_stone(index, seqs[index], types[index], outlines[index])  # type: ignore[arg-type]

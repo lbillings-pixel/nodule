@@ -238,6 +238,40 @@ loaded as a zip with stub package metadata (no agatesim change).
 - Files: runs/browser-stones/ (page, server, stone script, both results, comparison).
 - The full render stays desktop-only: it needs an NVIDIA GPU (62 to 3,128 s a stone in
   ADR 0021 part 2).
+- **Corrections (2026-12-06 afternoon).** The native column was not single-threaded:
+  agatesim's nearest-sample searches (`NearestIndex.query`, `workers=-1`) used every core.
+  With one thread, stone 1's native build takes 118 s (104 s of it in those searches), so
+  the browser's 182 s is about 1.5 times one native core, not 7 times. Stone 1's recipe
+  figure (28.6 s) was warm: the same sheet had been drawn just before.
+
+### 9.1 Speed-up, step 1: one stone, not the sheet (2026-12-06 afternoon)
+
+`draw_sheet` is split into the sheet's cheap plan (`sheet_plan`, about 1.5 ms: every
+choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i)` and
+`draw_type_stone(seed, i)` draw stone i alone. No draw changed:
+
+- **Same recipes: verified** for 111 stones (seven agate sheets, including n = 3 and 5 and
+  two combination stones, sheets 68 and 180; four type sheets): drawn alone by the new
+  code, identical to the whole sheets drawn by the code before the change. In the browser
+  the three stones above gave the same recipes and the same pixels as natively.
+- A stream reused from one plan must start fresh (numpy's `SeedSequence.spawn` counts its
+  children); `finish_stone` copies each, and a test finishes one stone twice.
+
+| stone, in the browser | before (s) | one stone (s) | recipe / build / face (s) |
+|---|---|---|---|
+| type sheet 101 stone 2 | 14.6 | 2.2 | 0.02 / 0.4 / 1.7 |
+| sheet 103 stone 2 | 107.8 | 12.7 | 0.15 / 7.1 / 5.5 |
+| sheet 103 stone 1 | 216.2 | 206.3 | 11.7 / 189.0 / 5.6 |
+
+- Stone 1 stays slow: 170 of its 206 s are the nearest-sample searches of its outline
+  (a solid of revolution), 159 s of them in the build's moss growth, plus 23 s in the
+  dendrite loop. Natively the searches cover 13.8 million points: 9.4 million from
+  `contains` (inside or not; 46 % inside), 4.4 million from `wall_distance` (all inside).
+  Both are in agatesim, so any change there needs the owner's approval.
+- *Unmeasured:* how many stones are as slow as stone 1 (moss on outline solids is the
+  measured case); first-visit download (the source bundle is 0.77 MB compressed).
+- Files: runs/browser-stones/ (`make_zip.py` builds the bundle; `stone.py` times parts;
+  `native-one.json`; `result.json` now holds the one-stone run).
 
 ## 10. Photo reading: plan for a later release (Claude's draft; owner: "looks right", 2026-12-06)
 

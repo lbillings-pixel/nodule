@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import math
 import warnings
+from dataclasses import dataclass
+from typing import Literal
 
 import numpy as np
 from agatesim.models.growth import ProceduralGrowth
@@ -113,8 +115,58 @@ CUT_TRIES_LUMPS = 512
 ODD_CUTS = (0, 1)  # per 12 stones: keep the first cut drawn, however oblique
 
 
-def draw_sheet(seed: int, n: int = 12) -> list[StoneRecipe]:
-    """n stone recipes from one seed (ADR 0018 s.7)."""
+@dataclass(frozen=True)
+class SheetPlan:
+    """A sheet's whole-sheet choices (ADR 0018 s.7), cheap to draw: every choice that
+    couples its stones, and each stone's own streams (as seed sequences, so finishing a
+    stone twice gives the same stone). `finish_stone` turns one entry into a recipe."""
+
+    n: int
+    stone_seqs: list[np.random.SeedSequence]
+    outlines: list[str]
+    centres: list[str]
+    colours: list[str]
+    warps: list[str]
+    floors: set[int]
+    cracked: set[int]
+    mottled: set[int]
+    kept: set[int]
+    odd: set[int]
+    full: set[int]
+    dust: list[DustForms]
+    wide: list[WideCentre]
+    plumed: set[int]
+    plume_seqs: list[np.random.SeedSequence]
+    mossy: set[int]
+    moss_seqs: list[np.random.SeedSequence]
+    crystal: set[int]
+    crystal_seqs: list[np.random.SeedSequence]
+    combos: dict[int, Literal["plumes", "moss"]]
+    combo_seqs: list[np.random.SeedSequence]
+    rind_seqs: list[np.random.SeedSequence]
+    tube_seqs: list[np.random.SeedSequence]
+    dendrite_seqs: list[np.random.SeedSequence]
+    eye_seqs: list[np.random.SeedSequence]
+    grade_draws: list[NDArray[np.float64]]
+    milk_draws: NDArray[np.float64]
+    white_draws: NDArray[np.float64]
+
+
+def _fresh(seq: np.random.SeedSequence) -> np.random.SeedSequence:
+    """A copy of `seq` that has spawned no children yet. Spawning changes a sequence
+    (stone draws spawn from their streams), so each use starts from a fresh copy: the
+    state the stream had when the whole sheet was drawn in one pass."""
+    return np.random.SeedSequence(seq.entropy, spawn_key=seq.spawn_key, pool_size=seq.pool_size)
+
+
+def _children(seq: np.random.SeedSequence, n: int) -> list[np.random.SeedSequence]:
+    """The seed sequences behind `np.random.default_rng(seq).spawn(n)`: the same
+    streams, kept unstarted."""
+    return seq.spawn(n)
+
+
+def sheet_plan(seed: int, n: int = 12) -> SheetPlan:
+    """The whole-sheet draws of `draw_sheet` (cheap: no stone is built)."""
     root = np.random.SeedSequence(seed)
     plan_seq, *stone_seqs = root.spawn(n + 1)
     plan = np.random.default_rng(plan_seq)
@@ -143,126 +195,165 @@ def draw_sheet(seed: int, n: int = 12) -> list[StoneRecipe]:
     kept = set(mottle_pool[: scaled_count(plan, MOTTLE_STONES, n)].tolist())
     dust = dust_plan(plan, outlines)
     wide = wide_plan(plan, outlines, centres)  # drawn last: the plan's earlier draws stand
-    stones = [
-        draw_stone(
-            i,
-            np.random.default_rng(stone_seqs[i]),
-            outlines[i],
-            centres[i],
-            colours[i],
-            warps[i],
-            floor=i in floors,
-            cracked=i in cracked,
-            mottled=i in mottled,
-            keep_mottle=i in kept,
-            odd_cut=i in odd,
-            full_wobble=i in full,
-            dust=dust[i],
-            wide=wide[i],
-        )
-        for i in range(n)
-    ]
     # Plumes from their own stream, spawned after the stones' streams, so every
     # earlier draw stands (ADR 0018 s.13).
-    plume_rng = np.random.default_rng(root.spawn(1)[0])
+    plume_seq = root.spawn(1)[0]
+    plume_rng = np.random.default_rng(plume_seq)
     # Moss and crystals are dealt around the whole plume pool, as before the plume
     # share fell, so their draws stand (ADR 0018 s.15).
     plume_pool, plumed = plume_plan(plume_rng, outlines)
-    plume_streams = plume_rng.spawn(n)
-    stones = [
-        r.model_copy(update={"plumes": draw_plumes(plume_streams[i])}) if i in plumed else r
-        for i, r in enumerate(stones)
-    ]
+    plume_seqs = _children(plume_seq, n)
     # Moss from a stream spawned after the plumes', on stones without plumes (ADR 0018
     # s.14).
-    moss_rng = np.random.default_rng(root.spawn(1)[0])
-    mossy = moss_plan(moss_rng, outlines, plume_pool)
-    moss_streams = moss_rng.spawn(n)
-    stones = [
-        r.model_copy(
-            update={
-                "moss": draw_moss(
-                    moss_streams[i],
-                    r.centre == "solid",
-                    r.centre_width,
-                    r.floor,
-                    thunder_egg=r.outline == "thunder-egg",
-                )
-            }
-        )
-        if i in mossy
-        else r
-        for i, r in enumerate(stones)
-    ]
+    moss_seq = root.spawn(1)[0]
+    mossy = moss_plan(np.random.default_rng(moss_seq), outlines, plume_pool)
+    moss_seqs = _children(moss_seq, n)
     # Early crystals from a stream spawned after the moss's, on stones with neither
     # plumes nor moss (ADR 0018 s.15). Thunder eggs turn their draw into needles.
-    crystal_rng = np.random.default_rng(root.spawn(1)[0])
-    crystal = crystal_plan(crystal_rng, outlines, plume_pool | mossy)
-    crystal_streams = crystal_rng.spawn(n)
-    out: list[StoneRecipe] = []
-    for i, r in enumerate(stones):
-        if i in crystal:
-            c = draw_crystals(crystal_streams[i])
-            c = c.as_needles() if r.outline in NEEDLES_ONLY else c
-            r = r.model_copy(update={"crystals": c.capped(chalcedony_mm(r))})
-        out.append(r)
+    crystal_seq = root.spawn(1)[0]
+    crystal = crystal_plan(np.random.default_rng(crystal_seq), outlines, plume_pool | mossy)
+    crystal_seqs = _children(crystal_seq, n)
     # Combinations from a stream spawned after the crystals', so every earlier draw
-    # stands (ADR 0018 s.15): a few crystal stones also carry plumes or moss.
-    combo_rng = np.random.default_rng(root.spawn(1)[0])
-    eligible = [r.crystals is not None and not r.floor and r.outline not in NO_COMBOS for r in out]
-    combos = combo_plan(combo_rng, eligible)
-    combo_streams = combo_rng.spawn(n)
-    for i, kind in combos.items():
-        r, s = out[i], combo_streams[i]
-        if kind == "plumes":
-            out[i] = r.model_copy(update={"plumes": draw_plumes(s)})
-        else:
-            moss = draw_moss(s, r.centre == "solid", r.centre_width, r.floor)
-            out[i] = r.model_copy(update={"moss": moss})
+    # stands (ADR 0018 s.15): a few crystal stones also carry plumes or moss. A stone
+    # is eligible by the plan alone (`finish_stone` checks its floor agrees).
+    combo_seq = root.spawn(1)[0]
+    eligible = [i in crystal and i not in floors and outlines[i] not in NO_COMBOS for i in range(n)]
+    combos = combo_plan(np.random.default_rng(combo_seq), eligible)
+    combo_seqs = _children(combo_seq, n)
     # Host rinds from a stream spawned after the combinations', so every earlier draw
     # stands (ADR 0018 s.16); every stone draws its numbers, eligible or not.
-    # Validated (model_copy would skip the recipe's check that the rind fits the host).
-    rind_streams = np.random.default_rng(root.spawn(1)[0]).spawn(n)
+    rind_seqs = _children(root.spawn(1)[0], n)
     # Escape tubes from a stream spawned after the rinds' (ADR 0018 s.18), on the same terms.
-    tube_streams = np.random.default_rng(root.spawn(1)[0]).spawn(n)
+    tube_seqs = _children(root.spawn(1)[0], n)
     # Mn dendrites from a stream spawned after the tubes' (ADR 0018 s.17), on the same terms.
-    dendrite_streams = np.random.default_rng(root.spawn(1)[0]).spawn(n)
+    dendrite_seqs = _children(root.spawn(1)[0], n)
     # Eyes from a stream spawned after the dendrites' (ADR 0018 s.18), on the same terms.
-    eye_streams = np.random.default_rng(root.spawn(1)[0]).spawn(n)
+    eye_seqs = _children(root.spawn(1)[0], n)
     # Graded transitions from a stream spawned after the eyes' (ADR 0018 s.24); every
     # stone takes its two draws, quartz centre or not.
     grade_rng = np.random.default_rng(root.spawn(1)[0])
-    grades = [graded_mm(grade_rng.uniform(size=2), r) for r in out]
+    grade_draws = [grade_rng.uniform(size=2) for _ in range(n)]
     # Milky quartz from a stream spawned after the grades' (ADR 0019 s.6.12): every stone
     # draws its level, even within its lining or centre (owner, 2026-11-20); kept on
     # quartz centres, tinted linings excepted (`milk_of`).
     milk_draws = np.random.default_rng(root.spawn(1)[0]).uniform(size=n)
-    milks = [milk_of(float(u), r) for u, r in zip(milk_draws, out, strict=True)]
     # White opal from a stream spawned after the milk's (ADR 0019 s.13): every stone
     # draws its two numbers, plumes or moss or not, so no other draw moves (`white_of`).
     white_draws = np.random.default_rng(root.spawn(1)[0]).uniform(size=(n, 2))
-    whites = [white_of(u, r) for u, r in zip(white_draws, out, strict=True)]
-    final: list[StoneRecipe] = []
-    for i, r in enumerate(out):
-        rec = StoneRecipe.model_validate(
-            r.model_dump()
-            | {
-                "rind": draw_rind(rind_streams[i], r.outline),
-                "channel": draw_channel(tube_streams[i], r.outline, chalcedony_mm(r)),
-                "grade_mm": grades[i],
-                "milk": milks[i],
-                "white": whites[i][0],
-                "white_level": whites[i][1],
-            }
+    return SheetPlan(
+        n=n,
+        stone_seqs=stone_seqs,
+        outlines=outlines,
+        centres=centres,
+        colours=colours,
+        warps=warps,
+        floors=floors,
+        cracked=cracked,
+        mottled=mottled,
+        kept=kept,
+        odd=odd,
+        full=full,
+        dust=dust,
+        wide=wide,
+        plumed=plumed,
+        plume_seqs=plume_seqs,
+        mossy=mossy,
+        moss_seqs=moss_seqs,
+        crystal=crystal,
+        crystal_seqs=crystal_seqs,
+        combos=combos,
+        combo_seqs=combo_seqs,
+        rind_seqs=rind_seqs,
+        tube_seqs=tube_seqs,
+        dendrite_seqs=dendrite_seqs,
+        eye_seqs=eye_seqs,
+        grade_draws=grade_draws,
+        milk_draws=milk_draws,
+        white_draws=white_draws,
+    )
+
+
+def finish_stone(plan: SheetPlan, i: int) -> StoneRecipe:
+    """Stone i of a sheet from its plan: the costly per-stone draws (the stone, its
+    plumes, moss, crystals, combination, rind, tube, grade, milk, white, dendrites and
+    eyes), each from its own stream, so no other stone is drawn."""
+
+    def rng(seq: np.random.SeedSequence) -> np.random.Generator:
+        return np.random.default_rng(_fresh(seq))
+
+    r = draw_stone(
+        i,
+        rng(plan.stone_seqs[i]),
+        plan.outlines[i],
+        plan.centres[i],
+        plan.colours[i],
+        plan.warps[i],
+        floor=i in plan.floors,
+        cracked=i in plan.cracked,
+        mottled=i in plan.mottled,
+        keep_mottle=i in plan.kept,
+        odd_cut=i in plan.odd,
+        full_wobble=i in plan.full,
+        dust=plan.dust[i],
+        wide=plan.wide[i],
+    )
+    if bool(r.floor) != (i in plan.floors):  # the combination plan relies on it
+        raise RuntimeError(f"stone {i}: floor {r.floor} disagrees with the sheet plan")
+    if i in plan.plumed:
+        r = r.model_copy(update={"plumes": draw_plumes(rng(plan.plume_seqs[i]))})
+    if i in plan.mossy:
+        moss = draw_moss(
+            rng(plan.moss_seqs[i]),
+            r.centre == "solid",
+            r.centre_width,
+            r.floor,
+            thunder_egg=r.outline == "thunder-egg",
         )
-        if rec.channel is not None and not channel_fits(rec):
-            rec = StoneRecipe.model_validate(rec.model_dump() | {"channel": None})
-        rec = with_dendrites(rec, dendrite_streams[i])
-        early = rec.crystals is not None or rec.inclusions is not None
-        ok = eyes_eligible(rec.outline, early)
-        eyes = draw_eyes(eye_streams[i], rec.outline, rec.band_mm, ok, chalcedony_mm(rec))
-        final.append(rec if eyes is None else rec.model_copy(update={"eyes": eyes}))
-    return final
+        r = r.model_copy(update={"moss": moss})
+    if i in plan.crystal:
+        c = draw_crystals(rng(plan.crystal_seqs[i]))
+        c = c.as_needles() if r.outline in NEEDLES_ONLY else c
+        r = r.model_copy(update={"crystals": c.capped(chalcedony_mm(r))})
+    kind = plan.combos.get(i)
+    if kind == "plumes":
+        r = r.model_copy(update={"plumes": draw_plumes(rng(plan.combo_seqs[i]))})
+    elif kind == "moss":
+        moss = draw_moss(rng(plan.combo_seqs[i]), r.centre == "solid", r.centre_width, r.floor)
+        r = r.model_copy(update={"moss": moss})
+    white = white_of(plan.white_draws[i], r)
+    # Validated (model_copy would skip the recipe's check that the rind fits the host).
+    rec = StoneRecipe.model_validate(
+        r.model_dump()
+        | {
+            "rind": draw_rind(rng(plan.rind_seqs[i]), r.outline),
+            "channel": draw_channel(rng(plan.tube_seqs[i]), r.outline, chalcedony_mm(r)),
+            "grade_mm": graded_mm(plan.grade_draws[i], r),
+            "milk": milk_of(float(plan.milk_draws[i]), r),
+            "white": white[0],
+            "white_level": white[1],
+        }
+    )
+    if rec.channel is not None and not channel_fits(rec):
+        rec = StoneRecipe.model_validate(rec.model_dump() | {"channel": None})
+    rec = with_dendrites(rec, rng(plan.dendrite_seqs[i]))
+    early = rec.crystals is not None or rec.inclusions is not None
+    ok = eyes_eligible(rec.outline, early)
+    eyes = draw_eyes(rng(plan.eye_seqs[i]), rec.outline, rec.band_mm, ok, chalcedony_mm(rec))
+    return rec if eyes is None else rec.model_copy(update={"eyes": eyes})
+
+
+def draw_sheet(seed: int, n: int = 12) -> list[StoneRecipe]:
+    """n stone recipes from one seed (ADR 0018 s.7)."""
+    plan = sheet_plan(seed, n)
+    return [finish_stone(plan, i) for i in range(n)]
+
+
+def draw_sheet_stone(seed: int, index: int, n: int = 12) -> StoneRecipe:
+    """Stone `index` (from 0) of `draw_sheet(seed, n)`, the same recipe, drawing no
+    other stone (ADR 0024 s.9: the app makes one stone at a time)."""
+    if not 0 <= index < n:
+        raise ValueError(f"stone index {index} outside a sheet of {n}")
+    return finish_stone(sheet_plan(seed, n), index)
 
 
 def milk_level(u: float) -> float:

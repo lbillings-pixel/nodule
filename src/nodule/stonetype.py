@@ -131,9 +131,10 @@ def draw_fold(rng: np.random.Generator, cut_azimuth_deg: float) -> Fold:
 
 # Fragment layer (ADR 0023 "Fragment layer", step 3). Pieces are cells of a 3D partition
 # whose seeds lie SPACING apart on average; a plane cut through it shows pieces about
-# FACE_PER_SPACING times as wide (sqrt of the median piece area; measured on
-# runs/fragment-probe). Starting values from the owner's probe picks (2026-12-05): a
-# typical breccia (pieces about 7 mm, thin cement about 0.5 mm, near white) and a
+# FACE_PER_SPACING times as wide, as the square root of the face's area per piece (the
+# probe's 2D size; median 0.74 on 18 built stones, runs/fragment-probe/facesize.py).
+# Starting values from the owner's probe picks (2026-12-05): a typical breccia (pieces
+# about 7 mm, thin cement about 0.5 mm, near white) and a
 # puddingstone (pieces about 5 mm, wider matrix, about a third of pieces another colour).
 # Ranges round them, the cement and matrix shades and the puddingstone styles' shares
 # are assumptions for the owner to judge. All `effective`.

@@ -160,13 +160,13 @@ class FragmentLayer:
 # straight lines; a partition's faces end at its corners, so at most a line or two
 # reaches half across. Thresholds from measured controls (runs/fragment-probe,
 # 2026-12-05; ADR 0023 build notes, step 3): 54 cuts of fragment stones 0-2 long lines,
-# 48 cuts of crack nets 4 or more, plain stones one piece. Pebbles under LEAST_STONE_MM
+# 36 cuts of crack nets 4 or more, plain stones one piece. Pebbles under LEAST_STONE_MM
 # were not measured and are judged by eye (a piece's edge spans much of so small a face).
 CEMENT_SHARE = 0.25
 LEAST_PIECE_MM2 = 1.0
 LEAST_PIECES = 5  # plain stones show 1; fragment stones 8 or more
 MOST_LARGEST = 0.45  # the largest piece's share of the face
-MOST_LONG_LINES = 2
+MOST_LONG_LINES = 3  # midway between fragment stones' 2 and crack nets' 4
 LEAST_STONE_MM = 25.0
 RUN_STEP_MM = 0.5  # bins along a line
 RUN_GAP_BINS = 2  # gaps a run may jump (a crack's crossing)

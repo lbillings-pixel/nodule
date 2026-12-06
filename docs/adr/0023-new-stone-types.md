@@ -295,7 +295,9 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   grey-black; not yellow-brown, which renders olive). Cement removes the pigment.
 - Drawn from a sixth spawned stream of each type stone (`draw_fragments`); the first
   five, and every other draw, are as before: type recipes 0-25 identical, and type
-  sheets 1, 7, 22 and agate sheet 0 identical to the pixel before and after.
+  sheets 1, 7, 22 and agate sheet 0 identical to the pixel before and after. Fragment
+  sheet N shares type sheet N's per-stone streams (a stone in the same place keeps its
+  outline and size); harmless for look sheets.
 - Render check (a 34 mm red jasper with a monkeypatched prototype, 254 s each): white
   cement renders white (bright, with soft glowing edges: light runs through the
   unpigmented cement), the 6 % shading between pieces faint but visible; the backlit
@@ -304,7 +306,8 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   The stand-in shows so little manganese as white, so the preview paints grey cement
   that colour (`nodule.sheet.CEMENT_GREY_RGB`).
 - Sizes, set on the face: a plane shows pieces about 0.72 times the seed spacing wide
-  (square root of the median piece area). The owner's probe picks, measured the same
+  as the square root of the face's area per piece, the probe's 2D size (median 0.74 on
+  18 built stones; the median piece alone reads about 0.58). The owner's probe picks, measured the same
   way, had cement on 19 % of the breccia's face and matrix on 68 % of the
   puddingstone's; the first build's fragment stones show cement on 8-21 % (breccia) and
   matrix on 22-64 % (puddingstone; sheets 0-1, stones of 25 mm and up). On small stones pieces shrink to a 3.5th of the
@@ -315,7 +318,7 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   under a quarter of the face's 90th percentile; pieces the connected rest of 1 mm2 or
   more; and the number of distinct long straight lines (piece edges lined up over half
   the face's width or more, lines within 5 degrees and 2 mm counted once). Criterion:
-  5 or more pieces, none over 45 % of the face, at most 2 long lines. Measured at 300
+  5 or more pieces, none over 45 % of the face, at most 3 long lines (midway). Measured at 300
   px a stone, three cuts each: 54 cuts of fragment stones (sheets 0-1, 25 mm and up)
   0-2 long lines, 8-81 pieces; negative controls: the probe's crack net (6, 10, 16
   clear flat cracks through four jasper stones, pebbles included) 4 or more long lines
@@ -324,10 +327,11 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   on pebbles) and the count of pieces along one line (no separation). Pebbles under
   25 mm are not judged by the measure (a piece's edge spans much of so small a face)
   and are judged by eye.
-- Costs: a fragment stone builds in 0.2-4.4 s and cuts in 1-7 s at 500 px, peak
+- Costs: a fragment stone builds in 0.2-4.4 s and cuts in 1-7 s at 600 px, peak
   90-330 MB; a fragment sheet of 12 about 55 s; the measure 1-2.5 s a cut; the tests
-  about 25 s. The prototype's renders took 254 s, against about 150 s estimated: the
-  shading touches every node, so the bake samples the whole stone finely.
+  about 25 s. The prototype's renders took 254 s, against about 150 s estimated, likely
+  because the shading touches every node, so the bake samples the whole stone finely
+  (not timed against the same stone unbroken).
 
 ## Consequences
 

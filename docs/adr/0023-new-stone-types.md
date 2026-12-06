@@ -290,7 +290,7 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   rho = w/2 + r): angular pieces at r = 0, rounded ones with their corners rounded.
   Pieces are unbanded and keep the stone's translucency; each is shaded (impurity x 1
   +- shade) and, in a puddingstone, some take another colour (red, brown, green or
-  grey-black; not yellow-brown, which renders olive). Cement removes the pigment.
+  grey-black; not yellow-brown, which rendered olive then; step 4 fixed whole jasper only). Cement removes the pigment.
 - Drawn from a sixth spawned stream of each type stone (`draw_fragments`); the first
   five, and every other draw, are as before: type recipes 0-25 identical, and type
   sheets 1, 7, 22 and agate sheet 0 identical to the pixel before and after. Fragment
@@ -412,11 +412,11 @@ sheet 15 stone 6, a yellow-brown jasper pebble; face hue CIELAB over the central
   face reads as dark yellow, that is olive: hue 106 deg. Making the chalcedony's
   scattering equal across the channels moved it only to 96 deg; k(650) 0.04 gave 76 deg
   and 0.03 gave 66 deg. Goethite-coloured Xunke agates measure 41-86 deg [@zhou2022]
-  (agate, not jasper; some carry hematite from heating). 650 nm sits by goethite's
+  (translucent agate, not jasper). 650 nm sits by goethite's
   ligand-field band at 640-665 nm [@sherman1985; @scheinost1998], so the source's value
   need not be wrong, only unrepresentative of the whole red channel [inference].
 - *Owner's choice:* the ochre, k(650) 0.04 (`nodule.stonetype.JASPER_GOETHITE_K650`,
-  `effective`, fitted to the range above and the owner's eye), on opaque jasper only,
+  `effective`, within the range above, picked by the owner's eye), on opaque jasper only,
   like green jasper's celadonite. The pigment alone moves: the IRON mixture (brown
   jasper, agates' iron colour, stains, dust) and every other stone keep the source's k.
   Pale yellow carnelian (sheet 11 stone 6, 0.0002) keeps its slight greyish-green: with

@@ -48,7 +48,7 @@ JASPER_CELADONITE_SHAPE = (2.5, 1.0, 1.8)
 # Yellow-brown opaque jasper's goethite (owner's choice, 2026-12-06, runs/goethite-probe):
 # with the source's k(650) 0.08 it renders olive (hue 106 deg). k(650) 0.04 renders ochre,
 # hue 76 deg, inside goethite-coloured Xunke agates' measured 41-86 deg [@zhou2022]
-# (agate, not jasper). `effective`, fitted to that range and the owner's eye; opaque jasper
+# (agate, not jasper). `effective`, within that range, by the owner's eye; opaque jasper
 # only (agates, carnelian and the IRON mixture keep the source's).
 JASPER_GOETHITE_K650 = 0.04
 OPAQUE_JASPER: tuple[Kind, ...] = ("jasper", "brecciated-jasper", "puddingstone")
@@ -167,7 +167,7 @@ CORNER = (0.1, 0.2)  # a rounded piece's corner radius, as a share of the spacin
 # Rounding opens matrix where corners meet, so rounded pieces sit in narrower strips.
 ROUNDED_MATRIX = 0.5
 OTHER_SHARE = (0.25, 0.45)  # puddingstone pieces of another colour
-# Other pieces' colours: jasper's own minus yellow-brown (renders olive, ADR 0023), plus
+# Other pieces' colours: jasper's own minus yellow-brown (rendered olive then, ADR 0023), plus
 # grey-black (manganese oxide; an assumption standing for dark chert pieces).
 OTHER_COLOURS = ("red", "brown", "green", "grey-black")
 CEMENT_SHADES: dict[str, float] = {"white": 0.6, "grey": 0.4}

@@ -22,7 +22,7 @@ gpu = [
 
 [tool.uv.sources]
 # agatesim is used as a library, pinned to a commit (ADR 0002).
-agatesim = { git = "https://github.com/lbillings-pixel/agatesim", rev = "a486afd0e929057abe64df6a450e0eb2b678bf18" }
+agatesim = { git = "https://github.com/lbillings-pixel/agatesim", rev = "a0776810fb9f73401740e0b80edaea450ba72d65" }
 
 [build-system]
 requires = ["hatchling>=1.33.0"]

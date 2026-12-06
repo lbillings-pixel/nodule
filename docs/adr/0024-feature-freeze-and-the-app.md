@@ -310,7 +310,7 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   nearest-ball search 43 s and its aggregation loop 28 s. Skipping points whose stick
   distance cannot matter would save at most 6 % of them (measured), so not built.
 - **B, step 2 built: a faster tree for the stick search** (agatesim ADR 0094, branch
-  `far-stick-queries`, not yet pushed). The same exact search on a tree built differently
+  `far-stick-queries`; pushed as a077681 and pinned, owner "Yes to all"). The same exact search on a tree built differently
   (scipy's `compact_nodes=False, balanced_tree=False`), for the sticks only: on every tree
   at once it changed 6 of 23 stones' pixels (moss and thunder-egg samples lie on
   lattices, where tied distances are common and their order changes). 29 stones, all 8

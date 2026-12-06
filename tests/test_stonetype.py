@@ -261,4 +261,5 @@ def test_brown_and_green_jasper_preview_as_rendered(monkeypatch: pytest.MonkeyPa
         assert chal.sum() > 1000
         np.testing.assert_array_equal(np.median(painted[shade][chal], axis=0), want)
         # it did change (the stand-in's dark green is now within about 6 levels of the render)
-        assert np.abs(stand_in[shade][chal].astype(int) - want).max() >= 3
+        least = 3 if shade == "green" else 30
+        assert np.abs(stand_in[shade][chal].astype(int) - want).max() >= least

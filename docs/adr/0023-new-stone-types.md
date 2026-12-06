@@ -374,8 +374,9 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
 - Green jasper (2026-12-06, runs/green-probe/): the green pebble (type sheet 15 stone 12)
   rendered with celadonite 3, 10 and 30 times stronger turned darker (CIELAB L 52 to 35
   and 33) but no more colourful (chroma 17, 17, 16, 14) and stayed teal (hue 166 to 154
-  degrees): in a strongly scattering stone the channels' ratio is capped by the absorption
-  shape, and Bishop's 1.5/1.0/1.8 is nearly flat between blue and red. A shape absorbing
+  degrees). Inference, not tested: in a strongly scattering stone the channels' ratio is
+  capped by the absorption shape, and the source's 1.5/1.0/1.8 [@bishop2008] is nearly flat
+  between blue and red. A shape absorbing
   more blue, 2.5/1.0/1.8, set by eye, gave a true green (hue 137, chroma 26 at ten times).
   The look exposure follows the absorber (2.4 to 4.0, 10.3 and 30.8 on the pebble), so
   darkening shows less than the strength suggests; options were shown on the pebble, a

@@ -87,11 +87,15 @@ TINT = {"amethyst": np.array([1.0, 0.82, 1.08]), "smoky": np.array([0.72, 0.68, 
 # 0.35-0.6) render dark blue-grey where the stand-in shows brownish grey: anchors from
 # two pieces of fragment sheet 0 stone 7 (look exposure 2.88; their impurity read from
 # the stand-in's colours, runs/green-probe, 2026-12-06), painted within MN_PAINT_RANGE:
-# above grey cement's 0.05, below dendrites' 0.9. All `effective`.
+# above grey cement's 0.05, below dendrites' 0.9. Red (HEMATITE) pieces render more orange
+# than the stand-in: anchors from two pieces of the same brown puddingstone (exposure 2.9;
+# impurity read from the stand-in's colours, 2026-12-06), painted on fragment stones only,
+# so whole red jasper keeps the stand-in's red. All `effective`.
 JASPER_RENDERED: dict[int, tuple[tuple[float, tuple[int, int, int], float], ...]] = {
     Pigment.IRON: ((0.725, (118, 82, 48), 5.84), (0.920, (117, 77, 46), 7.97)),
     Pigment.CELADONITE: ((0.710, (77, 111, 72), 3.38), (0.944, (72, 105, 67), 4.01)),
     Pigment.MANGANESE: ((0.362, (74, 80, 84), 2.88), (0.585, (56, 61, 62), 2.88)),
+    Pigment.HEMATITE: ((0.755, (142, 49, 27), 2.9), (0.934, (130, 43, 23), 2.9)),
 }
 PIECE_EXPOSURE = 3.8
 JASPER_PAINT_FROM = 0.5
@@ -146,6 +150,8 @@ def preview_rgb(cut: SpecimenCut, recipe: StoneRecipe) -> NDArray[np.uint8]:
                 if recipe.fragments is None or "grey-black" not in recipe.fragments.others:
                     continue
                 m &= (iron >= MN_PAINT_RANGE[0]) & (iron < MN_PAINT_RANGE[1])
+            elif pigment == Pigment.HEMATITE and recipe.fragments is None:
+                continue  # red pieces only (whole red jasper not matched)
             else:
                 m &= iron >= JASPER_PAINT_FROM
             own_green = green and pigment == Pigment.CELADONITE

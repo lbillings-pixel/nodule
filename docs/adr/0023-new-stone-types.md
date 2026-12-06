@@ -394,6 +394,16 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   within 2 and 14 (their exposures 3.69 and 2.9 are not modelled). The stand-in's dark
   green now sits within about 6 levels of the render. Open: a source for green jasper's
   pigment colour (MDPI Minerals 14:1072 on the fetch list).
+- Red pieces (2026-12-06, owner: "match the puddingstones"): fragment stones' hematite
+  pieces render more orange than the stand-in. Impurity read back from each piece's
+  stand-in colour (18 pieces on the red and brown puddingstones); render colour over the
+  stone's exposure agrees between the two stones within about 1 %. Anchors from two pieces
+  of the brown puddingstone (exposure 2.9), painted at 3.8 like the other pieces, on
+  fragment stones only (whole red jasper keeps the stand-in's red; tests). Against the
+  renders: red puddingstone within 1 level (old stand-in 11 off), brown puddingstone's red
+  pieces 14 too light, two red breccias 8 and 17 too dark (exposures 4.25, 4.68; the
+  stand-in was 21 and 26 off). Hue now matches; the spread is each stone's exposure, not
+  modelled.
 
 ## Consequences
 

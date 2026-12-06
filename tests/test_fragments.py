@@ -220,6 +220,31 @@ def test_grey_black_pieces_take_render_blue_grey(monkeypatch: pytest.MonkeyPatch
     np.testing.assert_array_equal(preview_rgb(cut, plain_others)[::-1][pieces], stand_in[pieces])
 
 
+def test_red_pieces_take_render_red(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Red (hematite) pieces of a fragment stone paint as the render's more orange red
+    (runs/green-probe); negative control: the stand-in's red differs, and is redder."""
+    r = first(
+        lambda r: (
+            big(r)
+            and r.stone_type is not None
+            and (r.stone_type.kind, r.stone_type.shade) == ("puddingstone", "red")
+        )
+    )
+    cut = face_cut(r)
+    f = cut.fields
+    assert f.pigment is not None
+    imp = np.nan_to_num(f.impurity, nan=0.0).astype(np.float64)
+    m = cut.inside & (f.phase == Phase.CHALCEDONY) & (f.pigment == Pigment.HEMATITE)
+    m &= imp >= JASPER_PAINT_FROM
+    assert m.sum() > 500
+    got = preview_rgb(cut, r)[::-1][m].astype(float)
+    want = np.rint(jasper_rgb(Pigment.HEMATITE, imp[m], pieces=True))
+    assert np.abs(got - want).max() <= 0.5
+    monkeypatch.setattr(nodule.sheet, "JASPER_RENDERED", {})
+    stand_in = preview_rgb(cut, r)[::-1][m].astype(float)
+    assert (stand_in[:, 1] < got[:, 1]).all()  # the render's red carries more green: orange
+
+
 def test_green_stone_pieces_take_whole_stone_green(
     breccia: StoneRecipe, monkeypatch: pytest.MonkeyPatch
 ) -> None:

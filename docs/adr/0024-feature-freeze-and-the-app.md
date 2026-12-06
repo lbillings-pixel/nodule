@@ -203,7 +203,8 @@ graphics card, and phones (the phone layout was checked only in 390 px frames).
    render translucent). *Caution:* the figures given when the owner chose were 0.5-28 s
    a stone natively and "2 to 3 times slower" in a browser; they left out drawing the
    recipe. Measured since (section 9): 15-216 s a stone in the browser on this desktop.
-   Whether the choice stands now or waits on the speed work is put back to the owner.
+   Put back to the owner, who answered (2026-12-06): try the speed-up first, before any
+   further work on making stones in the app or on phones.
 
 ## 9. Making stones in the browser (measured 2026-12-06)
 
@@ -238,7 +239,7 @@ loaded as a zip with stub package metadata (no agatesim change).
 - The full render stays desktop-only: it needs an NVIDIA GPU (62 to 3,128 s a stone in
   ADR 0021 part 2).
 
-## 10. Photo reading: plan for a later release (Claude's draft, not yet seen by the owner)
+## 10. Photo reading: plan for a later release (Claude's draft; owner: "looks right", 2026-12-06)
 
 Not built in the first release. To make it good enough to offer:
 
@@ -260,7 +261,7 @@ Not built in the first release. To make it good enough to offer:
 
 - Work order (owner's choices, section 8): the app's first release in TypeScript, built
   in steps and shown by pictures, including in-browser quick-preview stones (speed work
-  first: Claude's proposed order, not yet the owner's); the desktop version with full
-  renders later; photo reading in a later release (section 10, a draft).
+  first: the owner's order, 2026-12-06); the desktop version with full
+  renders later; photo reading in a later release (section 10).
 - Every stone in the app is labelled as drawn; any photo reading shows its measured
   record; nothing in the app is offered as evidence of how a stone formed (ADR 0002).

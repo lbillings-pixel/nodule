@@ -332,6 +332,13 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   about 25 s. The prototype's renders took 254 s, against about 150 s estimated, likely
   because the shading touches every node, so the bake samples the whole stone finely
   (not timed against the same stone unbroken).
+- First render of a built stone (a red rounded puddingstone, grey cement, 293 s): shapes
+  and grey cement as in the preview; a green (celadonite) piece renders pale teal against
+  the preview's dark green, and a brown (plain iron) piece dark brown against the
+  preview's red (the stand-in's limit, as on brown jasper).
+- Owner's verdict (2026-12-05): the look sheets (fragment sheets 0-1) accepted as built:
+  look, cement shades, matrix share, rounded pieces, pebbles. Asked: make the preview's
+  other-colour pieces match the render.
 
 ## Consequences
 

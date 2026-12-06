@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nodule on a phone (prototype frame)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1d1a17; }
+  body { display: flex; gap: 48px; align-items: center; justify-content: center; }
+  .phone { width: 390px; height: 844px; border-radius: 46px; overflow: hidden; background: #000;
+    box-shadow: 0 0 0 10px #050505, 0 0 0 11px #3a342e, 0 40px 80px rgba(0, 0, 0, 0.6); position: relative; }
+  iframe { width: 390px; height: 844px; border: 0; display: block; }
+</style>
+</head>
+<body>
+<script>
+  // phone.html?views=lit,cabinet,read : one phone per view
+  const q = new URLSearchParams(location.search);
+  const views = (q.get("views") || "lit").split(",");
+  for (const v of views) {
+    const [still, route] = v.includes(":") ? v.split(":") : [v, ""];
+    const d = document.createElement("div");
+    d.className = "phone";
+    d.innerHTML = `<iframe src="index.html?still=${still}#/${route}"></iframe>`;
+    document.body.append(d);
+  }
+</script>
+</body>
+</html>

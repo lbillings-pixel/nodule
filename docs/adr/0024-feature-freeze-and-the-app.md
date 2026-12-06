@@ -287,17 +287,21 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   10 moss recipes of the identity check's agate sheets took 11-151 s. Five took over 60 s:
   sheet 180 stone 10 (vesicle) 151 s, sheet 2 stone 7 (prolate) 146 s, sheet 180 stone 4
   (vesicle) 120 s, sheet 68 stone 8 (prolate) 93 s, sheet 68 stone 7 (irregular) 61 s.
-  On the prolates `contains` took 48-60 s; on the others, placing growth sites took
-  10-59 s (up to 55 s of it nearest-sample searches), other searches up to 48 s (callers
-  not split), and the aggregation loop 6-30 s. So `contains` alone leaves the vesicle
-  moss stones slow.
+  Where the time went (searches split by caller only for `query`, not the k-nearest
+  search of growth balls): on the two prolates `contains` took 48-60 s, and on sheet 2
+  stone 7 placing growth sites another 46 s; on the others, placing growth sites took
+  0.3-59 s (up to 55 s of it nearest-sample searches), other nearest-sample searches up
+  to 48 s (callers not yet split), and the moss's aggregation loop 0.7-30 s. So `contains`
+  alone leaves the slow vesicle moss stones slow.
 - **B, step 1 built (2026-12-06 pm): the search-free `contains`** (agatesim ADR 0093,
-  branch `search-free-contains`, not yet pushed; the pin is unchanged). 15 stones (all 9
-  prolates of the check sheets, 2 pebbles, 4 controls) gave the same recipes and preview
-  pixels as before (*verified*). One thread natively: sheet 103 stone 1 recipe 7.6 -> 3.2 s,
-  build 118 -> 70 s; sheet 2 stone 7 build 138 -> 84 s; peak memory unchanged (512 -> 516
-  MB). In the browser: sheet 103 stone 1 206 -> 116 s; sheet 2 stone 7 156 s; both match
-  the native recipes and pixels.
+  branch `search-free-contains`, not yet pushed; the pin is unchanged). 23 stones (all 17
+  prolates of the check sheets, and 6 controls of other shapes) gave the same recipes and
+  preview pixels as before (*verified*); on the prolate outline, 1 million points near
+  the edge gave the same inside answers. One thread natively: sheet 103 stone 1 recipe
+  7.6 -> 3.2 s, build 118 -> 70 s; sheet 2 stone 7 build 138 -> 84 s; peak memory
+  unchanged (512 -> 516 MB). In the browser, both stones run alike before and after: sheet
+  103 stone 1 195 -> 116 s (206 s in the earlier three-stone run), sheet 2 stone 7
+  244 -> 156 s; heap 606 -> 584 MB; recipes and pixels as natively.
 - Known slow case: moss on a prolate (revolution) outline, 3 of 68 agate recipes drawn
   here. *Unmeasured:* other slow cases; a stone whose recipe needs the sampled distance
   field (up to 7.9 s natively alone, sheet 2 stone 8) in the browser; first-visit download

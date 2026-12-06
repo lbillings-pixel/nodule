@@ -90,14 +90,23 @@ TINT = {"amethyst": np.array([1.0, 0.82, 1.08]), "smoky": np.array([0.72, 0.68, 
 # above grey cement's 0.05, below dendrites' 0.9. Red (HEMATITE) pieces render more orange
 # than the stand-in: anchors from two pieces of the same brown puddingstone (exposure 2.9;
 # impurity read from the stand-in's colours, 2026-12-06), painted on fragment stones only,
-# so whole red jasper keeps the stand-in's red. All `effective`.
+# so whole red jasper keeps the stand-in's red. Yellow-brown (GOETHITE, ochre since ADR 0023
+# step 4) renders darker and browner than the stand-in's yellow: anchors from two plain
+# yellow jaspers (type sheet 30 stone 9 and sheet 58 stone 5; sheet 48 stone 9 renders the
+# same as 30/9; held out, sheet 15 stone 6 falls within 1 level), runs/yellow-preview,
+# 2026-12-06. A yellow fragment stone's own yellow pieces render darker still: both
+# measured (fragment sheet 0 stones 1 and 8) imply an exposure of about 2.6 against the
+# whole stones' material (OWN_YELLOW_PIECE_EXPOSURE). Other stones carry no yellow pieces
+# (`nodule.stonetype`). All `effective`.
 JASPER_RENDERED: dict[int, tuple[tuple[float, tuple[int, int, int], float], ...]] = {
     Pigment.IRON: ((0.725, (118, 82, 48), 5.84), (0.920, (117, 77, 46), 7.97)),
     Pigment.CELADONITE: ((0.710, (77, 111, 72), 3.38), (0.944, (72, 105, 67), 4.01)),
     Pigment.MANGANESE: ((0.362, (74, 80, 84), 2.88), (0.585, (56, 61, 62), 2.88)),
     Pigment.HEMATITE: ((0.755, (142, 49, 27), 2.9), (0.934, (130, 43, 23), 2.9)),
+    Pigment.GOETHITE: ((0.708, (139, 104, 57), 2.93), (0.949, (132, 97, 52), 3.37)),
 }
 PIECE_EXPOSURE = 3.8
+OWN_YELLOW_PIECE_EXPOSURE = 2.6
 JASPER_PAINT_FROM = 0.5
 MN_PAINT_RANGE = (0.3, 0.7)
 
@@ -112,13 +121,15 @@ def _encoded(x: NDArray[np.float64]) -> NDArray[np.float64]:
     return 255.0 * np.where(y <= 0.0031308, 12.92 * y, 1.055 * y ** (1 / 2.4) - 0.055)
 
 
-def jasper_rgb(pigment: int, impurity: NDArray[np.float64], pieces: bool) -> NDArray[np.float64]:
-    """The render's colour of brown or green opaque jasper (JASPER_RENDERED), as a whole
-    stone or as pieces of a fragment stone, per pixel of `impurity`."""
+def jasper_rgb(
+    pigment: int, impurity: NDArray[np.float64], pieces: bool, exposure: float = PIECE_EXPOSURE
+) -> NDArray[np.float64]:
+    """The render's colour of opaque jasper's pigments (JASPER_RENDERED), as a whole
+    stone or as pieces of a fragment stone (at `exposure`), per pixel of `impurity`."""
     (x0, c0, e0), (x1, c1, e1) = JASPER_RENDERED[pigment]
     a, b = _linear(np.array(c0, float)), _linear(np.array(c1, float))
     if pieces:
-        a, b = a * (PIECE_EXPOSURE / e0), b * (PIECE_EXPOSURE / e1)
+        a, b = a * (exposure / e0), b * (exposure / e1)
     t = np.clip((impurity - x0) / (x1 - x0), 0.0, 1.0)[:, None]
     return _encoded(a + t * (b - a))
 
@@ -143,7 +154,7 @@ def preview_rgb(cut: SpecimenCut, recipe: StoneRecipe) -> NDArray[np.uint8]:
     kind = recipe.stone_type.kind if recipe.stone_type is not None else None
     if kind in OPAQUE_JASPER and f.pigment is not None:
         chal = cut.inside & (f.phase == Phase.CHALCEDONY)
-        green = recipe.stone_type is not None and recipe.stone_type.shade == "green"
+        shade = recipe.stone_type.shade if recipe.stone_type is not None else None
         for pigment in JASPER_RENDERED:
             m = chal & (f.pigment == pigment)
             if pigment == Pigment.MANGANESE:  # pieces only, not dendrites (0.9)
@@ -154,9 +165,11 @@ def preview_rgb(cut: SpecimenCut, recipe: StoneRecipe) -> NDArray[np.uint8]:
                 continue  # red pieces only (whole red jasper not matched)
             else:
                 m &= iron >= JASPER_PAINT_FROM
-            own_green = green and pigment == Pigment.CELADONITE
+            own_green = shade == "green" and pigment == Pigment.CELADONITE
+            own_yellow = shade == "yellow-brown" and pigment == Pigment.GOETHITE
             pieces = recipe.fragments is not None and not own_green
-            rgb[m] = jasper_rgb(pigment, iron[m], pieces=pieces)
+            exposure = OWN_YELLOW_PIECE_EXPOSURE if own_yellow else PIECE_EXPOSURE
+            rgb[m] = jasper_rgb(pigment, iron[m], pieces=pieces, exposure=exposure)
     # Plumes (and tubes) by their tint through nodule's ramp (`nodule.plumes`).
     inclusion = cut.inside & (f.phase == Phase.INCLUSION)
     rgb[inclusion] = inclusion_rgb(f.impurity[inclusion])

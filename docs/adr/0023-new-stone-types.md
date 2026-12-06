@@ -425,6 +425,19 @@ sheet 15 stone 6, a yellow-brown jasper pebble; face hue CIELAB over the central
   `test_yellow_jasper_goethite_on_opaque_jasper_only` (negative controls: agate,
   carnelian and banded jasper keep the source; IRON and hematite unchanged on jasper).
   The yellow jasper's preview colour is still the stand-in's (not painted as rendered).
+- *Preview colour (2026-12-06, later; runs/yellow-preview):* yellow-brown jasper is now
+  painted as rendered, like brown and green (`nodule.sheet.JASPER_RENDERED`, GOETHITE;
+  `effective`). Anchors from two plain yellow jaspers, type sheet 30 stone 9 (iron 0.708,
+  rendered (139, 104, 57)) and sheet 58 stone 5 (0.949, (132, 97, 52)); sheet 48 stone 9
+  renders the same as 30/9, and sheet 50 stone 7 was set aside (a red patch moves its
+  exposure). Held out, sheet 15 stone 6 (0.798) is predicted within 1 level; the
+  stand-in was up to 36 levels too bright and yellow. A yellow fragment stone's own
+  yellow pieces render darker: fragment sheet 0 stones 1 and 8 both imply an exposure
+  of 2.5-2.7 against the whole stones' material, so they are painted at 2.6
+  (`OWN_YELLOW_PIECE_EXPOSURE`; whole-stone colours would be 8-13 levels too light).
+  Sheet diffs (type sheets 1, 11, 15, 50, 58; fragment sheet 0): only yellow-brown stones
+  moved; pale yellow carnelian (also goethite) is unchanged. Tests extend the jasper
+  preview test and add `test_yellow_stone_pieces_at_their_own_exposure`.
 
 ## Consequences
 

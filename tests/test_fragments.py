@@ -10,7 +10,14 @@ from agatesim.fields import Phase, Pigment
 from pydantic import ValidationError
 
 import nodule.sheet
-from nodule.sheet import CEMENT_GREY_RGB, JASPER_PAINT_FROM, cut_of, jasper_rgb, preview_rgb
+from nodule.sheet import (
+    CEMENT_GREY_RGB,
+    JASPER_PAINT_FROM,
+    OWN_YELLOW_PIECE_EXPOSURE,
+    cut_of,
+    jasper_rgb,
+    preview_rgb,
+)
 from nodule.specimen import SpecimenCut
 from nodule.stonetype import FRAGMENT_KINDS, JASPER_PALETTES, KINDS
 from nodule.variety import StoneRecipe, build
@@ -271,3 +278,36 @@ def test_green_stone_pieces_take_whole_stone_green(
     monkeypatch.setattr(nodule.sheet, "JASPER_RENDERED", {})
     stand_in = preview_rgb(cut, r)[::-1][m].astype(float)
     assert np.abs(stand_in - whole).max() >= 3  # the stand-in's green is close, not equal
+
+
+def test_yellow_stone_pieces_at_their_own_exposure(
+    breccia: StoneRecipe, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A yellow fragment stone's own yellow pieces render darker than whole yellow jasper
+    (both measured stones imply an exposure of about 2.6, runs/yellow-preview), so they
+    are painted at OWN_YELLOW_PIECE_EXPOSURE. Negative controls: whole-stone colours and
+    the general pieces' 3.8 differ, and so does the stand-in."""
+    assert breccia.stone_type is not None
+    t = breccia.stone_type.model_copy(
+        update={"shade": "yellow-brown", "palette": JASPER_PALETTES["yellow-brown"]}
+    )
+    r = breccia.model_copy(update={"stone_type": t})
+    cut = face_cut(r)
+    f = cut.fields
+    assert f.pigment is not None
+    imp = np.nan_to_num(f.impurity, nan=0.0).astype(np.float64)
+    m = cut.inside & (f.phase == Phase.CHALCEDONY) & (f.pigment == Pigment.GOETHITE)
+    m &= imp >= JASPER_PAINT_FROM
+    assert m.sum() > 1000
+    got = preview_rgb(cut, r)[::-1][m].astype(float)
+    want = np.rint(
+        jasper_rgb(Pigment.GOETHITE, imp[m], pieces=True, exposure=OWN_YELLOW_PIECE_EXPOSURE)
+    )
+    assert np.abs(got - want).max() <= 0.5
+    whole = np.rint(jasper_rgb(Pigment.GOETHITE, imp[m], pieces=False))
+    general = np.rint(jasper_rgb(Pigment.GOETHITE, imp[m], pieces=True))
+    assert np.abs(got - whole).max() >= 4
+    assert np.abs(got - general).max() >= 10
+    monkeypatch.setattr(nodule.sheet, "JASPER_RENDERED", {})
+    stand_in = preview_rgb(cut, r)[::-1][m].astype(float)
+    assert np.abs(stand_in - got).max() >= 20

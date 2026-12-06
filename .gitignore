@@ -49,3 +49,6 @@ HANDOFF.md
 
 # Working notes (helper-agent reading reports; unreviewed): local only
 notes/
+
+# App prototype: generated assets (renders, volumes), rebuilt by app/prototype/tools
+app/prototype/assets/

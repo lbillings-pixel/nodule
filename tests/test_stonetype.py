@@ -268,13 +268,14 @@ def test_jasper_render_colours_hit_their_anchors() -> None:
 
 
 def test_brown_and_green_jasper_preview_as_rendered(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Brown and green opaque jasper preview in the render's colour; negative controls,
-    red jasper and sard (the same plain iron pigment, at carnelian loading), keep the
-    stand-in's."""
-    shades = {"brown": Pigment.IRON, "green": Pigment.CELADONITE}
+    """Brown, green and yellow-brown opaque jasper preview in the render's colour;
+    negative controls, red jasper and sard (the same plain iron pigment, at carnelian
+    loading), keep the stand-in's."""
+    shades = {"brown": Pigment.IRON, "green": Pigment.CELADONITE, "yellow-brown": Pigment.GOETHITE}
     stones = {
         "brown": plain(stone_type=jasper("brown")),
         "green": plain(stone_type=jasper("green")),
+        "yellow-brown": plain(stone_type=jasper("yellow-brown")),
         "red": plain(stone_type=jasper("red")),
         "sard": plain(stone_type=jasper("sard", "carnelian")),
     }
@@ -290,6 +291,7 @@ def test_brown_and_green_jasper_preview_as_rendered(monkeypatch: pytest.MonkeyPa
         chal = (cut.inside & (cut.fields.phase == Phase.CHALCEDONY))[::-1]
         assert chal.sum() > 1000
         np.testing.assert_array_equal(np.median(painted[shade][chal], axis=0), want)
-        # it did change (the stand-in's dark green is now within about 6 levels of the render)
+        # it did change (the stand-in's dark green is now within about 6 levels of the
+        # render; the stand-in's yellow is about 30 levels brighter than the render's ochre)
         least = 3 if shade == "green" else 30
         assert np.abs(stand_in[shade][chal].astype(int) - want).max() >= least

@@ -188,6 +188,38 @@ def test_brown_pieces_painted_and_white_cement_kept(
     assert (rgb[:, 0] > rgb[:, 1]).all()
 
 
+def test_grey_black_pieces_take_render_blue_grey(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Grey-black puddingstone pieces (manganese) paint as the render's dark blue-grey
+    (runs/green-probe), not the stand-in's brownish grey; grey cement keeps its grey.
+    Negative control: the same cut without grey-black among the recipe's other colours
+    (as on a stone whose manganese is a dendrite's) keeps the stand-in's colours."""
+    r = first(lambda r: big(r) and r.fragments is not None and "grey-black" in r.fragments.others)
+    assert r.fragments is not None
+    cut = face_cut(r)
+    f = cut.fields
+    assert f.pigment is not None
+    imp = np.nan_to_num(f.impurity, nan=0.0).astype(np.float64)
+    mn = cut.inside & (f.phase == Phase.CHALCEDONY) & (f.pigment == Pigment.MANGANESE)
+    pieces = mn & (imp >= 0.3)
+    assert pieces.sum() > 500
+    painted = preview_rgb(cut, r)[::-1]  # rows back to the cut's order
+    np.testing.assert_allclose(
+        painted[pieces], np.rint(jasper_rgb(Pigment.MANGANESE, imp[pieces], pieces=True)), atol=0.5
+    )
+    got = painted[pieces].astype(int)
+    assert (got[:, 2] > got[:, 0]).all()  # blue-grey
+    monkeypatch.setattr(nodule.sheet, "JASPER_RENDERED", {})
+    stand_in = preview_rgb(cut, r)[::-1].astype(int)
+    assert (stand_in[pieces][:, 0] > stand_in[pieces][:, 2]).all()  # brownish in the stand-in
+    if r.fragments.cement == "grey":
+        np.testing.assert_array_equal(painted[mn & ~pieces], stand_in[mn & ~pieces])
+    monkeypatch.undo()
+    plain_others = r.model_copy(
+        update={"fragments": r.fragments.model_copy(update={"others": ("red",)})}
+    )
+    np.testing.assert_array_equal(preview_rgb(cut, plain_others)[::-1][pieces], stand_in[pieces])
+
+
 def test_green_stone_pieces_take_whole_stone_green(breccia: StoneRecipe) -> None:
     """A green breccia renders at a whole green stone's exposure (2.2, runs/preview-colour),
     so its own green pieces take the whole-stone colours, not the pieces' (exposure 3.8)."""

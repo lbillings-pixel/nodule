@@ -80,13 +80,19 @@ TINT = {"amethyst": np.array([1.0, 0.82, 1.08]), "smoky": np.array([0.72, 0.68, 
 # pigment: (stone iron, rendered sRGB, look exposure), four plain jaspers,
 # runs/preview-colour (2026-12-05); between them linear light is interpolated over
 # impurity, clamped. Painted at impurity >= JASPER_PAINT_FROM only: white cement is IRON
-# at impurity 0, pieces carry 0.6 and more. All `effective`.
+# at impurity 0, pieces carry 0.6 and more. Grey-black puddingstone pieces (MANGANESE,
+# 0.35-0.6) render dark blue-grey where the stand-in shows brownish grey: anchors from
+# two pieces of fragment sheet 0 stone 7 (look exposure 2.88; their impurity read from
+# the stand-in's colours, runs/green-probe, 2026-12-06), painted within MN_PAINT_RANGE:
+# above grey cement's 0.05, below dendrites' 0.9. All `effective`.
 JASPER_RENDERED: dict[int, tuple[tuple[float, tuple[int, int, int], float], ...]] = {
     Pigment.IRON: ((0.725, (118, 82, 48), 5.84), (0.920, (117, 77, 46), 7.97)),
     Pigment.CELADONITE: ((0.710, (105, 141, 127), 2.22), (0.944, (96, 132, 118), 2.39)),
+    Pigment.MANGANESE: ((0.362, (74, 80, 84), 2.88), (0.585, (56, 61, 62), 2.88)),
 }
 PIECE_EXPOSURE = 3.8
 JASPER_PAINT_FROM = 0.5
+MN_PAINT_RANGE = (0.3, 0.7)
 OPAQUE_JASPER = ("jasper", "brecciated-jasper", "puddingstone")
 
 
@@ -130,10 +136,16 @@ def preview_rgb(cut: SpecimenCut, recipe: StoneRecipe) -> NDArray[np.uint8]:
         rgb[cement] = CEMENT_GREY_RGB
     kind = recipe.stone_type.kind if recipe.stone_type is not None else None
     if kind in OPAQUE_JASPER and f.pigment is not None:
-        chal = cut.inside & (f.phase == Phase.CHALCEDONY) & (iron >= JASPER_PAINT_FROM)
+        chal = cut.inside & (f.phase == Phase.CHALCEDONY)
         green = recipe.stone_type is not None and recipe.stone_type.shade == "green"
         for pigment in JASPER_RENDERED:
             m = chal & (f.pigment == pigment)
+            if pigment == Pigment.MANGANESE:  # pieces only, not dendrites (0.9)
+                if recipe.fragments is None or "grey-black" not in recipe.fragments.others:
+                    continue
+                m &= (iron >= MN_PAINT_RANGE[0]) & (iron < MN_PAINT_RANGE[1])
+            else:
+                m &= iron >= JASPER_PAINT_FROM
             own_green = green and pigment == Pigment.CELADONITE
             pieces = recipe.fragments is not None and not own_green
             rgb[m] = jasper_rgb(pigment, iron[m], pieces=pieces)

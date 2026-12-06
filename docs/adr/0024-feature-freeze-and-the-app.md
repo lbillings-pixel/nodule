@@ -263,15 +263,26 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
 | sheet 103 stone 2 | 107.8 | 12.7 | 0.15 / 7.1 / 5.5 |
 | sheet 103 stone 1 | 216.2 | 206.3 | 11.7 / 189.0 / 5.6 |
 
-- Stone 1 stays slow: 170 of its 206 s are the nearest-sample searches of its outline
-  (a solid of revolution), 159 s of them in the build's moss growth, plus 23 s in the
-  dendrite loop. Natively the searches cover 13.8 million points: 9.4 million from
-  `contains` (inside or not; 46 % inside), 4.4 million from `wall_distance` (all inside).
-  Both are in agatesim, so any change there needs the owner's approval.
-- *Unmeasured:* how many stones are as slow as stone 1 (moss on outline solids is the
-  measured case); first-visit download (the source bundle is 0.77 MB compressed).
+- Stone 1 stays slow: 170 of its 206 s in the browser are nearest-sample searches of its
+  outline (a solid of revolution; 11 s in the recipe, 159 s in the build), and 23 s are
+  the aggregation loop that grows its moss. Natively, on one thread (scratch probe, no
+  agatesim edit), the searches split by caller: `contains` (inside or not) 60 s for 10.4
+  million points; the moss growth's wall distances 26 s for 3.5 million; placing growth
+  sites 26 s for 1.4 million; the rest 6 s.
+- **Option measured, not built (agatesim change, needs the owner's approval):** answer
+  `contains` for outline solids without the search, from the outline raster the code
+  already holds plus the exact polygon test in a band of 6 pixels around the edge. Same
+  answer for all 10.4 million points of stone 1 (*verified for this one stone*); 4.8 s
+  instead of 61.5 s, so stone 1's one-thread native build would fall from about 128 s to
+  about 71 s. In the browser that suggests about 120 s instead of 206 s (*estimate*,
+  scaled from the native split).
+- Known slow case: moss on a prolate (revolution) outline, 3 of 68 agate recipes drawn
+  here. *Unmeasured:* other slow cases; a stone whose recipe needs the sampled distance
+  field (up to 7.9 s natively alone, sheet 2 stone 8) in the browser; first-visit download
+  (the source bundle is 0.77 MB compressed).
 - Files: runs/browser-stones/ (`make_zip.py` builds the bundle; `stone.py` times parts;
-  `native-one.json`; `result.json` now holds the one-stone run).
+  `native-one.json`; `result.json` now holds the one-stone run; `probe/` holds the identity
+  and `contains` probe scripts).
 
 ## 10. Photo reading: plan for a later release (Claude's draft; owner: "looks right", 2026-12-06)
 

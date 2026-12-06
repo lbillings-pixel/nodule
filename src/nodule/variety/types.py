@@ -111,13 +111,21 @@ def type_stone(index: int, seq: np.random.SeedSequence, kind: Kind, outline: str
     return rec
 
 
-def draw_type_sheet(seed: int, n: int = 12, kinds: Sequence[Kind] = KINDS) -> list[StoneRecipe]:
-    """n type stones from one seed, shared evenly among `kinds` and the outlines."""
+def _type_plan(
+    seed: int, n: int, kinds: Sequence[Kind]
+) -> tuple[list[np.random.SeedSequence], list[str], list[str]]:
+    """A type sheet's streams, kinds and outlines (cheap: no stone is drawn)."""
     root = np.random.SeedSequence(seed, spawn_key=(TYPE_KEY,))
     plan_seq, *seqs = root.spawn(n + 1)
     plan = np.random.default_rng(plan_seq)
     types = quota(plan, dict.fromkeys(kinds, 1.0), n)
     outlines = quota(plan, dict.fromkeys(OUTLINES, 1.0), n)
+    return seqs, types, outlines
+
+
+def draw_type_sheet(seed: int, n: int = 12, kinds: Sequence[Kind] = KINDS) -> list[StoneRecipe]:
+    """n type stones from one seed, shared evenly among `kinds` and the outlines."""
+    seqs, types, outlines = _type_plan(seed, n, kinds)
     return [type_stone(i, seqs[i], types[i], outlines[i]) for i in range(n)]  # type: ignore[arg-type]
 
 
@@ -128,9 +136,5 @@ def draw_type_stone(
     drawing no other stone (ADR 0024 s.9: the app makes one stone at a time)."""
     if not 0 <= index < n:
         raise ValueError(f"stone index {index} outside a sheet of {n}")
-    root = np.random.SeedSequence(seed, spawn_key=(TYPE_KEY,))
-    plan_seq, *seqs = root.spawn(n + 1)
-    plan = np.random.default_rng(plan_seq)
-    types = quota(plan, dict.fromkeys(kinds, 1.0), n)
-    outlines = quota(plan, dict.fromkeys(OUTLINES, 1.0), n)
+    seqs, types, outlines = _type_plan(seed, n, kinds)
     return type_stone(index, seqs[index], types[index], outlines[index])  # type: ignore[arg-type]

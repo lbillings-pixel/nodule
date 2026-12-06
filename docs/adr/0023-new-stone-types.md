@@ -361,6 +361,16 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   and so do sard (the same iron pigment at carnelian loading) and banded jasper. White
   cement is the iron pigment at impurity 0, so only impurity 0.5 and above is painted
   (pieces carry 0.6 and more); the tests hold red jasper, sard and white cement unchanged.
+- Owner's verdict on the before/after sheet (2026-12-05 late): grey-black pieces should
+  match the render too, and green jasper is "too light, not green enough" (open below).
+- Grey-black pieces (2026-12-06, runs/green-probe/): the brown puddingstone render shows
+  its manganese pieces dark blue-grey, (74, 80, 84) to (56, 61, 62), where the preview
+  showed brownish grey. Each piece's impurity was read back from its flat preview colour
+  (0.36-0.58, within 0.01 over translucency 0-0.1). Two of them anchor the paint at the
+  render's exposure 2.88; the six pieces come within 2.4 levels. Painted only on stones
+  with grey-black pieces and at impurity 0.3-0.7 (`MN_PAINT_RANGE`), so grey cement
+  (0.05) keeps its grey; fragment stones take no dendrites (0.9). Regenerated sheets:
+  fragment sheet 0 moves only on its grey-black pieces, type sheet 0 is identical.
 
 ## Consequences
 

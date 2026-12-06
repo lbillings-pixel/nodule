@@ -339,6 +339,22 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
 - Owner's verdict (2026-12-05): the look sheets (fragment sheets 0-1) accepted as built:
   look, cement shades, matrix share, rounded pieces, pebbles. Asked: make the preview's
   other-colour pieces match the render.
+- Preview colour of brown and green jasper (2026-12-05, runs/preview-colour/): four plain
+  jaspers rendered (brown at iron 0.725 and 0.92, green at 0.71 and 0.944; 51-286 s each),
+  measured on masks taken from the preview's flat colours. Brown renders (118, 82, 48) to
+  (117, 77, 46), green (105, 141, 127) to (96, 132, 118). The puddingstone's pieces differ
+  from these: brown darker (82, 53, 30), green lighter (120, 163, 147). The cause is the
+  look render's exposure, set per stone from the whole face (`cutface.look_exposure`):
+  5.8-8.0 on the brown stones, 2.2-2.4 on the green, and the puddingstone's pieces imply
+  3.8 in every channel from either pigment. So the preview paints whole brown and green
+  jaspers as they rendered (linear light interpolated over impurity) and fragment stones'
+  pieces at exposure 3.8 (`nodule.sheet.JASPER_RENDERED`, `PIECE_EXPOSURE`; `effective`).
+  On the puddingstone the painted pieces come within 1 level (brown) and 4 (green) of the
+  render. Limit: a fragment stone whose face is mostly brown or green would render
+  brighter or darker than 3.8 gives; not measured. Red and yellow-brown stay as before,
+  and so do sard (the same iron pigment at carnelian loading) and banded jasper. White
+  cement is the iron pigment at impurity 0, so only impurity 0.5 and above is painted
+  (pieces carry 0.6 and more); the tests hold red jasper, sard and white cement unchanged.
 
 ## Consequences
 

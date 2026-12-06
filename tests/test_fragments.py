@@ -6,12 +6,13 @@ from collections.abc import Callable
 
 import numpy as np
 import pytest
-from agatesim.fields import Pigment
+from agatesim.fields import Phase, Pigment
 from pydantic import ValidationError
 
-from nodule.sheet import CEMENT_GREY_RGB, cut_of, preview_rgb
+import nodule.sheet
+from nodule.sheet import CEMENT_GREY_RGB, JASPER_PAINT_FROM, cut_of, preview_rgb
 from nodule.specimen import SpecimenCut
-from nodule.stonetype import FRAGMENT_KINDS, KINDS
+from nodule.stonetype import FRAGMENT_KINDS, JASPER_PALETTES, KINDS
 from nodule.variety import StoneRecipe, build
 from nodule.variety.fragments import LEAST_STONE_MM, fragment_face, is_fragmented
 from nodule.variety.recipe import FractureLayer
@@ -150,3 +151,38 @@ def test_grey_cement_shows_grey_in_the_preview(breccia: StoneRecipe) -> None:
             assert (cut.inside & (cut.fields.pigment == Pigment.MANGANESE)).any()
     assert looks["white"] == 0.0
     assert looks["grey"] > 0.05
+
+
+def test_brown_pieces_painted_and_white_cement_kept(
+    breccia: StoneRecipe, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A brown breccia's pieces take the render's brown; its white cement, the same
+    plain iron pigment at impurity 0, keeps the stand-in's white (the negative control)."""
+    assert breccia.stone_type is not None
+    assert breccia.fragments is not None
+    t = breccia.stone_type.model_copy(
+        update={"shade": "brown", "palette": JASPER_PALETTES["brown"]}
+    )
+    r = breccia.model_copy(
+        update={
+            "stone_type": t,
+            "fragments": breccia.fragments.model_copy(update={"cement": "white"}),
+        }
+    )
+    cut = face_cut(r)
+    painted = preview_rgb(cut, r)
+    monkeypatch.setattr(nodule.sheet, "JASPER_RENDERED", {})
+    stand_in = preview_rgb(cut, r)
+    f = cut.fields
+    assert f.pigment is not None
+    imp = np.nan_to_num(f.impurity, nan=0.0)
+    iron = (cut.inside & (f.phase == Phase.CHALCEDONY) & (f.pigment == Pigment.IRON))[::-1]
+    pieces = iron & (imp >= JASPER_PAINT_FROM)[::-1]
+    cement = iron & ~pieces
+    assert pieces.sum() > 1000
+    assert cement.sum() > 100
+    changed = np.any(painted != stand_in, axis=-1)
+    np.testing.assert_array_equal(changed, pieces)
+    rgb = painted[pieces].astype(int)
+    assert (rgb[:, 0] < 110).all()
+    assert (rgb[:, 0] > rgb[:, 1]).all()

@@ -69,6 +69,43 @@ LABEL_CHARS = 64  # characters per label line in a 400 px tile
 # grey, cement median colour, 2026-12-05).
 CEMENT_GREY_RGB = np.array([189.0, 190.0, 192.0])
 TINT = {"amethyst": np.array([1.0, 0.82, 1.08]), "smoky": np.array([0.72, 0.68, 0.64])}
+# Brown and green opaque jasper (ADR 0023): at jasper loadings the renderer shows agatesim's
+# plain IRON pigment dark brown and CELADONITE pale teal, where the stand-in shows red and
+# dark green. The look render sets its exposure per stone (`render.cutface.look_exposure`),
+# so a colour depends on the whole face: a whole stone is painted as it rendered, and a
+# fragment stone's pieces at PIECE_EXPOSURE, a red puddingstone's (fragment sheet 0 stone 9,
+# where both pigments imply 3.8). Anchors per pigment: (stone iron, rendered sRGB, look
+# exposure), four plain jaspers, runs/preview-colour (2026-12-05); between them linear
+# light is interpolated over impurity, clamped. Painted at impurity >= JASPER_PAINT_FROM
+# only: white cement is IRON at impurity 0, pieces carry 0.6 and more. All `effective`.
+JASPER_RENDERED: dict[int, tuple[tuple[float, tuple[int, int, int], float], ...]] = {
+    Pigment.IRON: ((0.725, (118, 82, 48), 5.84), (0.920, (117, 77, 46), 7.97)),
+    Pigment.CELADONITE: ((0.710, (105, 141, 127), 2.22), (0.944, (96, 132, 118), 2.39)),
+}
+PIECE_EXPOSURE = 3.8
+JASPER_PAINT_FROM = 0.5
+OPAQUE_JASPER = ("jasper", "brecciated-jasper", "puddingstone")
+
+
+def _linear(rgb: NDArray[np.float64]) -> NDArray[np.float64]:
+    c = np.asarray(rgb, np.float64) / 255.0
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def _encoded(x: NDArray[np.float64]) -> NDArray[np.float64]:
+    y = np.clip(x, 0.0, 1.0)
+    return 255.0 * np.where(y <= 0.0031308, 12.92 * y, 1.055 * y ** (1 / 2.4) - 0.055)
+
+
+def jasper_rgb(pigment: int, impurity: NDArray[np.float64], pieces: bool) -> NDArray[np.float64]:
+    """The render's colour of brown or green opaque jasper (JASPER_RENDERED), as a whole
+    stone or as pieces of a fragment stone, per pixel of `impurity`."""
+    (x0, c0, e0), (x1, c1, e1) = JASPER_RENDERED[pigment]
+    a, b = _linear(np.array(c0, float)), _linear(np.array(c1, float))
+    if pieces:
+        a, b = a * (PIECE_EXPOSURE / e0), b * (PIECE_EXPOSURE / e1)
+    t = np.clip((impurity - x0) / (x1 - x0), 0.0, 1.0)[:, None]
+    return _encoded(a + t * (b - a))
 
 
 def preview_rgb(cut: SpecimenCut, recipe: StoneRecipe) -> NDArray[np.uint8]:
@@ -88,6 +125,12 @@ def preview_rgb(cut: SpecimenCut, recipe: StoneRecipe) -> NDArray[np.uint8]:
     if recipe.fragments is not None and recipe.fragments.cement == "grey" and f.pigment is not None:
         cement = cut.inside & (f.pigment == Pigment.MANGANESE) & (iron < 1.5 * CEMENT_GREY_MN)
         rgb[cement] = CEMENT_GREY_RGB
+    kind = recipe.stone_type.kind if recipe.stone_type is not None else None
+    if kind in OPAQUE_JASPER and f.pigment is not None:
+        chal = cut.inside & (f.phase == Phase.CHALCEDONY) & (iron >= JASPER_PAINT_FROM)
+        for pigment in JASPER_RENDERED:
+            m = chal & (f.pigment == pigment)
+            rgb[m] = jasper_rgb(pigment, iron[m], pieces=recipe.fragments is not None)
     # Plumes (and tubes) by their tint through nodule's ramp (`nodule.plumes`).
     inclusion = cut.inside & (f.phase == Phase.INCLUSION)
     rgb[inclusion] = inclusion_rgb(f.impurity[inclusion])

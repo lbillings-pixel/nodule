@@ -4,17 +4,21 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from agatesim.fields import Phase
+from agatesim.fields import Phase, Pigment
 from agatesim.volume.config import SliceConfig, SolidConfig
 
+import nodule.sheet
 from nodule.render.record import BandRecord
-from nodule.sheet import preview_rgb
+from nodule.sheet import JASPER_RENDERED, jasper_rgb, preview_rgb
 from nodule.specimen import SpecimenCut
 from nodule.stonetype import (
+    BROWN,
     CARNELIAN_PHI,
     CRACK_HALO_MM,
     FAINT_BAND_MM,
+    JASPER_PALETTES,
     JASPER_PHI,
+    JASPER_TRANSLUCENCY,
     KINDS,
     UNBANDED_CONTRAST,
     StoneType,
@@ -171,3 +175,58 @@ def test_unbanded_carnelian_shows_no_rings() -> None:
     faint = ring_strength(plain(stone_type=carnelian(0.14, "faint")))
     assert flat < 0.5  # under half a grey level
     assert faint > 4 * max(flat, 0.25)
+
+
+def jasper(shade: str, kind: str = "jasper") -> StoneType:
+    return StoneType(
+        kind=kind,  # type: ignore[arg-type]
+        shade=shade,
+        palette=BROWN if kind == "carnelian" else JASPER_PALETTES[shade],
+        iron=0.8,
+        bands="none",
+        contrast=0.0,
+        alternation=0.0,
+        contrast_variability=0.0,
+        iron_variability=0.0,
+        translucency=1.0 if kind == "carnelian" else JASPER_TRANSLUCENCY,
+        loading=CARNELIAN_PHI if kind == "carnelian" else JASPER_PHI,
+    )
+
+
+def test_jasper_render_colours_hit_their_anchors() -> None:
+    for pigment, anchors in JASPER_RENDERED.items():
+        for x, rgb, _ in anchors:
+            got = jasper_rgb(pigment, np.array([x]), pieces=False)[0]
+            np.testing.assert_allclose(got, rgb, atol=0.5)
+    # pieces at the puddingstone's exposure: brown darker, green lighter than whole stones
+    x = np.array([0.8])
+    assert (jasper_rgb(Pigment.IRON, x, True) < jasper_rgb(Pigment.IRON, x, False)).all()
+    assert (
+        jasper_rgb(Pigment.CELADONITE, x, True) > jasper_rgb(Pigment.CELADONITE, x, False)
+    ).all()
+
+
+def test_brown_and_green_jasper_preview_as_rendered(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Brown and green opaque jasper preview in the render's colour; negative controls,
+    red jasper and sard (the same plain iron pigment, at carnelian loading), keep the
+    stand-in's."""
+    shades = {"brown": Pigment.IRON, "green": Pigment.CELADONITE}
+    stones = {
+        "brown": plain(stone_type=jasper("brown")),
+        "green": plain(stone_type=jasper("green")),
+        "red": plain(stone_type=jasper("red")),
+        "sard": plain(stone_type=jasper("sard", "carnelian")),
+    }
+    painted = {k: preview_rgb(cut_for(r), r) for k, r in stones.items()}
+    x = np.array([0.8])
+    wants = {s: np.rint(jasper_rgb(p, x, pieces=False)[0]) for s, p in shades.items()}
+    monkeypatch.setattr(nodule.sheet, "JASPER_RENDERED", {})
+    stand_in = {k: preview_rgb(cut_for(r), r) for k, r in stones.items()}
+    np.testing.assert_array_equal(painted["red"], stand_in["red"])
+    np.testing.assert_array_equal(painted["sard"], stand_in["sard"])
+    for shade, want in wants.items():
+        cut = cut_for(stones[shade])
+        chal = (cut.inside & (cut.fields.phase == Phase.CHALCEDONY))[::-1]
+        assert chal.sum() > 1000
+        np.testing.assert_array_equal(np.median(painted[shade][chal], axis=0), want)
+        assert np.abs(stand_in[shade][chal].astype(int) - want).max() > 30  # it did change

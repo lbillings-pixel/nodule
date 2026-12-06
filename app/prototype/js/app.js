@@ -223,7 +223,7 @@ function cabinet(filter = "all") {
       <div>
         <div class="eyebrow reveal">The cabinet · ${stones.length} drawn stones</div>
         <h1 class="reveal" style="animation-delay:.1s;margin-top:14px">Drawn whole,<br>sawn <em style="color:var(--lamp)">once.</em></h1>
-        <p class="reveal" style="animation-delay:.2s">No stone here was found. Each was drawn whole by Nodule, sawn once near its middle as a lapidary might, and lit as a polished slab. Hover to hold one up to the light. Sizes are true to one another.</p>
+        <p class="reveal" style="animation-delay:.2s">No stone here was found. Each was drawn whole by Nodule, sawn once near its middle as a lapidary might, and lit as a polished slab. Hover over one to hold it up to the light, or turn the switch for all. Sizes are true to one another.</p>
       </div>
       <div class="reveal" style="animation-delay:.3s;display:grid;gap:12px;justify-items:end">
         ${switchHTML("clight")}
@@ -275,7 +275,9 @@ function describe(s) {
   const outline = { vesicle: "Rounded cavity (vesicle)", prolate: "Almond-shaped cavity", pebble: "Pebble-shaped", irregular: "Lobed cavity", "thunder-egg (sinuous)": "Thunder egg, winding star", "thunder-egg (jagged)": "Thunder egg, jagged star" }[w[0]];
   if (outline) out.push(["Outline", outline]);
   const centre = w.find((x) => /^(solid|quartz-lined|quartz-filled)/.test(x));
-  if (centre) out.push(["Centre", centre.startsWith("solid") ? "Banded to the middle" : centre.startsWith("quartz-lined") ? "Crystal-lined hollow" : "Filled with quartz"]);
+  const unbanded = s.summary.includes("unbanded") || (s.type || "").includes("unbanded");
+  if (centre && unbanded) out.push(["Centre", "Solid, without bands"]);
+  else if (centre) out.push(["Centre", centre.startsWith("solid") ? "Banded to the middle" : centre.startsWith("quartz-lined") ? "Crystal-lined hollow" : "Filled with quartz"]);
   const bands = w.find((x) => x.startsWith("bands "));
   if (bands) out.push(["Bands", `about ${bands.replace("bands ", "")} apart`]);
   if (s.type) out.push(["Stone", s.type.split(",")[0]]);
@@ -427,3 +429,19 @@ function scan() {
 }
 
 boot();
+
+// ?fps: measure real frame times for 4 s after a 6 s settle; result in the title (for headless checks)
+if (new URLSearchParams(location.search).has("fps")) {
+  setTimeout(() => {
+    const t = [];
+    let go = true;
+    const f = (n) => { t.push(n); if (go) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+    setTimeout(() => {
+      go = false;
+      const d = t.slice(1).map((x, i) => x - t[i]).sort((a, b) => a - b);
+      const q = (p) => (d.length ? d[Math.min(d.length - 1, Math.floor(d.length * p))].toFixed(1) : "na");
+      document.title = `FPS ${(t.length / 4).toFixed(1)} median ${q(0.5)} p95 ${q(0.95)} max ${q(1)}`;
+    }, 4000);
+  }, 6000);
+}

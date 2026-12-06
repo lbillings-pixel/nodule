@@ -167,9 +167,9 @@ A local, zero-dependency web page built to show the options (shape B, platform P
   recipe's own cut the faces show the **real Monte Carlo render** (look and backlit);
   sawn anywhere else they show the stand-in preview colours, labelled so. A switch
   turns the room dark and lights the slice from behind.
-- **The cabinet:** 24 drawn stones (12 agates of sheet 102, 12 of the new stone types)
-  at true scale to one another, each cut out on dark velvet, held to the light on hover;
-  drawers by form and stone type. Ten of the agates and three type stones open in 3D;
+- **The cabinet:** drawn stones (12 agates of sheet 102, 14 of the new stone types, and
+  sheet 103's agates as their renders finish) at true scale to one another, each cut out on dark velvet, held to the light on hover;
+  drawers by form and stone type. Ten of the agates and all 14 type stones open in 3D;
   thunder eggs do not yet (the volume holds the agate star but not its rock egg).
 - **A stone's page:** the render, its backlit slice, its colours as a column, plain facts,
   and a provenance note ("drawn by Nodule; not evidence of how a real agate formed").
@@ -178,11 +178,12 @@ A local, zero-dependency web page built to show the options (shape B, platform P
   form named with its record, the untested forms listed plainly without a grade.
 
 Costs (measured): a 3D stone builds in 28-36 s on the CPU (192 layers); 22 MB raw,
-1.75 MB compressed (gzip), plus about 0.25 MB for its two render faces. Its frame time
-is *unmeasured*: driven by hand in Chrome on the owner's PC it answered drag, saw and
-light, but stone renders were running in the background all night (Chrome's screen
-captures stalled several times), so no clean frame time was taken. The phone layout
-was checked only in 390 px frames, not on a phone.
+1.75 MB compressed (gzip), plus about 0.25 MB for its two render faces. Frame time,
+in headless Chrome on the owner's GPU at 1440 x 900: the 3D threshold, the cabinet and a
+stone page each ran at the browser's cap, about 126 frames a second (median 8 ms a
+frame), so the true cost is at most that. Driven by hand in Chrome, drag, saw, light and
+open answered, with no console errors. Not measured: other GPUs, laptops without a
+graphics card, and phones (the phone layout was checked only in 390 px frames).
 
 ## Consequences
 

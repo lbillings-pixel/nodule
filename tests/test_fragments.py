@@ -220,9 +220,12 @@ def test_grey_black_pieces_take_render_blue_grey(monkeypatch: pytest.MonkeyPatch
     np.testing.assert_array_equal(preview_rgb(cut, plain_others)[::-1][pieces], stand_in[pieces])
 
 
-def test_green_stone_pieces_take_whole_stone_green(breccia: StoneRecipe) -> None:
-    """A green breccia renders at a whole green stone's exposure (2.2, runs/preview-colour),
-    so its own green pieces take the whole-stone colours, not the pieces' (exposure 3.8)."""
+def test_green_stone_pieces_take_whole_stone_green(
+    breccia: StoneRecipe, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A green breccia renders nearer a whole green stone's exposure than the pieces'
+    3.8 (runs/green-probe, option B), so its own green pieces take the whole-stone
+    colours. Negative controls: the pieces' colours differ, and so does the stand-in's."""
     assert breccia.stone_type is not None
     t = breccia.stone_type.model_copy(
         update={"shade": "green", "palette": JASPER_PALETTES["green"]}
@@ -239,4 +242,7 @@ def test_green_stone_pieces_take_whole_stone_green(breccia: StoneRecipe) -> None
     whole = np.rint(jasper_rgb(Pigment.CELADONITE, imp[m], pieces=False))
     pieces = np.rint(jasper_rgb(Pigment.CELADONITE, imp[m], pieces=True))
     assert np.abs(got - whole).max() <= 0.5
-    assert np.abs(got - pieces).max() > 20
+    assert np.abs(got - pieces).max() >= 2
+    monkeypatch.setattr(nodule.sheet, "JASPER_RENDERED", {})
+    stand_in = preview_rgb(cut, r)[::-1][m].astype(float)
+    assert np.abs(stand_in - whole).max() >= 3  # the stand-in's green is close, not equal

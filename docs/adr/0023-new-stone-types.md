@@ -371,6 +371,28 @@ Loadings below are the renderer's iron-oxide volume fraction `phi_iron_oxide`, a
   with grey-black pieces and at impurity 0.3-0.7 (`MN_PAINT_RANGE`), so grey cement
   (0.05) keeps its grey; fragment stones take no dendrites (0.9). Regenerated sheets:
   fragment sheet 0 moves only on its grey-black pieces, type sheet 0 is identical.
+- Green jasper (2026-12-06, runs/green-probe/): the green pebble (type sheet 15 stone 12)
+  rendered with celadonite 3, 10 and 30 times stronger turned darker (CIELAB L 52 to 35
+  and 33) but no more colourful (chroma 17, 17, 16, 14) and stayed teal (hue 166 to 154
+  degrees): in a strongly scattering stone the channels' ratio is capped by the absorption
+  shape, and Bishop's 1.5/1.0/1.8 is nearly flat between blue and red. A shape absorbing
+  more blue, 2.5/1.0/1.8, set by eye, gave a true green (hue 137, chroma 26 at ten times).
+  The look exposure follows the absorber (2.4 to 4.0, 10.3 and 30.8 on the pebble), so
+  darkening shows less than the strength suggests; options were shown on the pebble, a
+  paler green stone and the green breccia. Owner's choice: option B, greener and lighter,
+  three times the strength (mu_a 9 at 550 nm at impurity 1) with the greener shape, on
+  opaque jasper only (`stonetype.JASPER_CELADONITE_MUA`, `_SHAPE`; `OpticsTable.
+  celadonite_mua550`, `celadonite_shape`). `effective`, *speculative*: the shape is the
+  owner's eye, not a measured spectrum. Agate tints keep the source's; plumes and moss
+  never occur on type stones; tests hold agates, carnelian and banded jasper unchanged.
+  Built renders match the probe's (look exposures 3.38, 4.01, 3.03). The preview's green
+  anchors were re-rendered: (77, 111, 72) at iron 0.71, (72, 105, 67) at 0.944, exposures
+  3.38 and 4.01. Whole stones now preview within 1 level. Green pieces: the green breccia
+  (exposure 3.03) comes within about 5 levels with its own pieces at the whole-stone
+  colours (12 at 3.8), so that rule stays; pieces in the red and brown puddingstones come
+  within 2 and 14 (their exposures 3.69 and 2.9 are not modelled). The stand-in's dark
+  green now sits within about 6 levels of the render. Open: a source for green jasper's
+  pigment colour (MDPI Minerals 14:1072 on the fetch list).
 
 ## Consequences
 

@@ -170,6 +170,11 @@ class OpticsTable:
     # linearly, an assumption), and mu_a at 550 nm at impurity 1 for the shape-only pigments.
     phi_iron_oxide: float = 4e-4  # ADR 0014 4f (ADR 0010 step 1 had 9e-4; earlier 3e-4)
     mua550_shape: float = 3.0
+    # CELADONITE alone, where set (opaque green jasper, `nodule.stonetype`
+    # JASPER_CELADONITE): its mu_a at 550 nm at impurity 1 and its absorption shape, in
+    # place of mua550_shape and SHAPE. None keeps those (agate tints).
+    celadonite_mua550: float | None = None
+    celadonite_shape: tuple[float, float, float] | None = None
     # MANGANESE (the dendrites' Mn oxide; plumes take their own strength) at impurity 1,
     # mm^-1, `effective`: Mn oxides are opaque, but at the shape pigments' 3.0 a dendrite
     # film ~0.1 mm thick passed about 3/4 of the light and rendered faint grey (owner:
@@ -241,6 +246,10 @@ class OpticsTable:
             return self._hematite(h * phi) + goethite
         if p is Pigment.MANGANESE:
             return x * self.mua550_mn * np.asarray(SHAPE[p], float)
+        if p is Pigment.CELADONITE:
+            mua = self.mua550_shape if self.celadonite_mua550 is None else self.celadonite_mua550
+            shape = SHAPE[p] if self.celadonite_shape is None else self.celadonite_shape
+            return x * mua * np.asarray(shape, float)
         if p in SHAPE:
             return x * self.mua550_shape * np.asarray(SHAPE[p], float)
         return np.zeros(3)  # BLUE, WHITE: scattering only

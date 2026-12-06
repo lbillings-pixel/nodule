@@ -40,7 +40,7 @@ from nodule.render.record import plume_points
 from nodule.render.whiteopal import RIM_MM
 from nodule.rind import VOLCANIC, draw_rind_rgb, host_specks
 from nodule.specimen import Specimen, SpecimenCut, window_cut
-from nodule.stonetype import CEMENT_GREY_MN
+from nodule.stonetype import CEMENT_GREY_MN, OPAQUE_JASPER
 from nodule.variety import (
     MAX_SLOPE,
     Roughness,
@@ -70,30 +70,32 @@ LABEL_CHARS = 64  # characters per label line in a 400 px tile
 CEMENT_GREY_RGB = np.array([189.0, 190.0, 192.0])
 TINT = {"amethyst": np.array([1.0, 0.82, 1.08]), "smoky": np.array([0.72, 0.68, 0.64])}
 # Brown and green opaque jasper (ADR 0023): at jasper loadings the renderer shows agatesim's
-# plain IRON pigment dark brown and CELADONITE pale teal, where the stand-in shows red and
-# dark green. The look render sets its exposure per stone (`render.cutface.look_exposure`),
-# so a colour depends on the whole face: a whole stone is painted as it rendered, and a
-# fragment stone's pieces at PIECE_EXPOSURE, a red puddingstone's (fragment sheet 0 stone 9,
-# where both pigments imply 3.8; four fragment renders span 2.2-4.4). Green, the brightest,
-# sets a green fragment stone's exposure as on a whole green stone (2.2 on a green
-# breccia), so a green stone's own green pieces take the whole-stone colours. Anchors per
+# plain IRON pigment dark brown and CELADONITE (jasper's own, `nodule.stonetype`) mid
+# green, where the stand-in shows red and dark green. The look render sets its exposure per
+# stone (`render.cutface.look_exposure`), so a colour depends on the whole face: a whole
+# stone is painted as it rendered, and a fragment stone's pieces at PIECE_EXPOSURE, a red
+# puddingstone's (fragment sheet 0 stone 9, where both pigments implied 3.8; fragment
+# renders span 2.2-4.4). A green stone's own green pieces take the whole-stone colours: a
+# green breccia renders nearer a whole green stone's exposure (3.0 against 3.4-4.0) than 3.8
+# (runs/green-probe, option B: about 5 levels against 12). Other stones' green pieces come
+# within 2-14 levels at 3.8: each stone's own exposure is not modelled. Anchors per
 # pigment: (stone iron, rendered sRGB, look exposure), four plain jaspers,
-# runs/preview-colour (2026-12-05); between them linear light is interpolated over
-# impurity, clamped. Painted at impurity >= JASPER_PAINT_FROM only: white cement is IRON
-# at impurity 0, pieces carry 0.6 and more. Grey-black puddingstone pieces (MANGANESE,
+# runs/preview-colour (2026-12-05; green re-rendered with option B, 2026-12-06); between
+# them linear light is interpolated over impurity, clamped. Painted at impurity >=
+# JASPER_PAINT_FROM only: white cement is IRON at impurity 0, pieces carry 0.6 and more.
+# Grey-black puddingstone pieces (MANGANESE,
 # 0.35-0.6) render dark blue-grey where the stand-in shows brownish grey: anchors from
 # two pieces of fragment sheet 0 stone 7 (look exposure 2.88; their impurity read from
 # the stand-in's colours, runs/green-probe, 2026-12-06), painted within MN_PAINT_RANGE:
 # above grey cement's 0.05, below dendrites' 0.9. All `effective`.
 JASPER_RENDERED: dict[int, tuple[tuple[float, tuple[int, int, int], float], ...]] = {
     Pigment.IRON: ((0.725, (118, 82, 48), 5.84), (0.920, (117, 77, 46), 7.97)),
-    Pigment.CELADONITE: ((0.710, (105, 141, 127), 2.22), (0.944, (96, 132, 118), 2.39)),
+    Pigment.CELADONITE: ((0.710, (77, 111, 72), 3.38), (0.944, (72, 105, 67), 4.01)),
     Pigment.MANGANESE: ((0.362, (74, 80, 84), 2.88), (0.585, (56, 61, 62), 2.88)),
 }
 PIECE_EXPOSURE = 3.8
 JASPER_PAINT_FROM = 0.5
 MN_PAINT_RANGE = (0.3, 0.7)
-OPAQUE_JASPER = ("jasper", "brecciated-jasper", "puddingstone")
 
 
 def _linear(rgb: NDArray[np.float64]) -> NDArray[np.float64]:

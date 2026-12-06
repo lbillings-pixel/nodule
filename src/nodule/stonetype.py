@@ -37,6 +37,15 @@ Bands = Literal["none", "faint", "agate", "wall", "flat"]
 CARNELIAN_PHI = 2e-4
 CHALCEDONY_PHI = 4e-4
 JASPER_PHI = 6e-3
+# Green opaque jasper's celadonite (owner's option B, 2026-12-06, runs/green-probe): at the
+# agates' strength (mua550_shape 3.0) and Bishop's shape 1.5/1.0/1.8 it rendered pale teal,
+# "too light, not green enough". Opaque jasper takes three times the strength and a greener
+# shape, more blue absorption (2.5 where the source has 1.5), set BY EYE: `effective`,
+# *speculative* (no source here measures green jasper's pigment). Agate tints, plumes and
+# moss keep the source's (`render.materials.SHAPE`).
+JASPER_CELADONITE_MUA = 9.0
+JASPER_CELADONITE_SHAPE = (2.5, 1.0, 1.8)
+OPAQUE_JASPER: tuple[Kind, ...] = ("jasper", "brecciated-jasper", "puddingstone")
 
 # Carnelian banding (owner's observation, ADR 0023 choice 4): usually none, sometimes
 # faint and tight, rarely agate-like. The shares are an assumption.

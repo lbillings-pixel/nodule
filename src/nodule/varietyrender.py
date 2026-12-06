@@ -47,6 +47,7 @@ from nodule.render.record import STEPS, BandRecord
 from nodule.render.voidbox import VoidBox, build_void_box
 from nodule.sheet import dressed_look, dustiest, preview_rgb
 from nodule.specimen import Specimen, SpecimenCut, window_cut
+from nodule.stonetype import JASPER_CELADONITE_MUA, JASPER_CELADONITE_SHAPE, OPAQUE_JASPER
 from nodule.variety import StoneRecipe, build, cut_of, draw_sheet
 
 WHOLE_PX = 600  # pixels across the stone's box
@@ -159,13 +160,18 @@ def optics_for(r: StoneRecipe, base: OpticsTable | None = None) -> OpticsTable:
     a quartz-filled centre (`StoneRecipe.takes_milk`), on quartz after the early stage
     (clear early crystals are quartz too and stay clear). Tinted filled centres take a low
     level with their tint (owner, 2026-12-03, ADR 0019 s.6.12). White plumes or
-    rims (ADR 0019 s.13) at `white_transport` of the recipe's level."""
+    rims (ADR 0019 s.13) at `white_transport` of the recipe's level. Opaque jasper's
+    celadonite at its own strength and shape (`nodule.stonetype.JASPER_CELADONITE_MUA`)."""
     base = base or OpticsTable()
     phi = base.phi_iron_oxide * (CARNELIAN_LOADING if r.colour == "carnelian" else 1.0)
     if r.stone_type is not None:  # a type's own loading, absolute (ADR 0023), times any
         # scale `base` carries over the default table (the --phi-scale trial option)
         phi = r.stone_type.loading * (base.phi_iron_oxide / OpticsTable().phi_iron_oxide)
     out = replace(base, hematite_red_k=HEMATITE_RED_K, phi_iron_oxide=phi)
+    if r.stone_type is not None and r.stone_type.kind in OPAQUE_JASPER:  # green jasper's own
+        out = replace(
+            out, celadonite_mua550=JASPER_CELADONITE_MUA, celadonite_shape=JASPER_CELADONITE_SHAPE
+        )
     first = math.ceil(STAGE * STEPS - 1e-9)
     if r.takes_milk:
         out = replace(out, milk_mus=milk_mus(r.milk), milk_from=first)

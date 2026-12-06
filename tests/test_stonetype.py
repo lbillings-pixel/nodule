@@ -8,6 +8,7 @@ from agatesim.fields import Phase, Pigment
 from agatesim.volume.config import SliceConfig, SolidConfig
 
 import nodule.sheet
+from nodule.render.materials import SHAPE, OpticsTable
 from nodule.render.record import BandRecord
 from nodule.sheet import JASPER_RENDERED, jasper_rgb, preview_rgb
 from nodule.specimen import SpecimenCut
@@ -16,10 +17,13 @@ from nodule.stonetype import (
     CARNELIAN_PHI,
     CRACK_HALO_MM,
     FAINT_BAND_MM,
+    JASPER_CELADONITE_MUA,
+    JASPER_CELADONITE_SHAPE,
     JASPER_PALETTES,
     JASPER_PHI,
     JASPER_TRANSLUCENCY,
     KINDS,
+    OPAQUE_JASPER,
     UNBANDED_CONTRAST,
     StoneType,
     draw_type,
@@ -121,6 +125,33 @@ def test_type_rules_palette_bands_and_loading() -> None:
     assert optics_for(plain(stone_type=jasper)).phi_iron_oxide == JASPER_PHI
 
 
+def test_green_jasper_celadonite_on_opaque_jasper_only() -> None:
+    """Opaque jasper takes its own celadonite (owner's option B, 2026-12-06): three times
+    the strength, a greener shape. Negative controls: an agate, a carnelian and banded
+    jasper keep the source's celadonite, and jasper's other shape pigment (violet) and
+    manganese do not move."""
+    x = 0.8
+    source = OpticsTable().pigment_mua(Pigment.CELADONITE, x)
+    np.testing.assert_allclose(source, x * 3.0 * np.array(SHAPE[Pigment.CELADONITE]))
+    for kind in OPAQUE_JASPER:
+        t = draw_type(np.random.default_rng(0), kind, flat_ok=True)
+        o = optics_for(plain(stone_type=t))
+        np.testing.assert_allclose(
+            o.pigment_mua(Pigment.CELADONITE, x),
+            x * JASPER_CELADONITE_MUA * np.array(JASPER_CELADONITE_SHAPE),
+        )
+        for p in (Pigment.VIOLET, Pigment.MANGANESE):
+            np.testing.assert_array_equal(o.pigment_mua(p, x), OpticsTable().pigment_mua(p, x))
+    banded = draw_type(np.random.default_rng(0), "banded-jasper", flat_ok=True)
+    for r in (plain(), plain(stone_type=carnelian(0.03)), plain(stone_type=banded)):
+        np.testing.assert_array_equal(optics_for(r).pigment_mua(Pigment.CELADONITE, x), source)
+    green = optics_for(
+        plain(stone_type=draw_type(np.random.default_rng(0), "jasper", flat_ok=True))
+    )
+    mua = green.pigment_mua(Pigment.CELADONITE, x)
+    assert mua[0] > mua[2] > mua[1]  # greener: blue absorbed most, green least
+
+
 def test_translucency_scale_is_exact_on_chalcedony_only() -> None:
     """Exact-mixture control: the type's scale multiplies the chalcedony's
     translucency and nothing else (same type, scale 1 against 0.5)."""
@@ -198,12 +229,12 @@ def test_jasper_render_colours_hit_their_anchors() -> None:
         for x, rgb, _ in anchors:
             got = jasper_rgb(pigment, np.array([x]), pieces=False)[0]
             np.testing.assert_allclose(got, rgb, atol=0.5)
-    # pieces at the puddingstone's exposure: brown darker, green lighter than whole stones
+    # pieces at the puddingstone's exposure: brown darker than whole stones; green (option
+    # B) renders at about the pieces' exposure whole, so its pieces stay close
     x = np.array([0.8])
     assert (jasper_rgb(Pigment.IRON, x, True) < jasper_rgb(Pigment.IRON, x, False)).all()
-    assert (
-        jasper_rgb(Pigment.CELADONITE, x, True) > jasper_rgb(Pigment.CELADONITE, x, False)
-    ).all()
+    green = jasper_rgb(Pigment.CELADONITE, x, True) - jasper_rgb(Pigment.CELADONITE, x, False)
+    assert np.abs(green).max() < 6
 
 
 def test_brown_and_green_jasper_preview_as_rendered(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -229,4 +260,5 @@ def test_brown_and_green_jasper_preview_as_rendered(monkeypatch: pytest.MonkeyPa
         chal = (cut.inside & (cut.fields.phase == Phase.CHALCEDONY))[::-1]
         assert chal.sum() > 1000
         np.testing.assert_array_equal(np.median(painted[shade][chal], axis=0), want)
-        assert np.abs(stand_in[shade][chal].astype(int) - want).max() > 30  # it did change
+        # it did change (the stand-in's dark green is now within about 6 levels of the render)
+        assert np.abs(stand_in[shade][chal].astype(int) - want).max() >= 3

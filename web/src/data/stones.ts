@@ -24,6 +24,7 @@ export interface MadeStone {
   recipe_json: string;
   png: string; // base64 PNG: the quick-preview face, exactly as the harness draws it
   cutout: string; // base64 PNG with the host made transparent, and the polished sheen
+  library?: boolean; // from the phone library, drawn ahead of time (maker/library.ts)
   polish?: string; // base64 grey PNG over the cut-out: 255 polished, 128 matte (stones made before 2026-12-07 lack it)
   box: [number, number, number, number] | null;
   size_mm: number;

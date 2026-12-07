@@ -6,6 +6,7 @@ import {
   type Family, type MadeStone, type StoneAddress,
 } from "../data/stones";
 import { Cancelled, maker } from "../maker/client";
+import { inLibrary, libraryAddress, libraryStone, usesLibrary } from "../maker/library";
 import { EtaSmoother, friendly } from "../maker/progress";
 import { BOOT_LABELS, overall } from "../maker/protocol";
 import { $, onLeave, params } from "../ui/dom";
@@ -16,12 +17,17 @@ import { shareStone, toast } from "../ui/toast";
 const SAMPLE: Record<Family, string> = { a: "a102-05", t: "t2-06", f: "f0-05" };
 
 const random = (): number => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32;
-export const pngUrl = (b64: string): string => `data:image/png;base64,${b64}`;
+// a library stone's cut-out is a WebP (base64 "UklGR": RIFF), a made one's a PNG
+export const pngUrl = (b64: string): string => `data:image/${b64.startsWith("UklGR") ? "webp" : "png"};base64,${b64}`;
+const LIBRARY_NOTE =
+  "On phones, stones come from a library drawn ahead of time: the same stones a desktop draws from their numbers. Open Nodule on a desktop to draw any number.";
 
 export async function studio(arg?: string): Promise<HTMLElement> {
   const pre = arg ? parseId(decodeURIComponent(arg)) : null;
   let family: Family = pre?.family ?? "a";
   let address: StoneAddress = pre ?? randomAddress(family, random(), random());
+  // phones show stones drawn ahead of time (owner, 2026-12-07; maker/library.ts)
+  const lib = usesLibrary();
   const stones = await cabinet();
   const thumb = (f: Family): string => {
     const s = stones.find((x) => x.id === SAMPLE[f]) ?? stones.find((x) => x.id.startsWith(f));
@@ -68,7 +74,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
         <button class="btn lamp" id="draw">Draw this stone <span class="arrow">→</span></button>
         <button class="btn" id="cancel" hidden>Stop</button>
       </div>
-      <p class="note reveal" style="animation-delay:.38s" id="note">Most stones take a quarter of a minute to a minute here; a few take up to four. The first one also fetches the tools, once. Nothing you make leaves this device.</p>
+      <p class="note reveal" style="animation-delay:.38s" id="note">${lib ? LIBRARY_NOTE : "Most stones take a quarter of a minute to a minute here; a few take up to four. The first one also fetches the tools, once. Nothing you make leaves this device."}</p>
       <div class="error" id="error" hidden></div>
     </aside>`;
 
@@ -115,17 +121,21 @@ export async function studio(arg?: string): Promise<HTMLElement> {
       drawBtn.disabled = true;
     }
   });
-  $("#dice", el)!.addEventListener("click", () => setAddress(randomAddress(family, random(), random())));
+  // a new number: any on a desktop; on a phone, one of the library's (any, without one)
+  const newAddress = async (): Promise<StoneAddress> =>
+    (lib ? await libraryAddress(family, random()) : null) ?? randomAddress(family, random(), random());
+  if (lib && !pre) void newAddress().then(setAddress);
+  $("#dice", el)!.addEventListener("click", () => void newAddress().then(setAddress));
   el.querySelectorAll<HTMLButtonElement>(".choice button").forEach((b) =>
     b.addEventListener("click", () => {
       family = b.dataset.f as Family;
       el.querySelectorAll<HTMLButtonElement>(".choice button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      setAddress(randomAddress(family, random(), random()));
+      void newAddress().then(setAddress);
     }),
   );
 
   // warm the worker as soon as someone opens the workbench: the downloads start now
-  if (!params().has("cold")) void maker.warm().catch(() => {});
+  if (!lib && !params().has("cold")) void maker.warm().catch(() => {});
 
   let ticker = 0;
   const show = (a: StoneAddress): void => {
@@ -144,8 +154,19 @@ export async function studio(arg?: string): Promise<HTMLElement> {
     plateNo.textContent = catalogueNo(formatId(a));
   };
 
+  let fetching = false;
+  // a library stone: fetched, not made (the dial fills as it arrives)
+  const fromLibrary = async (a: StoneAddress): Promise<{ stone: MadeStone; seconds: number }> => {
+    if (!(await inLibrary(a))) throw new Error("This number is not in the phone library. Open Nodule on a desktop to draw any number.");
+    setDial(dial, 0.4);
+    const stone = await libraryStone(a);
+    setDial(dial, 1);
+    return { stone, seconds: 0 };
+  };
+
   const draw = async (): Promise<void> => {
-    if (maker.busy) return;
+    if (maker.busy || fetching) return;
+    fetching = lib;
     const a = address;
     show(a);
     const t0 = performance.now();
@@ -160,7 +181,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
     ticker = window.setInterval(tick, 500);
     tick();
     try {
-      const { stone, seconds } = await maker.make(a, (p) => {
+      const { stone, seconds } = lib ? await fromLibrary(a) : await maker.make(a, (p) => {
         const f = overall(p.boot, p.fraction);
         if (f > last.f) last.f = f;
         setDial(dial, last.f);
@@ -191,6 +212,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
       pct.textContent = "";
       setDial(dial, 0);
     } finally {
+      fetching = false;
       clearInterval(ticker);
       const hadFocus = document.activeElement === cancelBtn;
       drawBtn.hidden = false;
@@ -209,7 +231,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
     el.dataset.state = "done";
     pct.innerHTML = "";
     stageNo.textContent = `Drawn in ${duration(wall)}`;
-    label.textContent = "A quick preview, drawn on this device.";
+    label.textContent = s.library ? "A quick preview, drawn ahead of time." : "A quick preview, drawn on this device.";
     // a 10 mm bar at the bench's scale (the picture is contained in the well)
     img.onload = () => {
       const well = $(".well", el)!.getBoundingClientRect();
@@ -230,7 +252,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
         <button class="btn quiet" id="again">Draw another</button>
       </div>
       <div class="provenance reveal" style="animation-delay:.32s">${drawnMark()}<div><strong>Drawn by Nodule, not found.</strong> A quick preview: flat colours, no light passing through. Nothing in it is evidence of how a real stone formed.</div></div>
-      <div class="eyebrow recipe reveal" style="animation-delay:.38s">In your browser: ${duration(inWorker)} · recipe ${s.times.recipe_s ?? "–"} s · growth ${s.times.build_s ?? "–"} s · face ${s.times.face_s ?? "–"} s</div>`;
+      <div class="eyebrow recipe reveal" style="animation-delay:.38s">${s.library ? "From the phone library, drawn ahead of time" : "In your browser"}: ${s.library ? "" : `${duration(inWorker)} · `}recipe ${s.times.recipe_s ?? "–"} s · growth ${s.times.build_s ?? "–"} s · face ${s.times.face_s ?? "–"} s</div>`;
     $("#keep", result)!.addEventListener("click", async (ev) => {
       const b = ev.currentTarget as HTMLButtonElement;
       await drawer.keep(s);
@@ -241,8 +263,10 @@ export async function studio(arg?: string): Promise<HTMLElement> {
     });
     $("#share", result)!.addEventListener("click", () => void shareStone(s.id));
     $("#again", result)!.addEventListener("click", () => {
-      setAddress(randomAddress(family, random(), random()));
-      void draw();
+      void newAddress().then((a) => {
+        setAddress(a);
+        void draw();
+      });
     });
     history.replaceState(null, "", `#/make/${s.id}`);
   };
@@ -251,8 +275,10 @@ export async function studio(arg?: string): Promise<HTMLElement> {
   benchGo.addEventListener("click", () => {
     if (maker.busy) maker.cancel();
     else if (el.dataset.state === "done") {
-      setAddress(randomAddress(family, random(), random()));
-      void draw();
+      void newAddress().then((x) => {
+        setAddress(x);
+        void draw();
+      });
     } else void draw();
   });
   cancelBtn.addEventListener("click", () => maker.cancel());

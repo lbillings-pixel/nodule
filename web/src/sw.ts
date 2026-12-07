@@ -1,0 +1,97 @@
+// The service worker: a return visit downloads nothing and the workbench works offline.
+// Built by the `serviceWorker` plugin in vite.config.ts, which compiles this file to
+// sw.js and fills in VERSION and SHELL from the build.
+//
+// Caches:
+// - shell (one per build): index.html, the app's hashed scripts, styles and fonts;
+//   older builds' shells are deleted when a new worker takes over.
+// - runtime: Pyodide and its packages from the CDN (their URLs carry Pyodide's
+//   version, so they never change), and the generator zip (its name carries a hash of
+//   its contents; older zips are dropped when a new one is stored).
+// - gallery: the cabinet's pictures and volumes, kept as they are seen.
+/// <reference lib="webworker" />
+export {};
+
+declare const __VERSION__: string;
+declare const __SHELL__: string[];
+declare const __PYODIDE__: string;
+
+const sw = self as unknown as ServiceWorkerGlobalScope;
+const SHELL_CACHE = `nodule-shell-${__VERSION__}`;
+const RUNTIME_CACHE = "nodule-runtime";
+const GALLERY_CACHE = "nodule-gallery";
+const GENERATOR = /^gen\/generator-[0-9a-f]+\.zip$/;
+const scope = new URL(sw.registration.scope);
+
+sw.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(SHELL_CACHE).then((c) => c.addAll(__SHELL__.map((p) => new URL(p, scope).href))));
+});
+
+sw.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const name of await caches.keys())
+        if (name.startsWith("nodule-shell-") && name !== SHELL_CACHE) await caches.delete(name);
+      await sw.clients.claim(); // so a first visit's own downloads are kept too
+    })(),
+  );
+});
+
+sw.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.href.startsWith(__PYODIDE__)) return event.respondWith(cacheFirst(req, RUNTIME_CACHE));
+  if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
+  const rel = url.pathname.slice(scope.pathname.length);
+  if (GENERATOR.test(rel)) return event.respondWith(cacheFirst(req, RUNTIME_CACHE, dropOldGenerators));
+  if (rel.startsWith("app/")) return event.respondWith(cacheFirst(req, SHELL_CACHE));
+  if (rel.startsWith("assets/")) return event.respondWith(staleWhileRevalidate(req, GALLERY_CACHE));
+  if (req.mode === "navigate" || rel === "" || rel === "index.html" || rel === "gen/manifest.json")
+    return event.respondWith(networkFirst(req, SHELL_CACHE));
+});
+
+async function cacheFirst(req: Request, name: string, after?: (c: Cache, url: string) => Promise<void>): Promise<Response> {
+  const cache = await caches.open(name);
+  const hit = await cache.match(req, { ignoreVary: true });
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok && (res.type === "basic" || res.type === "cors")) {
+    await cache.put(req, res.clone());
+    if (after) await after(cache, req.url);
+  }
+  return res;
+}
+
+async function networkFirst(req: Request, name: string): Promise<Response> {
+  const cache = await caches.open(name);
+  try {
+    const res = await fetch(req);
+    if (res.ok) await cache.put(req.mode === "navigate" ? new URL("index.html", scope).href : req, res.clone());
+    return res;
+  } catch (err) {
+    const key = req.mode === "navigate" ? new URL("index.html", scope).href : req;
+    const hit = await cache.match(key, { ignoreSearch: true });
+    if (hit) return hit;
+    throw err;
+  }
+}
+
+async function staleWhileRevalidate(req: Request, name: string): Promise<Response> {
+  const cache = await caches.open(name);
+  const hit = await cache.match(req);
+  const fresh = fetch(req).then(async (res) => {
+    if (res.ok && res.status === 200) await cache.put(req, res.clone());
+    return res;
+  });
+  if (hit) {
+    fresh.catch(() => undefined);
+    return hit;
+  }
+  return fresh;
+}
+
+async function dropOldGenerators(cache: Cache, keep: string): Promise<void> {
+  for (const r of await cache.keys())
+    if (r.url !== keep && GENERATOR.test(new URL(r.url).pathname.slice(scope.pathname.length))) await cache.delete(r);
+}

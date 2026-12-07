@@ -2,8 +2,12 @@
 // size, wait, screenshot, evaluate, and print every console line and exception (the
 // page's and its workers'). Kills only the Chrome it started.
 // usage: node web/tools/cdp.mjs plan.json
-// plan: { profile, timeout_s, steps: [{ url, w, h, mobile, wait_ms, shot, eval, until }] }
+// plan: { profile, timeout_s, args?, steps: [{ url, w, h, mobile, wait_ms, shot, eval, until, net }] }
 //   until: a JS expression polled every second until truthy (or the timeout)
+//   args: extra Chrome switches (e.g. a dead proxy to test offline use)
+//   net: print the network tally since the last `net` step (page, its workers and the
+//   service worker; bytes counted only for responses that did not come from the
+//   service worker or the HTTP cache), then reset it
 import { spawn, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,7 +18,7 @@ mkdirSync(plan.profile, { recursive: true });
 const portFile = join(plan.profile, "DevToolsActivePort");
 if (existsSync(portFile)) rmSync(portFile);
 const chrome = spawn(CHROME, ["--headless=new", `--user-data-dir=${plan.profile}`, "--no-first-run", "--disable-extensions",
-  "--remote-debugging-port=0", "--hide-scrollbars", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "about:blank"], { stdio: "ignore" });
+  "--remote-debugging-port=0", "--hide-scrollbars", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", ...(plan.args ?? []), "about:blank"], { stdio: "ignore" });
 process.on("uncaughtException", (e) => { console.log("cdp error", e?.message ?? e); kill(); process.exit(1); });
 const kill = () => { try { execFileSync("taskkill", ["/T", "/F", "/PID", String(chrome.pid)], { stdio: "ignore" }); } catch {} };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -36,13 +40,25 @@ try {
     ws.send(JSON.stringify({ id: n, method, params, sessionId }));
   });
   const enableSession = async (sid, kind) => {
-    await send("Runtime.enable", {}, sid);
-    if (kind === "page") {
-      await send("Page.enable", {}, sid);
-      await send("Log.enable", {}, sid);
-    }
-    await send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, sid).catch(() => {});
-    await send("Runtime.runIfWaitingForDebugger", {}, sid).catch(() => {});
+    // sent together, in order, without waiting on each (a paused service worker
+    // answers some of them only once it runs)
+    const calls = [send("Runtime.enable", {}, sid), send("Network.enable", {}, sid)];
+    if (kind === "page") calls.push(send("Page.enable", {}, sid), send("Log.enable", {}, sid));
+    if (kind !== "service_worker") calls.push(send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, sid));
+    calls.push(send("Runtime.runIfWaitingForDebugger", {}, sid));
+    await Promise.allSettled(calls);
+  };
+  const net = new Map(); // `${session} ${request}` -> { url, sw, cache, bytes, failed }
+  const tally = () => {
+    const all = [...net.values()];
+    // one entry per URL: a request a service worker passes on shows in both sessions
+    const urls = new Map();
+    for (const r of all.filter((r) => !r.sw && !r.cache && !r.failed && r.url.startsWith("http")))
+      if ((urls.get(r.url)?.bytes ?? -1) < (r.bytes ?? 0)) urls.set(r.url, r);
+    const byNet = [...urls.values()];
+    const bytes = byNet.reduce((a, r) => a + (r.bytes ?? 0), 0);
+    const big = byNet.sort((a, b) => (b.bytes ?? 0) - (a.bytes ?? 0)).slice(0, plan.net_top ?? 6).map((r) => `${r.url.split("/").pop()?.slice(0, 40)} ${((r.bytes ?? 0) / 1e6).toFixed(2)}`);
+    return `requests ${all.length}, from service worker ${all.filter((r) => r.sw).length}, from HTTP cache ${all.filter((r) => r.cache).length}, failed ${all.filter((r) => r.failed).length}, over the network ${byNet.length} URLs (${(bytes / 1e6).toFixed(2)} MB) ${big.join("; ")}`;
   };
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
@@ -53,6 +69,16 @@ try {
       return;
     }
     const who = m.sessionId === page ? "page" : "worker";
+    const key = `${m.sessionId} ${m.params?.requestId}`;
+    if (m.method === "Network.requestWillBeSent") net.set(key, { url: m.params.request.url });
+    else if (m.method === "Network.responseReceived" && net.has(key))
+      Object.assign(net.get(key), { sw: m.params.response.fromServiceWorker, cache: m.params.response.fromDiskCache || m.params.response.fromPrefetchCache });
+    else if (m.method === "Network.loadingFinished" && net.has(key)) net.get(key).bytes = m.params.encodedDataLength;
+    else if (m.method === "Network.loadingFailed" && net.has(key)) net.get(key).failed = true;
+    else if (m.method === "Target.targetCreated" && m.params.targetInfo.type === "service_worker")
+      send("Target.attachToTarget", { targetId: m.params.targetInfo.targetId, flatten: true })
+        .then((r) => { console.log(`${stamp()} [attach service_worker]`); return enableSession(r.sessionId, "service_worker"); })
+        .catch(() => {});
     if (m.method === "Runtime.consoleAPICalled")
       console.log(`${stamp()} [${who} ${m.params.type}]`, m.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 2000));
     else if (m.method === "Runtime.exceptionThrown")
@@ -63,6 +89,7 @@ try {
       enableSession(m.params.sessionId, m.params.targetInfo.type).catch((e) => console.log("attach failed", e.message));
     }
   };
+  if (plan.sw_net) await send("Target.setDiscoverTargets", { discover: true }); // also the service worker's own fetches
   const { targetId } = await send("Target.createTarget", { url: "about:blank" });
   page = (await send("Target.attachToTarget", { targetId, flatten: true })).sessionId;
   await enableSession(page, "page");
@@ -84,6 +111,10 @@ try {
     if (s.eval) {
       const r = await send("Runtime.evaluate", { expression: s.eval, returnByValue: true, awaitPromise: true }, page);
       console.log(`${stamp()} [eval]`, JSON.stringify(r.result?.value ?? r.exceptionDetails?.text).slice(0, 4000));
+    }
+    if (s.net) {
+      console.log(`${stamp()} [net] ${tally()}`);
+      net.clear();
     }
     if (s.shot) {
       const r = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: Boolean(s.full) }, page);

@@ -5,7 +5,7 @@ import type { Download, FromWorker, ToWorker } from "./protocol";
 
 declare const self: DedicatedWorkerGlobalScope;
 
-const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+import { PYODIDE } from "./runtime";
 const PACKAGES = ["numpy", "scipy", "pydantic", "pillow", "tomli-w"];
 
 interface PyProxy {

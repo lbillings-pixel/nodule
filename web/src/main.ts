@@ -79,3 +79,9 @@ addEventListener("error", (e) => report({ error: `window: ${e.message}` }));
 addEventListener("unhandledrejection", (e) => report({ error: `promise: ${String(e.reason)}` }));
 addEventListener("hashchange", () => void route());
 void route();
+
+// The service worker keeps the app, Pyodide and the generator for later visits and for
+// use offline (src/sw.ts). Only in a build: the dev server serves modules unbundled.
+// ?nosw leaves it out, to measure a visit without it.
+if (import.meta.env.PROD && "serviceWorker" in navigator && !new URLSearchParams(location.search).has("nosw"))
+  navigator.serviceWorker.register("./sw.js").catch((e: unknown) => report({ error: `service worker: ${String(e)}` }));

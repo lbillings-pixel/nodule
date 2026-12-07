@@ -100,6 +100,12 @@ nothing by themselves; the options below are for the owner.
   out within a few cm; (b) breccia: a dark matrix as a second cement colour; (c)
   puddingstone: larger pebbles (8-20 mm), grey-brown flint pieces with darker or paler
   rims, a granular sandy matrix that may be yellowish; (d) keep all as built.
+- *Owner's choice (2026-12-06):* build (a), (b) and (c). The puddingstone of (c) is a
+  second kind of puddingstone beside the one already built, not a replacement: 'there
+  are a great many types and we needn't have all of them, but having a couple would be
+  nice.' Rates and looks to be shown on look sheets before any render (not yet built).
+  This is a scope change past the freeze of [ADR 0024](0024-feature-freeze-and-the-app.md)
+  s.1, made by the owner.
 
 ## The owner's choices (2026-12-05)
 

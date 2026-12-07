@@ -63,6 +63,12 @@ and memory; anything the app needs to show, package or explain the stones.
 and picture jasper, non-chalcedony stones); the look-alike (tabled); bands as signals,
 the blind trial, the realism score (deferred, not dropped).
 
+*Scope change (owner, 2026-12-06):* three additions from the papers read for ADR 0023
+are let in past the freeze: wider banded-jasper bands that fade out, a dark breccia
+matrix, and a second kind of puddingstone (flint pebbles in a sandy matrix). See ADR 0023,
+'Read 2026-12-06'. They may change the stones existing seeds draw; no seed is published
+yet.
+
 **The open look leads** (hollows drawn as grey crystal patches, plumes as small wall
 clumps, two filled centres unnamed): options are (a) fix them before the freeze, (b)
 carry them as allowed look fixes after it. *Recommendation: (b);* none blocks the app.

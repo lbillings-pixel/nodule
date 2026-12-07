@@ -60,19 +60,19 @@ def test_masks_survive_their_png() -> None:
     assert np.array_equal(pb, b)
 
 
-def test_polish_mask_takes_stone_minus_cement_and_never_host_or_void() -> None:
-    phase = np.array([[Phase.HOST, Phase.CHALCEDONY, Phase.QUARTZ, Phase.VOID, Phase.CHALCEDONY]],
-                     np.uint8)  # fmt: skip
-    inside = np.array([[False, True, True, True, True]])
+def test_polish_mask_takes_stone_and_inclusions_minus_cement_never_host_or_void() -> None:
+    phase = np.array([[Phase.HOST, Phase.CHALCEDONY, Phase.QUARTZ, Phase.VOID, Phase.CHALCEDONY,
+                       Phase.INCLUSION]], np.uint8)  # fmt: skip
+    inside = np.array([[False, True, True, True, True, True]])
     cut = cast(SpecimenCut, SimpleNamespace(fields=SimpleNamespace(phase=phase), inside=inside))
     pol, mat = polish.polish_mask(cut)
-    assert pol.tolist() == [[False, True, True, False, True]]
+    assert pol.tolist() == [[False, True, True, False, True, True]]
     assert not mat.any()
-    cement = np.array([[True, False, False, False, True]])
+    cement = np.array([[True, False, False, False, True, False]])
     pol, mat = polish.polish_mask(cut, cement)
-    assert pol.tolist() == [[False, True, True, False, False]]
+    assert pol.tolist() == [[False, True, True, False, False, True]]
     # cement outside the stone is not matte stone
-    assert mat.tolist() == [[False, False, False, False, True]]
+    assert mat.tolist() == [[False, False, False, False, True, False]]
 
 
 def test_stone_masks_find_a_flint_stones_sand_and_none_on_a_banded_jasper() -> None:

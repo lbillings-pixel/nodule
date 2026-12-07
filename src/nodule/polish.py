@@ -52,10 +52,11 @@ EDGE_BLUR_PX = 0.7  # the masks' edges softened, as the picture's own edges are
 def polish_mask(cut: SpecimenCut, cement: Mask | None = None) -> tuple[Mask, Mask]:
     """(polished, matte) over a cut, in the cut's row order (rows up the plane; flip for
     a picture). Polished: the stone's chalcedony and quartz (agate, jasper, chalcedony,
-    flint pieces); matte: `cement` (a fragment stone's cement or sand, inside the stone).
+    flint pieces) and what they hold (moss, dendrites, tubes: polished with them);
+    matte: `cement` (a fragment stone's cement or sand, inside the stone).
     The host, its rind and hollows take neither."""
     ph = cut.fields.phase
-    stone = cut.inside & ((ph == Phase.CHALCEDONY) | (ph == Phase.QUARTZ))
+    stone = cut.inside & np.isin(ph, (Phase.CHALCEDONY, Phase.QUARTZ, Phase.INCLUSION))
     matte = np.zeros_like(cut.inside) if cement is None else cut.inside & cement
     return stone & ~matte, matte
 

@@ -65,9 +65,14 @@ puddingstone). Random numbers use sheets from 10 000 up.
 
 ### Round 2 (2026-12-07, after the paper features; same PC, same caveat)
 
-- Service worker, stone T101-02: first visit 27.5 MB over the network, first stone at
-  18.1 s; return visit 0.29 MB (three sample thumbnails refreshed in the background,
-  small JSON), 17.0 s; with the network cut (dead proxy), a stone is still made.
+- Service worker, stone T101-02: after one visit its caches hold every Pyodide file,
+  package and the generator; with the HTTP cache cleared and the network cut (dead
+  proxy), stones are still made (T0-05, F0-05, F0-01, A103-05). A return visit, back
+  to back with and without it: 13.3-13.8 s to the stone either way; over the network
+  0.29 MB with it (the three sample thumbnails and small JSON, refreshed in the
+  background) against 2.36 MB without (this test server forbids HTTP caching of its
+  own files; the CDN's came from the HTTP cache). Start-up, not download, is what a
+  return visit waits on.
 - Start-up on a return visit: Pyodide 1.8 s, packages 2.4 s, Nodule's imports
   5.1-5.6 s (in a page, without the worker: libraries 1.7 s, Nodule and agatesim 1.8 s;
   most of the latter is scipy.optimize, sparse, integrate, linalg and spatial, which

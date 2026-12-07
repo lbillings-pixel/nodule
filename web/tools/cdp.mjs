@@ -58,7 +58,7 @@ try {
     const byNet = [...urls.values()];
     const bytes = byNet.reduce((a, r) => a + (r.bytes ?? 0), 0);
     const big = byNet.sort((a, b) => (b.bytes ?? 0) - (a.bytes ?? 0)).slice(0, plan.net_top ?? 6).map((r) => `${r.url.split("/").pop()?.slice(0, 40)} ${((r.bytes ?? 0) / 1e6).toFixed(2)}`);
-    return `requests ${all.length}, from service worker ${all.filter((r) => r.sw).length}, from HTTP cache ${all.filter((r) => r.cache).length}, failed ${all.filter((r) => r.failed).length}, over the network ${byNet.length} URLs (${(bytes / 1e6).toFixed(2)} MB) ${big.join("; ")}`;
+    return `requests ${all.length}, from service worker ${all.filter((r) => r.sw).length}, from HTTP cache ${all.filter((r) => r.cache).length}, failed ${all.filter((r) => r.failed).length} [${[...new Set(all.filter((r) => r.failed).map((r) => r.url.split("/").slice(-2).join("/").slice(0, 50)))].join(", ")}], over the network ${byNet.length} URLs (${(bytes / 1e6).toFixed(2)} MB) ${big.join("; ")}`;
   };
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
@@ -100,6 +100,7 @@ try {
       await send("Page.navigate", { url: s.url }, page);
       console.log(`${stamp()} [nav] ${s.url}`);
     }
+    if (s.cdp) console.log(`${stamp()} [cdp] ${s.cdp[0]}`, JSON.stringify(await send(s.cdp[0], s.cdp[1] ?? {}, page)).slice(0, 200)); // e.g. ["Network.clearBrowserCache"]
     if (s.wait_ms) await sleep(s.wait_ms);
     for (const key of s.keys ?? []) {
       // a key press: "Tab", "Shift+Tab", "Enter", " ", "ArrowRight", "Escape"

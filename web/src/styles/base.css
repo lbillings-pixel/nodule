@@ -14,6 +14,8 @@ a { color: inherit; text-decoration: none; }
 button, input { font: inherit; color: inherit; }
 button { background: none; border: 0; cursor: pointer; padding: 0; }
 :focus-visible { outline: 1px solid var(--lamp); outline-offset: 4px; border-radius: 2px; }
+/* headings and the page take focus only to move a reader along: no ring */
+[tabindex="-1"]:focus-visible { outline: none; }
 img { display: block; }
 
 /* the grain of the room: a whisper of noise so black isn't flat */

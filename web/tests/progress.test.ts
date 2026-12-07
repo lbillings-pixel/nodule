@@ -35,6 +35,14 @@ describe("time left", () => {
     }
     expect(shown).toBeLessThan(20 + 0.5 * 20);
   });
+  it("never jumps up by more than two seconds, even after a quiet stretch", () => {
+    const e = new EtaSmoother();
+    e.update(30, 0);
+    e.update(30, 1000);
+    const before = e.current(16_000)!; // 15 s with no report: counted down
+    const after = e.update(200, 16_000)!;
+    expect(after - before).toBeLessThanOrEqual(2 + 1e-9);
+  });
   it("is moved by time, not by how many reports arrive", () => {
     const burst = new EtaSmoother();
     burst.update(100, 0);

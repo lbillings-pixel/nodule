@@ -23,8 +23,21 @@ const GALLERY_CACHE = "nodule-gallery";
 const GENERATOR = /^gen\/generator-(pyc-)?[0-9a-f]+\.zip$/; // source, or compiled
 const scope = new URL(sw.registration.scope);
 
+// Kept at install too, because a first visit asks for them before this worker takes
+// over: the generator's manifest and the gallery's index. Each is optional (a build
+// without the gallery has no index), so a failure does not stop the install.
+const EXTRAS: [string, string][] = [
+  ["gen/manifest.json", SHELL_CACHE],
+  ["assets/stones.json", GALLERY_CACHE],
+];
+
 sw.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(SHELL_CACHE).then((c) => c.addAll(__SHELL__.map((p) => new URL(p, scope).href))));
+  event.waitUntil(
+    (async () => {
+      await (await caches.open(SHELL_CACHE)).addAll(__SHELL__.map((p) => new URL(p, scope).href));
+      for (const [path, name] of EXTRAS) await (await caches.open(name)).add(new URL(path, scope).href).catch(() => undefined);
+    })(),
+  );
 });
 
 sw.addEventListener("activate", (event) => {

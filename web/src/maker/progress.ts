@@ -29,11 +29,13 @@ export function friendly(label: string): string {
  * longer than its share makes them climb, then fall), so: between reports the time
  * counts down; a report moves it toward the new estimate gradually in time (TAU_S, so
  * a burst of reports moves it no more than one), and it may climb by at most RISE
- * seconds per second, a net drift up of half a second a second at worst. Shown only
+ * seconds per second (a net drift up of half a second a second at worst) and never
+ * by more than STEP at once, even after a long quiet stretch. Shown only
  * from the second estimate on. */
 export class EtaSmoother {
   static readonly TAU_S = 10;
   static readonly RISE = 1.5;
+  static readonly STEP = 2; // the most the shown time may jump up at once, in seconds
   private est: number | null = null;
   private at = 0;
   private n = 0;
@@ -48,7 +50,7 @@ export class EtaSmoother {
       const cur = Math.max(0, this.est - dt);
       let next = cur + (1 - Math.exp(-dt / EtaSmoother.TAU_S)) * (raw - cur);
       if (this.n === 1) next = cur + 0.5 * (raw - cur); // the first two meet half way
-      this.est = Math.max(0, Math.min(next, cur + EtaSmoother.RISE * dt));
+      this.est = Math.max(0, Math.min(next, cur + Math.min(EtaSmoother.RISE * dt, EtaSmoother.STEP)));
     }
     this.at = now;
     this.n += 1;

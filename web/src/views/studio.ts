@@ -197,7 +197,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
       cancelBtn.hidden = true;
       // after a stone, focus goes to its name; after a stop or an error, back to Draw
       const heading = $("#result h2", el);
-      if (el.dataset.state === "done" && heading && (hadFocus || document.activeElement === document.body)) heading.focus();
+      if (el.dataset.state === "done" && heading && hadFocus) heading.focus();
       else if (hadFocus) drawBtn.focus();
       benchGo.textContent = el.dataset.state === "done" ? "Another" : "Draw";
     }

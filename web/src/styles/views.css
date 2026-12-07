@@ -163,6 +163,9 @@
   .page-head { grid-template-columns: 1fr; }
   .page-head > div:last-child { justify-items: start !important; }
   .cabinet { grid-template-columns: 1fr 1fr; gap: 36px 16px; }
+  .drawers { flex-wrap: nowrap; overflow-x: auto; margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); padding-left: var(--gutter); padding-right: var(--gutter); scrollbar-width: none; mask-image: linear-gradient(to right, transparent, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent); }
+  .drawers::-webkit-scrollbar { display: none; }
+  .drawers button { flex: none; }
   .specimen .caption { grid-template-columns: 1fr; }
   .specimen .caption .traits, .specimen .chips { grid-column: 1; }
   .specimen .caption .name { font-size: 18px; }

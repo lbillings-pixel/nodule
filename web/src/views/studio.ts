@@ -9,7 +9,7 @@ import { Cancelled, maker } from "../maker/client";
 import { BOOT_LABELS, overall } from "../maker/protocol";
 import { $, onLeave, params } from "../ui/dom";
 import { drawnMark, growthDial, setDial } from "../ui/marks";
-import { toast } from "../ui/toast";
+import { shareStone, toast } from "../ui/toast";
 
 // a sample stone per family for the picker (cabinet ids; any missing just shows no thumb)
 const SAMPLE: Record<Family, string> = { a: "a102-05", t: "t2-06", f: "f0-05" };
@@ -211,6 +211,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
       <div class="go reveal" style="animation-delay:.26s">
         <button class="btn primary" id="keep">Keep in your drawer</button>
         <a class="btn" href="#/stone/${s.id}?made">Its page <span class="arrow">→</span></a>
+        <button class="btn quiet" id="share">Share its number</button>
         <button class="btn quiet" id="again">Draw another</button>
       </div>
       <div class="provenance reveal" style="animation-delay:.32s">${drawnMark()}<div><strong>Drawn by Nodule, not found.</strong> A quick preview: flat colours, no light passing through. Nothing in it is evidence of how a real agate formed.</div></div>
@@ -223,6 +224,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
       toast(`${catalogueNo(s.id)} kept in your drawer`);
       document.dispatchEvent(new CustomEvent("drawer-changed"));
     });
+    $("#share", result)!.addEventListener("click", () => void shareStone(s.id));
     $("#again", result)!.addEventListener("click", () => {
       setAddress(randomAddress(family, random(), random()));
       void draw();

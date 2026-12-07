@@ -1,6 +1,7 @@
 // Nodule: the app shell and router (hash routes; no framework, ADR 0024 stack (ii)).
 import "./styles/index.css";
 import { drawer } from "./data/drawer";
+import { maker } from "./maker/client";
 import { $, leave, still } from "./ui/dom";
 import { drawnMark, emblem } from "./ui/marks";
 import { about } from "./views/about";
@@ -37,6 +38,8 @@ function shell(): void {
   if (still()) document.documentElement.classList.add("still");
   addEventListener("scroll", () => $(".top")?.classList.toggle("scrolled", scrollY > 40), { passive: true });
   document.addEventListener("drawer-changed", () => void count());
+  // someone heading for the workbench: start its tools a moment early
+  $('.nav a[data-route="make"]')?.addEventListener("pointerenter", () => void maker.warm().catch(() => {}), { once: true });
   void count();
 }
 
@@ -68,6 +71,7 @@ async function route(): Promise<void> {
   const view = $("#view")!;
   view.replaceChildren(out);
   if (!still()) window.scrollTo(0, 0);
+  if (document.activeElement && document.activeElement !== document.body) view.focus({ preventScroll: true });
 }
 
 shell();

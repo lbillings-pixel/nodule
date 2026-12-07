@@ -8,7 +8,7 @@ import { StoneView, loadVolume } from "../gl/stone3d";
 import { $, bindSwitch, onLeave, params, switchHTML } from "../ui/dom";
 import { drawnMark } from "../ui/marks";
 import { bindRail, railHTML } from "../ui/rail";
-import { toast } from "../ui/toast";
+import { shareStone, toast } from "../ui/toast";
 import { pngUrl } from "./studio";
 import { watchNote } from "./threshold";
 
@@ -129,6 +129,7 @@ function made(s: MadeStone): HTMLElement {
       <div class="actions reveal" style="animation-delay:.5s">
         <button class="btn primary" id="keep">Keep in your drawer</button>
         <button class="btn" id="save">Save the picture</button>
+        <button class="btn quiet" id="share">Share its number</button>
         <a class="btn quiet" href="#/drawer">Your drawer →</a>
       </div>
     </aside>`;
@@ -166,6 +167,7 @@ function made(s: MadeStone): HTMLElement {
     }
     document.dispatchEvent(new CustomEvent("drawer-changed"));
   });
+  $("#share", el)!.addEventListener("click", () => void shareStone(s.id));
   $("#save", el)!.addEventListener("click", () => {
     const a = document.createElement("a");
     a.href = pngUrl(s.cutout);

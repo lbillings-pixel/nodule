@@ -2,7 +2,7 @@
 // size, wait, screenshot, evaluate, and print every console line and exception (the
 // page's and its workers'). Kills only the Chrome it started.
 // usage: node web/tools/cdp.mjs plan.json
-// plan: { profile, timeout_s, args?, steps: [{ url, w, h, mobile, wait_ms, keys, shot, eval, until, net }] }
+// plan: { profile, timeout_s, gpu?, attach?, sw_net?, net_top?, args?, steps: [{ url, w, h, mobile, wait_ms, keys, shot, eval, until, net }] }
 //   until: a JS expression polled every second until truthy (or the timeout)
 //   args: extra Chrome switches (e.g. a dead proxy to test offline use)
 //   net: print the network tally since the last `net` step (page, its workers and the
@@ -18,7 +18,12 @@ mkdirSync(plan.profile, { recursive: true });
 const portFile = join(plan.profile, "DevToolsActivePort");
 if (existsSync(portFile)) rmSync(portFile);
 const chrome = spawn(CHROME, ["--headless=new", `--user-data-dir=${plan.profile}`, "--no-first-run", "--disable-extensions",
-  "--remote-debugging-port=0", "--hide-scrollbars", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", ...(plan.args ?? []), "about:blank"], { stdio: "ignore" });
+  "--remote-debugging-port=0", "--hide-scrollbars",
+  // gpu: the real graphics card, as a visitor's browser has; else software GL, whose
+  // CPU drawing competes with the stone maker (a worker ran about 1.5x slower beside
+  // the old animated dial; round 3)
+  ...(plan.gpu ? ["--use-angle=d3d11", "--use-gl=angle", "--enable-gpu", "--ignore-gpu-blocklist"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]),
+  ...(plan.args ?? []), "about:blank"], { stdio: "ignore" });
 process.on("uncaughtException", (e) => { console.log("cdp error", e?.message ?? e); kill(); process.exit(1); });
 const kill = () => { try { execFileSync("taskkill", ["/T", "/F", "/PID", String(chrome.pid)], { stdio: "ignore" }); } catch {} };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -44,7 +49,7 @@ try {
     // answers some of them only once it runs)
     const calls = [send("Runtime.enable", {}, sid), send("Network.enable", {}, sid)];
     if (kind === "page") calls.push(send("Page.enable", {}, sid), send("Log.enable", {}, sid));
-    if (kind !== "service_worker") calls.push(send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, sid));
+    if (kind !== "service_worker" && plan.attach !== false) calls.push(send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, sid));
     calls.push(send("Runtime.runIfWaitingForDebugger", {}, sid));
     await Promise.allSettled(calls);
   };

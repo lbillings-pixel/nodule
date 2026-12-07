@@ -3,6 +3,8 @@
 // usage: node web/tools/pyodide_run.mjs <generator.zip> <script.py> [out]
 //   The script's last expression must be a str; it is printed, or, if it starts with
 //   "base64:", decoded and written to [out]. Serves the zip from a tiny local server.
+// env: PYRUN_WORKER=1 runs it in a module worker (as the app does) instead of the page;
+//   PYRUN_FLAGS="--a --b" adds Chrome switches (e.g. the app checks' software GL).
 import { spawn, execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -15,7 +17,7 @@ const PYODIDE = /PYODIDE = "([^"]+)"/.exec(runtime)[1];
 const PACKAGES = /PACKAGES = (\[[^\]]+\])/.exec(readFileSync(new URL("../src/maker/worker.ts", import.meta.url), "utf-8"))[1];
 const zip = readFileSync(zipPath);
 const script = readFileSync(scriptPath, "utf-8");
-const page = `<!doctype html><script type="module">
+const body = `
 const t0 = performance.now();
 const { loadPyodide } = await import("${PYODIDE}pyodide.mjs");
 const py = await loadPyodide({ indexURL: "${PYODIDE}" });
@@ -24,13 +26,27 @@ const t1 = performance.now();
 const r = await fetch("/gen.zip");
 py.unpackArchive(await r.arrayBuffer(), "zip", { extractDir: "/home/pyodide/gen" });
 const script = await (await fetch("/script.py")).text();
-try { window.result = { ok: String(py.runPython(script)), boot_s: (t1 - t0) / 1000 }; }
-catch (e) { window.result = { error: String(e) }; }
+let result;
+try { result = { ok: String(py.runPython(script)), boot_s: (t1 - t0) / 1000 }; }
+catch (e) { result = { error: String(e) }; }
+`;
+const inWorker = process.env.PYRUN_WORKER === "1";
+const page = inWorker
+  ? `<!doctype html><script type="module">
+const w = new Worker("/worker.js", { type: "module" });
+w.onmessage = (e) => { window.result = e.data; };
+w.onerror = (e) => { window.result = { error: "worker: " + e.message }; };
+</script>`
+  : `<!doctype html><script type="module">${body}
+window.result = result;
 </script>`;
+const worker = `${body}
+postMessage(result);`;
 const server = createServer((req, res) => {
-  const body = req.url === "/" ? page : req.url === "/gen.zip" ? zip : req.url === "/script.py" ? script : null;
-  res.writeHead(body ? 200 : 404, { "content-type": req.url === "/" ? "text/html" : "application/octet-stream", "cache-control": "no-store" });
-  res.end(body ?? "");
+  const out = req.url === "/" ? page : req.url === "/worker.js" ? worker : req.url === "/gen.zip" ? zip : req.url === "/script.py" ? script : null;
+  const type = req.url === "/" ? "text/html" : req.url === "/worker.js" ? "text/javascript" : "application/octet-stream";
+  res.writeHead(out ? 200 : 404, { "content-type": type, "cache-control": "no-store" });
+  res.end(out ?? "");
 }).listen(0, "127.0.0.1");
 await new Promise((r) => server.once("listening", r));
 const port = server.address().port;
@@ -38,7 +54,7 @@ const port = server.address().port;
 const profile = join(tmpdir(), `nodule-pyodide-run-${process.pid}`);
 mkdirSync(profile, { recursive: true });
 const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const chrome = spawn(CHROME, ["--headless=new", `--user-data-dir=${profile}`, "--no-first-run", "--disable-extensions", "--remote-debugging-port=0", "about:blank"], { stdio: "ignore" });
+const chrome = spawn(CHROME, ["--headless=new", `--user-data-dir=${profile}`, "--no-first-run", "--disable-extensions", "--remote-debugging-port=0", ...(process.env.PYRUN_FLAGS?.split(" ").filter(Boolean) ?? []), "about:blank"], { stdio: "ignore" });
 const kill = () => { try { execFileSync("taskkill", ["/T", "/F", "/PID", String(chrome.pid)], { stdio: "ignore" }); } catch {} };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let code = 1;

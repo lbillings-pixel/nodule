@@ -56,7 +56,11 @@ export function growthDial(): string {
     const d = `M${pts.join("L")}Z`;
     rings.push(`<path class="ghost" d="${d}"/><path class="band" data-k="${k}" pathLength="100" d="${d}"/>`);
   }
-  return `<svg class="dial" viewBox="0 0 100 100" aria-hidden="true">${rings.join("")}<circle class="core" cx="50" cy="50" r="1.6"/></svg>`;
+  // the breathing core is an HTML element beside the SVG, animated by transform and
+  // opacity only, so the browser composites it without repainting the dial: an
+  // animated SVG filter repainted the whole dial every frame, which slowed the stone
+  // maker's worker by about half on this PC (ADR 0024 s.9, round 3)
+  return `<svg class="dial" viewBox="0 0 100 100" aria-hidden="true">${rings.join("")}</svg><span class="dial-core" aria-hidden="true"></span>`;
 }
 
 /** Set a growth dial's fill: f in [0, 1] spread over its rings, outer first. */

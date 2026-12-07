@@ -489,7 +489,8 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   cavity's level, and its gradient (six more reads), over a lattice box half outside the
   stone, where no dendrite grows. Outside points now get no gradient; every value used
   is unchanged (*verified*: that stone and agate sheet 103, every pixel). Native, one
-  search thread: 101.5 -> 75 s (browser not yet measured). Recipes now carry an empty
+  search thread: 101.5 -> 75 s; in the browser 111 -> 82 s, the same recipe and pixels
+  (*verified*). Recipes now carry an empty
   `band_fade` (the paper features), so recipe texts differ from older results by that
   key alone; compare them without it.
 - Files: runs/browser-stones/ (`make_zip.py` builds the bundle; `stone.py` times parts;

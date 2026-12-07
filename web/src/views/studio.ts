@@ -7,6 +7,13 @@ import {
 } from "../data/stones";
 import { Cancelled, maker } from "../maker/client";
 import { inLibrary, libraryAddress, libraryStone, usesLibrary } from "../maker/library";
+
+/** A number outside the phone library: said plainly, not as an error. */
+class NotInLibrary extends Error {
+  constructor() {
+    super("This number is not in the phone library. Open Nodule on a desktop to draw any number.");
+  }
+}
 import { EtaSmoother, friendly } from "../maker/progress";
 import { BOOT_LABELS, overall } from "../maker/protocol";
 import { $, onLeave, params } from "../ui/dom";
@@ -55,7 +62,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
         <div class="eyebrow">Make a stone</div>
         <h1 style="margin-top:14px">Draw one<br>of your <em>own.</em></h1>
       </div>
-      <p class="lede reveal intro" style="animation-delay:.1s">Every stone number is a different stone. Nodule grows it here, in your browser, band by band, then saws it open near the middle.</p>
+      <p class="lede reveal intro" style="animation-delay:.1s">Every stone number is a different stone. Nodule grows it ${lib ? "" : "here, in your browser, "}band by band, then saws it open near the middle.</p>
       <div class="result" id="result" hidden></div>
       <div class="choice reveal" style="animation-delay:.18s" role="group" aria-label="Kind of stone">
         ${(Object.keys(FAMILIES) as Family[]).map((f) => `
@@ -157,7 +164,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
   let fetching = false;
   // a library stone: fetched, not made (the dial fills as it arrives)
   const fromLibrary = async (a: StoneAddress): Promise<{ stone: MadeStone; seconds: number }> => {
-    if (!(await inLibrary(a))) throw new Error("This number is not in the phone library. Open Nodule on a desktop to draw any number.");
+    if (!(await inLibrary(a))) throw new NotInLibrary();
     setDial(dial, 0.4);
     const stone = await libraryStone(a);
     setDial(dial, 1);
@@ -204,6 +211,10 @@ export async function studio(arg?: string): Promise<HTMLElement> {
       el.dataset.state = "idle";
       if (e instanceof Cancelled) {
         label.textContent = "Stopped. Draw it again whenever you like.";
+      } else if (e instanceof NotInLibrary) {
+        // not a fault: phones show only stones drawn ahead of time (owner, 2026-12-07)
+        label.textContent = e.message;
+        stageNo.textContent = "";
       } else {
         error.hidden = false;
         error.textContent = `Something went wrong while drawing this stone.\n${String((e as Error).message ?? e)}`;

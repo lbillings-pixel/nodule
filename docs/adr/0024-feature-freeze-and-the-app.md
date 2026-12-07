@@ -525,6 +525,44 @@ Not built in the first release. To make it good enough to offer:
    the same grammar of certainty.
 3. Neither is offered until its own measure passes; a later ADR fixes the test rules.
 
+## 11. Phones and memory (owner's choices, 2026-12-07)
+
+**Measured** (runs/phone-perf-2026-12-07/REPORT.md). The phone stand-in is a desktop
+CPU throttled 4x, not a real phone:
+- **Start-up:** 25-30 s, of which the imports take 13.3 s. It starts only at the tap
+  into the workbench.
+- **Stones:** a simple stone takes about 10 s, a flint puddingstone about 60 s, and
+  agates 1-6 min. Agate recipes alone take 40-50 s.
+- **Tab memory:** the whole tab holds about 0.88 GB, about 90 % of it the stone maker:
+  - the WebAssembly heap, at its high-water mark, 557 MB;
+  - the moss loop, 33 MB;
+  - the worker's buffers, 78 MB;
+  - malloc, about 80 MB.
+- **Ending the worker** returns about 790 MB at once (*verified*, 2 runs). A restart
+  takes 6.1-6.6 s on this PC and 25-30 s on the stand-in.
+
+The owner's targets: under 15 s, ideally a few seconds; and no tab that holds about
+1 GB. Live making cannot reach them on phones for most stones.
+
+**Choices:**
+- **Phones show a library of stones drawn ahead of time.**
+  - Size: 1,000 per family (owner).
+  - Built with `web/tools/build_library.py`: `app_stone.make` run natively with the
+    browser's settings, so a library stone is the stone a desktop draws from its number.
+  - On a touch device that cannot hover, the workbench never starts the stone maker
+    (`maker/library.ts`). A quiet note says the stones are drawn ahead of time, and that
+    a desktop draws any number.
+  - Pictures are WebP, 8-26 KB each; about 60 MB for the whole library (*estimated*
+    from samples).
+- **Desktop:** the stone maker ends after 60 s idle, or on leaving the workbench. The
+  next stone waits for a restart, about 6 s, which the hover warm-up mostly hides.
+  This supersedes the 2026-12-06 "no restart" choice (s.9).
+- **Kept:** compiled start-up; the desktop-only glow of the workbench dial; memory
+  snapshots unmerged.
+- **agatesim ADR 0098** (owner-approved edit) defers `scipy.integrate`, `scipy.sparse`
+  and the version lookup. With stand-ins, that saved about 2.4 s of a phone-speed
+  start (*plausible* until measured in the browser).
+
 ## Consequences
 
 - Work order (owner's choices, section 8): the app's first release in TypeScript, built

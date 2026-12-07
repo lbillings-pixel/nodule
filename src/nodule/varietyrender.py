@@ -39,6 +39,7 @@ from agatesim import progress
 from PIL import Image, ImageDraw
 
 from nodule.plumes import STAGE
+from nodule.polish import add_sheen, mask_png, stone_masks
 from nodule.render.camera import Light
 from nodule.render.cutface import LOOK_DEPTH_MM, CutRenderer, Rendering, sparkle_rgb
 from nodule.render.fakes import stone_record
@@ -272,11 +273,13 @@ def views(
     sparkle: bool = False,
 ) -> dict[str, object]:
     """The look (`look_mm` deep) and the backlit slice of one cut, on one grid fill;
-    saves `<stem>-look.png` (host, specks and rind drawn on, `dressed_look`) and
-    `<stem>-backlit.png` (as rendered). With the stone's void box the look draws the
+    saves `<stem>-look.png` (host, specks and rind drawn on, `dressed_look`, then the
+    polished face's sheen, `nodule.polish`), `<stem>-look-plain.png` (the same without
+    the sheen), `<stem>-polish.png` (its masks, `polish.mask_png`) and
+    `<stem>-backlit.png` (as rendered, no sheen). With the stone's void box the look draws the
     hollow as air (the grid continues down under it); the slice keeps the stand-in. With
     sparkle and a void box, also `<stem>-sparkle.png`: the look plus SPARKLE_LAMP on the
-    same fill (`sparkle_rgb`), dressed as the look."""
+    same fill (`sparkle_rgb`), dressed and sheened as the look."""
     hollow: Literal["air", "stand-in"] = "air" if box is not None else "stand-in"
     look =CutRenderer(specimen, cut, Rendering.look(record, grid_mm=grid_mm, optics=optics,
                                                      depth_mm=look_mm, hollow=hollow),
@@ -285,9 +288,17 @@ def views(
                                          optics=optics, exposure=BACKLIT_EXPOSURE,
                                          rolloff_knee=BACKLIT_KNEE))  # fmt: skip
     row: dict[str, object] = {f"{key}_fill_s": round(look.fill_s, 1)}
+    # the polished face's sheen on the look (owner's pick B, 2026-12-07; nodule.polish),
+    # never on the backlit slice; the look without it, and the masks, are kept beside
+    polished, matte = (m[::-1] for m in stone_masks(specimen, cut))
+    Image.fromarray(mask_png(polished, matte)).save(f"{stem}-polish.png")
     for view, cr in zip(VIEWS, (look, back), strict=True):
         cr.more(spp)
         rgb = dressed_look(specimen, cut, recipe, cr.rgb) if view == "look" else cr.rgb
+        if view == "look":
+            Image.fromarray(rgb[::-1]).save(f"{stem}-look-plain.png")
+            Image.fromarray(add_sheen(rgb[::-1], polished, matte)).save(f"{stem}-look.png")
+            continue
         Image.fromarray(rgb[::-1]).save(f"{stem}-{view}.png")
         row |= {f"{key}_{view}_s": round(cr.render_s, 1), f"{key}_{view}_noise": round(cr.noise, 2)}
     row[f"{key}_look_exposure"] = round(look.exposure, 2)
@@ -296,7 +307,7 @@ def views(
                                       depth_mm=look_mm, hollow="air"))  # fmt: skip
         lamp.more(max(2, round(spp * SPARKLE_SPP_SHARE / 2) * 2))
         rgb = dressed_look(specimen, cut, recipe, sparkle_rgb(look, lamp))
-        Image.fromarray(rgb[::-1]).save(f"{stem}-sparkle.png")
+        Image.fromarray(add_sheen(rgb[::-1], polished, matte)).save(f"{stem}-sparkle.png")
         row[f"{key}_sparkle_s"] = round(lamp.render_s, 1)
     return row
 

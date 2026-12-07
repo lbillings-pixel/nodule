@@ -23,7 +23,7 @@ from agatesim._scipy import gaussian
 from agatesim.fields import Phase
 from numpy.typing import NDArray
 
-from nodule.specimen import SpecimenCut
+from nodule.specimen import Specimen, SpecimenCut
 
 F64 = NDArray[np.float64]
 U8 = NDArray[np.uint8]
@@ -58,6 +58,20 @@ def polish_mask(cut: SpecimenCut, cement: Mask | None = None) -> tuple[Mask, Mas
     stone = cut.inside & ((ph == Phase.CHALCEDONY) | (ph == Phase.QUARTZ))
     matte = np.zeros_like(cut.inside) if cement is None else cut.inside & cement
     return stone & ~matte, matte
+
+
+def stone_masks(specimen: Specimen, cut: SpecimenCut) -> tuple[Mask, Mask]:
+    """`polish_mask` of a built stone's cut, its cement or sand read from the stone's
+    fragment layer (impurity alone cannot find a dark or sandy cement)."""
+    from nodule.variety.layers import VarietyLayers
+
+    cement = None
+    layers = specimen.layers
+    if isinstance(layers, VarietyLayers) and layers.fragments is not None:
+        ss, tt = np.meshgrid(cut.s, cut.t)
+        _, piece = layers.fragments.pieces(cut.plane.points(ss, tt).reshape(-1, 3))
+        cement = ~piece.reshape(cut.inside.shape)
+    return polish_mask(cut, cement)
 
 
 def softbox(h: int, w: int) -> F64:

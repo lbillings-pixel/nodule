@@ -73,3 +73,23 @@ def test_polish_mask_takes_stone_minus_cement_and_never_host_or_void() -> None:
     assert pol.tolist() == [[False, True, True, False, False]]
     # cement outside the stone is not matte stone
     assert mat.tolist() == [[False, False, False, False, True]]
+
+
+def test_stone_masks_find_a_flint_stones_sand_and_none_on_a_banded_jasper() -> None:
+    """The cement comes from the fragment layer (sand can be as dark as a pebble's
+    rim); negative control: a stone without fragments has no matte part."""
+    from nodule.stonetype import FRAGMENT_KINDS, KINDS
+    from nodule.variety import build, cut_of
+    from nodule.variety.types import draw_type_sheet
+
+    for kinds, index, sandy in ((FRAGMENT_KINDS, 4, True), (KINDS, 4, False)):
+        r = draw_type_sheet(0, 12, kinds)[index]
+        specimen, _ = build(r)
+        lo, hi = specimen.volume.solid.bounds()
+        cut = cut_of(specimen, r, float(np.max(np.asarray(hi) - np.asarray(lo))) / 64)
+        pol, mat = polish.stone_masks(specimen, cut)
+        assert not (pol & mat).any()
+        assert pol.mean() > 0.2
+        assert bool(mat.any()) is sandy
+        if sandy:
+            assert 0.05 < mat.sum() / cut.inside.sum() < 0.6

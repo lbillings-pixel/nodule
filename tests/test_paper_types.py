@@ -111,7 +111,8 @@ def test_bands_fade_to_red_where_the_fade_lies_and_alike_at_any_grouping() -> No
     assert np.array_equal(w[1000:2000], layers.band_fade(pts[1000:2000]))
     assert 0.0 < (w > 0.5).mean() < 1.0  # faded patches, and bands kept elsewhere
     chal = cut.inside & (cut.fields.phase == Phase.CHALCEDONY)
-    faded = layers.band_fade(_points(cut)[chal.ravel()]) >= 1.0
+    # each band's own fade (the stagger, ADR 0023 2026-12-07)
+    faded = layers.band_fade(_points(cut)[chal.ravel()], cut.fields.band[chal]) >= 1.0
     pig = cut.fields.pigment
     assert pig is not None
     # Wholly faded points are red (no white or grey-black band survives there)...

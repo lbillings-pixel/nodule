@@ -463,7 +463,9 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   From the pinned package (the wheel carries the module; bundle 0.78 MB): the 24-stone
   sweep (agate sheet 103, type sheet 101) in one page gave the same recipes and every
   pixel as natively (`sweep-0096-web.json` against `native-sweep-0095.json`; *verified*);
-  the WebAssembly loop ran on its 4 moss stones and the NumPy loop on none. 373 s in all
+  the WebAssembly loop ran on its 4 stones that grow aggregates (two moss, one with
+  plumes, one with dendrites on a crack: the first dendrite calls through it) and the
+  NumPy loop on none. 373 s in all
   (452 s before); heap 701 MB at the end (832 MB before). Where a built loop lives
   (agatesim, beside its Numba loop, or nodule's app) is the owner's choice.
   Files: `probe/dla_capture.py`, `dla_replay.py`, `dla_tuned.py`, `dla_wasm.py`,

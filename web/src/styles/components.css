@@ -127,6 +127,13 @@
 .dial-core { position: absolute; left: 50%; top: 50%; width: 3.2%; aspect-ratio: 1; margin: -1.6% 0 0 -1.6%; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 10px var(--lamp); will-change: transform, opacity; animation: breathe 2.6s ease-in-out infinite; }
 /* the band growing now: lit, but still (an animated stroke or filter repaints the dial) */
 .dial .band.active { stroke: var(--lamp-2); }
+/* the glowing band (owner, 2026-12-07): back on desktops only. An animated stroke and
+   filter repaint the dial every frame, which costs a phone or a GPU-less machine CPU
+   the stone maker needs (ADR 0024 s.9, round 3); a fine pointer stands in for "desktop" */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .dial .band.active { animation: grow-glow 2.4s ease-in-out infinite; }
+}
+@keyframes grow-glow { 50% { stroke: var(--lamp-2); filter: drop-shadow(0 0 1.5px var(--lamp-glow)); } }
 @keyframes breathe { 50% { opacity: 0.35; transform: scale(0.7); } }
 
 /* ---------- labels and facts ---------- */

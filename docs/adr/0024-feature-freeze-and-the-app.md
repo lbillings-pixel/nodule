@@ -468,11 +468,12 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   NumPy loop on none. 373 s in all
   (452 s before); heap 701 MB at the end (832 MB before). Where a built loop lives
   (agatesim, beside its Numba loop, or nodule's app) is the owner's choice.
-  Files: `probe/dla_capture.py`, `dla_replay.py`, `dla_tuned.py`, `dla_wasm.py`,
-  `wasm/dla.ts`, `wasm/run.mjs`, `probe/mixbench.js` (the JavaScript hash),
-  `probe/browser_run.ps1` (one headless Chrome run), results `dla-web.json`,
-  `dla-wasm-web.json`. index.html takes `wasm=1` (loads the module) and `data=` (binary
-  files beside a probe).
+  Files: `probe/dla_capture.py`, `dla_replay.py` (now replays through agatesim's loop),
+  `probe/mixbench.js` (the JavaScript hash), `probe/browser_run.ps1` (one headless
+  Chrome run), results `dla-web.json`, `dla-wasm-web.json`; index.html takes `data=`
+  (binary files beside a probe). The prototype (`wasm/`, `dla_wasm.py`) and the tuned
+  loop (`dla_tuned.py`) were deleted once agatesim's loop was pinned (owner,
+  2026-12-07).
 - Files: runs/browser-stones/ (`make_zip.py` builds the bundle; `stone.py` times parts;
   `native-one.json`; `result.json` now holds the one-stone run; `probe/` holds the identity
   and `contains` probe scripts; the sweep: `native_sweep.py`, `native-sweep.json`,

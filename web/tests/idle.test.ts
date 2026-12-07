@@ -1,0 +1,87 @@
+// The stone maker gives its memory back when idle (owner, 2026-12-07): an idle worker
+// ends after Maker.idleMs, or on release(); never while a stone is being made.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+class FakeWorker {
+  static all: FakeWorker[] = [];
+  onmessage: ((e: { data: unknown }) => void) | null = null;
+  onerror: ((e: { message: string }) => void) | null = null;
+  terminated = false;
+  sent: { type: string; job?: number }[] = [];
+  constructor() {
+    FakeWorker.all.push(this);
+  }
+  postMessage(m: { type: string; job?: number }): void {
+    this.sent.push(m);
+  }
+  terminate(): void {
+    this.terminated = true;
+  }
+  say(data: unknown): void {
+    this.onmessage?.({ data });
+  }
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  FakeWorker.all = [];
+  vi.stubGlobal("Worker", FakeWorker);
+  vi.stubGlobal("location", { href: "http://localhost/", search: "" });
+  vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => ({ zip: "gen.zip" }) }));
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+async function fresh() {
+  vi.resetModules();
+  const { Maker } = await import("../src/maker/client");
+  return new Maker();
+}
+
+describe("the idle stone maker", () => {
+  it("ends a minute after it is ready with nothing to make", async () => {
+    const m = await fresh();
+    await m.warm();
+    const w = FakeWorker.all[0]!;
+    w.say({ type: "stage", stage: "ready", seconds: 1 });
+    vi.advanceTimersByTime(m.idleMs - 1);
+    expect(w.terminated).toBe(false);
+    vi.advanceTimersByTime(2);
+    expect(w.terminated).toBe(true);
+    expect(m.booted).toBe(false);
+  });
+
+  it("never ends while a stone is being made, and ends a minute after it", async () => {
+    const m = await fresh();
+    const made = m.make({ kind: "t", seed: 1, index: 0 } as never, () => {});
+    await vi.waitFor(() => expect(FakeWorker.all.length).toBe(1));
+    const w = FakeWorker.all[0]!;
+    w.say({ type: "stage", stage: "ready", seconds: 1 });
+    vi.advanceTimersByTime(5 * m.idleMs); // a long stone
+    expect(w.terminated).toBe(false);
+    const job = w.sent.find((s) => s.type === "make")!.job;
+    w.say({ type: "done", job, stone: {}, seconds: 300 });
+    await made;
+    vi.advanceTimersByTime(m.idleMs + 1);
+    expect(w.terminated).toBe(true);
+  });
+
+  it("release() ends an idle maker at once but not a busy one (negative control)", async () => {
+    const m = await fresh();
+    const made = m.make({ kind: "t", seed: 1, index: 0 } as never, () => {});
+    await vi.waitFor(() => expect(FakeWorker.all.length).toBe(1));
+    const w = FakeWorker.all[0]!;
+    m.release();
+    expect(w.terminated).toBe(false);
+    const job = w.sent.find((s) => s.type === "make")!.job;
+    w.say({ type: "done", job, stone: {}, seconds: 2 });
+    await made;
+    m.release();
+    expect(w.terminated).toBe(true);
+    // the next warm starts a new worker
+    await m.warm();
+    expect(FakeWorker.all.length).toBe(2);
+  });
+});

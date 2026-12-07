@@ -42,6 +42,11 @@ export class Maker {
   /** the worker's WebAssembly memory after each stone made, in bytes (for ?debug) */
   wasmBytes: number[] = [];
   onBoot: ((stage: BootStage) => void) | null = null;
+  /** An idle maker ends after this long, which gives its memory back (owner, 2026-12-07:
+   * the WebAssembly heap keeps its high-water mark while the worker lives, about 0.5-0.9
+   * GB; ending the worker returns it at once; the next stone pays a restart, about 6 s). */
+  idleMs = 60_000;
+  private idleTimer: ReturnType<typeof setTimeout> | null = null;
 
   get booted(): boolean {
     return this.stage === "ready";
@@ -68,6 +73,7 @@ export class Maker {
 
   /** Start the worker and its downloads ahead of the first stone. */
   async warm(): Promise<void> {
+    this.holdIdle();
     if (this.worker) return;
     const gen = await this.generatorUrl();
     if (this.worker) return;
@@ -90,6 +96,7 @@ export class Maker {
         if (m.parts) this.bootInfo.parts = m.parts;
         this.onBoot?.(m.stage);
         p?.onProgress({ boot: m.stage, fraction: 0, label: "" });
+        if (m.stage === "ready" && !p) this.armIdle();
         return;
       case "progress":
         if (p && m.job === p.job) p.onProgress({ boot: "ready", fraction: m.fraction, label: m.label, eta: m.eta });
@@ -98,6 +105,7 @@ export class Maker {
         if (p && m.job === p.job) {
           this.pending = null;
           if (m.wasmBytes) this.wasmBytes.push(m.wasmBytes);
+          this.armIdle();
           p.resolve({ stone: m.stone, seconds: m.seconds });
         }
         return;
@@ -114,6 +122,23 @@ export class Maker {
     p?.reject(e);
   }
 
+  private holdIdle(): void {
+    if (this.idleTimer !== null) clearTimeout(this.idleTimer);
+    this.idleTimer = null;
+  }
+
+  private armIdle(): void {
+    this.holdIdle();
+    this.idleTimer = setTimeout(() => this.release(), this.idleMs);
+  }
+
+  /** End an idle maker now, giving its memory back (no-op while a stone is being made). */
+  release(): void {
+    if (this.pending) return;
+    this.holdIdle();
+    this.stop();
+  }
+
   private stop(): void {
     this.worker?.terminate();
     this.worker = null;
@@ -123,7 +148,9 @@ export class Maker {
   /** Make one stone. Rejects with Cancelled if cancel() is called first. */
   async make(address: StoneAddress, onProgress: (p: Progress) => void): Promise<{ stone: MadeStone; seconds: number }> {
     if (this.pending) throw new Error("Already making a stone.");
+    this.holdIdle();
     await this.warm();
+    this.holdIdle();
     const job = ++this.jobs;
     const done = new Promise<{ stone: MadeStone; seconds: number }>((resolve, reject) => {
       this.pending = { job, resolve, reject, onProgress };

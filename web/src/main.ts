@@ -39,7 +39,7 @@ function shell(): void {
   addEventListener("scroll", () => $(".top")?.classList.toggle("scrolled", scrollY > 40), { passive: true });
   document.addEventListener("drawer-changed", () => void count());
   // someone heading for the workbench: start its tools a moment early
-  $('.nav a[data-route="make"]')?.addEventListener("pointerenter", () => void maker.warm().catch(() => {}), { once: true });
+  $('.nav a[data-route="make"]')?.addEventListener("pointerenter", () => void maker.warm().catch(() => {}));
   void count();
 }
 

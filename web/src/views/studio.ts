@@ -258,8 +258,10 @@ export async function studio(arg?: string): Promise<HTMLElement> {
   cancelBtn.addEventListener("click", () => maker.cancel());
   onLeave(() => {
     clearInterval(ticker);
-    // leaving the workbench stops the stone being made (it holds the device's CPU)
+    // leaving the workbench stops the stone being made (it holds the device's CPU), and
+    // ends the maker to give its memory back (owner, 2026-12-07)
     if (maker.busy) maker.cancel();
+    else maker.release();
   });
   if (params().has("go") && pre) queueMicrotask(() => void draw());
   return el;

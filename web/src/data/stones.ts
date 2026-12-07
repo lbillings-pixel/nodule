@@ -257,6 +257,7 @@ export function timeLeft(eta: number | null | undefined): string {
   if (eta < 8) return "almost there";
   if (eta < 50) return `about ${Math.max(10, Math.round(eta / 5) * 5)} s left`;
   if (eta < 90) return "about a minute left";
+  if (eta < 150) return "a minute or two left";
   return `about ${Math.round(eta / 60)} min left`;
 }
 

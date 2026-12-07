@@ -6,7 +6,7 @@
 // - shell (one per build): index.html, the app's hashed scripts, styles and fonts;
 //   older builds' shells are deleted when a new worker takes over.
 // - runtime: Pyodide and its packages from the CDN (their URLs carry Pyodide's
-//   version, so they never change), and the generator zip (its name carries a hash of
+//   version, so they never change), and the generator zips (source or compiled; each name carries a hash of
 //   its contents; older zips are dropped when a new one is stored).
 // - gallery: the cabinet's pictures and volumes, kept as they are seen.
 /// <reference lib="webworker" />
@@ -20,7 +20,7 @@ const sw = self as unknown as ServiceWorkerGlobalScope;
 const SHELL_CACHE = `nodule-shell-${__VERSION__}`;
 const RUNTIME_CACHE = "nodule-runtime";
 const GALLERY_CACHE = "nodule-gallery";
-const GENERATOR = /^gen\/generator-[0-9a-f]+\.zip$/;
+const GENERATOR = /^gen\/generator-(pyc-)?[0-9a-f]+\.zip$/; // source, or compiled
 const scope = new URL(sw.registration.scope);
 
 sw.addEventListener("install", (event) => {
@@ -91,7 +91,10 @@ async function staleWhileRevalidate(req: Request, name: string): Promise<Respons
   return fresh;
 }
 
+/** Drops the older zips of the same kind (source or compiled) as the one just kept. */
 async function dropOldGenerators(cache: Cache, keep: string): Promise<void> {
+  const kind = (url: string): string | undefined => GENERATOR.exec(new URL(url).pathname.slice(scope.pathname.length))?.[1] ?? "source";
+  const isGen = (url: string): boolean => GENERATOR.test(new URL(url).pathname.slice(scope.pathname.length));
   for (const r of await cache.keys())
-    if (r.url !== keep && GENERATOR.test(new URL(r.url).pathname.slice(scope.pathname.length))) await cache.delete(r);
+    if (r.url !== keep && isGen(r.url) && kind(r.url) === kind(keep)) await cache.delete(r);
 }

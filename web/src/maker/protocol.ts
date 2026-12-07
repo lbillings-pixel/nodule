@@ -10,12 +10,27 @@ export interface Download {
   decoded: number; // bytes after decompression
 }
 
+/** The generator zip, and its compiled twin if the build made one (build_assets.py
+ * --pyc): used only when the worker's Python has the same bytecode magic. */
+export interface Generator {
+  source: string;
+  compiled?: { url: string; magic: string };
+}
+
 export type ToWorker =
-  | { type: "boot"; generator: string }
+  | { type: "boot"; generator: Generator }
   | { type: "make"; job: number; address: StoneAddress };
 
 export type FromWorker =
-  | { type: "stage"; stage: BootStage; seconds: number; downloads?: Download[]; python?: string }
+  | {
+      type: "stage";
+      stage: BootStage;
+      seconds: number;
+      downloads?: Download[];
+      python?: string;
+      /** the last stage's parts, in seconds, and whether the compiled generator was used */
+      parts?: { fetch: number; unpack: number; imports: number; compiled: boolean };
+    }
   | { type: "progress"; job: number; fraction: number | null; label: string; eta: number | null }
   | { type: "done"; job: number; stone: MadeStone; seconds: number }
   | { type: "error"; job: number | null; message: string };

@@ -8,6 +8,7 @@ describe("stage names", () => {
     expect(friendly("Wall lining")).toBe("Laying bands");
     expect(friendly("Settled layers")).toBe("Settling a level floor");
     expect(friendly("Sawing and polishing the face")).toBe("Sawing the stone");
+    expect(friendly("cutting")).toBe("Sawing the stone");
   });
   it("never show jargon for a name they don't know", () => {
     expect(friendly("Liesegang precipitation (H2)")).toBe("Laying bands");
@@ -19,23 +20,37 @@ describe("time left", () => {
   it("waits for a second estimate, then counts down", () => {
     const e = new EtaSmoother();
     expect(e.update(60, 0)).toBeNull();
-    expect(e.update(60, 1000)).toBeCloseTo(59.3, 1);
-    expect(e.current(11_000)).toBeCloseTo(49.3, 1);
+    expect(e.update(60, 1000)).toBeCloseTo(59.5, 1);
+    expect(e.current(11_000)).toBeCloseTo(49.5, 1);
   });
-  it("rises only a little when an estimate jumps up", () => {
+  it("climbs by no more than half a second a second, however high the estimate", () => {
     const e = new EtaSmoother();
     e.update(20, 0);
-    const a = e.update(20, 1000)!;
-    const b = e.update(120, 2000)!;
-    expect(b - a).toBeLessThanOrEqual(3);
+    let shown = e.update(20, 1000)!;
+    let last = 1000;
+    for (let t = 2000; t <= 20_000; t += 250) {
+      const next = e.update(500, t)!;
+      expect(next - shown).toBeLessThanOrEqual((0.5 * (t - last)) / 1000 + 1e-9);
+      [shown, last] = [next, t];
+    }
+    expect(shown).toBeLessThan(20 + 0.5 * 20);
   });
-  it("follows a falling estimate part of the way, and ignores missing ones", () => {
+  it("is moved by time, not by how many reports arrive", () => {
+    const burst = new EtaSmoother();
+    burst.update(100, 0);
+    burst.update(100, 1000);
+    for (let k = 0; k < 50; k++) burst.update(10, 2000);
+    const one = new EtaSmoother();
+    one.update(100, 0);
+    one.update(100, 1000);
+    one.update(10, 2000);
+    expect(burst.current(2000)).toBeCloseTo(one.current(2000)!, 5);
+    expect(one.current(2000)).toBeGreaterThan(80);
+  });
+  it("ignores missing estimates", () => {
     const e = new EtaSmoother();
-    e.update(100, 0);
-    e.update(100, 0);
-    const b = e.update(10, 0)!;
-    expect(b).toBeGreaterThan(10);
-    expect(b).toBeLessThan(100);
-    expect(e.update(null, 0)).toBeCloseTo(b, 5);
+    e.update(30, 0);
+    const b = e.update(30, 1000)!;
+    expect(e.update(null, 1000)).toBeCloseTo(b, 5);
   });
 });

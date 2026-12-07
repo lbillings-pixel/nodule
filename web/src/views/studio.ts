@@ -164,10 +164,11 @@ export async function studio(arg?: string): Promise<HTMLElement> {
         pct.innerHTML = `${Math.floor(last.f * 100)}<small>%</small>`;
         const text = p.boot !== "ready" ? (p.boot ? BOOT_LABELS[p.boot] : "Starting") : friendly(p.label || "Growing the stone");
         if (p.boot === "ready") eta.update(p.eta, performance.now());
-        if (text !== last.label || (debug && p.label !== last.raw)) {
+        const raw = debug ? `${p.label} · eta ${p.eta === undefined || p.eta === null ? "–" : Math.round(p.eta)}` : "";
+        if (text !== last.label || raw !== last.raw) {
           last.label = text;
-          last.raw = p.label;
-          label.textContent = debug && p.label ? `${text}… [${p.label}]` : `${text}…`;
+          last.raw = raw;
+          label.textContent = debug ? `${text}… [${raw}]` : `${text}…`;
         }
       });
       const wall = (performance.now() - t0) / 1000;

@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 // The stone-making worker: Pyodide with Nodule's generator (ADR 0024 s.9). One stone
 // at a time; the app cancels by ending this worker.
-import type { Download, FromWorker, ToWorker } from "./protocol";
+import type { Download, FromWorker, Generator, ToWorker } from "./protocol";
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -31,7 +31,7 @@ function downloads(): Download[] {
   }));
 }
 
-async function boot(generator: string): Promise<Pyodide> {
+async function boot(generator: Generator): Promise<Pyodide> {
   let t = performance.now();
   const lap = (): number => {
     const s = (performance.now() - t) / 1000;
@@ -46,14 +46,25 @@ async function boot(generator: string): Promise<Pyodide> {
   post({ type: "stage", stage: "packages", seconds: lap() });
   await py.loadPackage(PACKAGES, { messageCallback: () => {} });
   post({ type: "stage", stage: "source", seconds: lap() });
-  const r = await fetch(generator);
-  if (!r.ok) throw new Error(`generator ${generator}: ${r.status}`);
-  py.unpackArchive(await r.arrayBuffer(), "zip", { extractDir: "/home/pyodide/gen" });
+  // the compiled generator only if this Python reads its bytecode (else the source)
+  const magic = String(py.runPython("import importlib.util; importlib.util.MAGIC_NUMBER.hex()"));
+  const compiled = generator.compiled?.magic === magic;
+  const url = compiled && generator.compiled ? generator.compiled.url : generator.source;
+  let t1 = performance.now();
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`generator ${url}: ${r.status}`);
+  const bytes = await r.arrayBuffer();
+  const fetchS = (performance.now() - t1) / 1000;
+  t1 = performance.now();
+  py.unpackArchive(bytes, "zip", { extractDir: "/home/pyodide/gen" });
+  const unpackS = (performance.now() - t1) / 1000;
+  t1 = performance.now();
   py.runPython("import sys; sys.path.insert(0, '/home/pyodide/gen'); import app_stone, nodule.variety, nodule.sheet");
+  const parts = { fetch: fetchS, unpack: unpackS, imports: (performance.now() - t1) / 1000, compiled };
   const python = String(
     py.runPython("import sys, numpy, scipy; f'Python {sys.version.split()[0]}, numpy {numpy.__version__}, scipy {scipy.__version__}'"),
   );
-  post({ type: "stage", stage: "ready", seconds: lap(), downloads: downloads(), python });
+  post({ type: "stage", stage: "ready", seconds: lap(), downloads: downloads(), python, parts });
   return py;
 }
 

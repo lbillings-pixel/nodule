@@ -2,7 +2,8 @@
 // time, reports progress, and cancels by ending the worker (a new one starts next time;
 // its downloads then come from the browser's cache).
 import type { MadeStone, StoneAddress } from "../data/stones";
-import type { BootStage, Download, FromWorker } from "./protocol";
+import { params } from "../ui/dom";
+import type { BootStage, Download, FromWorker, Generator } from "./protocol";
 
 export class Cancelled extends Error {
   constructor() {
@@ -21,6 +22,7 @@ export interface BootInfo {
   seconds: Partial<Record<BootStage, number>>;
   downloads: Download[];
   python: string;
+  parts?: { fetch: number; unpack: number; imports: number; compiled: boolean };
 }
 
 type Pending = {
@@ -35,7 +37,7 @@ export class Maker {
   private stage: BootStage | null = null;
   private pending: Pending | null = null;
   private jobs = 0;
-  private generator: Promise<string> | null = null;
+  private generator: Promise<Generator> | null = null;
   bootInfo: BootInfo = { seconds: {}, downloads: [], python: "" };
   onBoot: ((stage: BootStage) => void) | null = null;
 
@@ -47,13 +49,18 @@ export class Maker {
     return this.pending !== null;
   }
 
-  private generatorUrl(): Promise<string> {
+  private generatorUrl(): Promise<Generator> {
+    const url = (zip: string): string => new URL(`${import.meta.env.BASE_URL}gen/${zip}`, location.href).href;
     this.generator ??= fetch(`${import.meta.env.BASE_URL}gen/manifest.json`)
       .then((r) => {
         if (!r.ok) throw new Error("The generator bundle is missing (run web/tools/build_assets.py).");
-        return r.json() as Promise<{ zip: string }>;
+        return r.json() as Promise<{ zip: string; pyc?: { zip: string; magic: string } }>;
       })
-      .then((m) => new URL(`${import.meta.env.BASE_URL}gen/${m.zip}`, location.href).href);
+      .then((m) => ({
+        source: url(m.zip),
+        // ?source keeps to the source zip (to compare start-up times)
+        compiled: m.pyc && !params().has("source") ? { url: url(m.pyc.zip), magic: m.pyc.magic } : undefined,
+      }));
     return this.generator;
   }
 
@@ -78,6 +85,7 @@ export class Maker {
         this.bootInfo.seconds[m.stage] = m.seconds;
         if (m.downloads) this.bootInfo.downloads = m.downloads;
         if (m.python) this.bootInfo.python = m.python;
+        if (m.parts) this.bootInfo.parts = m.parts;
         this.onBoot?.(m.stage);
         p?.onProgress({ boot: m.stage, fraction: 0, label: "" });
         return;

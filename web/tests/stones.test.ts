@@ -75,6 +75,7 @@ group("plain words", () => {
     expect(timeLeft(3)).toBe("almost there");
     expect(timeLeft(23)).toBe("about 25 s left");
     expect(timeLeft(70)).toBe("about a minute left");
+    expect(timeLeft(110)).toBe("a minute or two left");
     expect(timeLeft(200)).toBe("about 3 min left");
   });
   it("says durations plainly", () => {

@@ -6,7 +6,7 @@
 const PHRASES: [RegExp, string][] = [
   [/^Drawing the recipe/, "Drawing up the recipe"],
   [/^Growing the stone/, "Growing the stone"],
-  [/^Sawing/, "Sawing the stone"],
+  [/^(Sawing|cutting)/, "Sawing the stone"],
   [/^(Wall lining|Banded wall)/, "Laying bands"],
   [/^Liesegang/, "Laying bands"],
   [/^Spherulites/, "Growing spherulites"],
@@ -25,10 +25,15 @@ export function friendly(label: string): string {
   return "Growing the stone";
 }
 
-/** The time left, steadied: it counts down between reports, follows new estimates
- * part of the way, and never rises by more than a little at once (estimates from
- * progress shares jump about). Shown only from the second estimate on. */
+/** The time left, steadied. Estimates from progress shares swing (a stage that takes
+ * longer than its share makes them climb, then fall), so: between reports the time
+ * counts down; a report moves it toward the new estimate gradually in time (TAU_S, so
+ * a burst of reports moves it no more than one), and it may climb by at most RISE
+ * seconds per second, a net drift up of half a second a second at worst. Shown only
+ * from the second estimate on. */
 export class EtaSmoother {
+  static readonly TAU_S = 10;
+  static readonly RISE = 1.5;
   private est: number | null = null;
   private at = 0;
   private n = 0;
@@ -36,13 +41,15 @@ export class EtaSmoother {
   /** A new raw estimate (seconds) at time `now` (ms); returns what to show. */
   update(raw: number | null | undefined, now: number): number | null {
     if (raw === null || raw === undefined || !Number.isFinite(raw) || raw < 0) return this.current(now);
-    const cur = this.est === null ? null : Math.max(0, this.est - (now - this.at) / 1000);
-    let next = raw;
-    if (cur !== null) {
-      next = cur + 0.3 * (raw - cur);
-      next = Math.min(next, cur + Math.max(3, 0.1 * cur)); // rises only a little
+    if (this.est === null) {
+      this.est = raw;
+    } else {
+      const dt = Math.max(0, (now - this.at) / 1000);
+      const cur = Math.max(0, this.est - dt);
+      let next = cur + (1 - Math.exp(-dt / EtaSmoother.TAU_S)) * (raw - cur);
+      if (this.n === 1) next = cur + 0.5 * (raw - cur); // the first two meet half way
+      this.est = Math.max(0, Math.min(next, cur + EtaSmoother.RISE * dt));
     }
-    this.est = Math.max(0, next);
     this.at = now;
     this.n += 1;
     return this.current(now);

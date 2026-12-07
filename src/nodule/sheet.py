@@ -158,7 +158,11 @@ def preview_rgb(cut: SpecimenCut, recipe: StoneRecipe) -> NDArray[np.uint8]:
         for pigment in JASPER_RENDERED:
             m = chal & (f.pigment == pigment)
             if pigment == Pigment.MANGANESE:  # pieces only, not dendrites (0.9)
-                if recipe.fragments is None or "grey-black" not in recipe.fragments.others:
+                frag = recipe.fragments
+                dark = frag is not None and (
+                    frag.cement == "dark" or {"grey-black", "flint-grey"} & set(frag.others)
+                )
+                if not dark:  # grey-black pieces or cement, and flint's grey pebbles
                     continue
                 m &= (iron >= MN_PAINT_RANGE[0]) & (iron < MN_PAINT_RANGE[1])
             elif pigment == Pigment.HEMATITE and recipe.fragments is None:

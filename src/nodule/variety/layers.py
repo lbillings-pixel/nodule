@@ -31,6 +31,7 @@ from nodule.plumes import CENTRE_SHARE as PLUME_CENTRE_SHARE
 from nodule.plumes import STAGE as PLUME_STAGE
 from nodule.plumes import reach_mm as plume_reach_mm
 from nodule.specimen import Specimen, SpecimenConfig, SpecimenCut
+from nodule.stonetype import FADE_EDGE_MM, FADE_RAGGED, FADE_SOFT
 from nodule.variety.cracks import IRON_TRACE
 from nodule.variety.dendrites import MN_IMPURITY, DendriteLayer
 from nodule.variety.folds import FoldWarp
@@ -347,7 +348,10 @@ class VarietyLayers:
       by world noise (assumption);
     - fracture stain spreads along the trace and pools where the crack meets the
       cavity or a porous (milky) band (from figures; which bands are porous is an
-      assumption); no offset (none seen in any figure).
+      assumption); no offset (none seen in any figure);
+    - a banded jasper's bands fade out in patches a few centimetres across, by world
+      noise (`BandFade`; [@grenne2003, pp. 629-630] for laminae that cannot be traced
+      far; the form is an assumption).
     """
 
     recipe: StoneRecipe
@@ -361,6 +365,8 @@ class VarietyLayers:
     dust: DustLayer | None = None
     dendrites: DendriteLayer | None = None
     fragments: FragmentLayer | None = None
+    # a banded jasper's fading patches and the ragged noise at their ends (`BandFade`)
+    fade_noise: tuple[SmoothNoise3, SmoothNoise3] | None = None
     # growth time over which the last chalcedony clears toward the quartz (0: sharp)
     grade_t: float = 0.0
     # growth-time ranges of thick clear floor layers, capped at FLOOR_CLEAR_CAP
@@ -387,6 +393,13 @@ class VarietyLayers:
             # per unit time, so grade_mm takes grade_mm / growth_mm of it.
             first = max(growth.start, growth.plumes_end, growth.eyes_end)
             grade = min(recipe.grade_mm / growth.growth_mm, GRADE_MAX_SHARE * (end - first))
+        fade = None
+        if recipe.band_fade is not None:
+            coarse, fine = np.random.SeedSequence(recipe.band_fade.seed).spawn(2)
+            fade = (
+                SmoothNoise3(solid, recipe.band_fade.scale_mm, np.random.default_rng(coarse)),
+                SmoothNoise3(solid, FADE_EDGE_MM, np.random.default_rng(fine)),
+            )
         return cls(
             recipe,
             np.asarray(solid.centre(), dtype=np.float64),
@@ -397,7 +410,44 @@ class VarietyLayers:
             rim,
             edge,
             grade_t=grade,
+            fade_noise=fade,
         )
+
+    def band_fade(self, points: FloatArray) -> FloatArray:
+        """How far a banded jasper's bands have faded at each point: 0 (as drawn) to
+        1 (gone), over a soft edge FADE_SOFT standard deviations of the patch noise
+        wide, so that FADE_SHARE of the stone lies past the middle of the edge."""
+        fade = self.recipe.band_fade
+        if self.fade_noise is None or fade is None:
+            return np.zeros(len(points))
+        level = NormalDist().inv_cdf(1.0 - fade.share)
+        return np.clip((self.fade_noise[0](points) - level) / FADE_SOFT + 0.5, 0.0, 1.0)
+
+    def faded(
+        self,
+        points: FloatArray,
+        chal: NDArray[np.bool_],
+        imp: NDArray[np.float32],
+        pig: NDArray[np.uint8],
+    ) -> None:
+        """Fade a banded jasper's bands in place (`BandFade`): red bands even out to
+        the stone's own iron, and white and grey-black bands give way to red where the
+        fade passes a ragged threshold (the fine noise), so they end in pinched,
+        uneven tips rather than along a smooth line."""
+        kind = self.recipe.stone_type
+        if self.fade_noise is None or kind is None or not chal.any():
+            return
+        p = points[chal]
+        w = self.band_fade(p)
+        i, g = imp[chal].astype(np.float64), pig[chal]
+        red = g == Pigment.HEMATITE
+        i[red] += w[red] * (kind.iron - i[red])
+        ragged = 0.5 + FADE_RAGGED * np.clip(self.fade_noise[1](p), -1.0, 1.0)
+        gone = ~red & (w > ragged)
+        i[gone] = kind.iron
+        g[gone] = Pigment.HEMATITE
+        imp[chal] = i.astype(np.float32)
+        pig[chal] = g
 
     def mottle_softness(self, points: FloatArray) -> FloatArray:
         """1 where mottle patches are soft, 0 where hard; on a mixed stone about
@@ -611,6 +661,9 @@ class VarietyLayers:
             # Milky (porous) bands take more than clear ones, so bands show through
             # a patch (assumption).
             stain(chal, amount * (0.4 + 0.6 * (1 - trans)), Pigment.HEMATITE)
+
+        if self.fade_noise is not None:  # banded jasper's bands fade out (BandFade)
+            self.faded(points, chal, imp, pig)
 
         if self.fragments is not None:  # pieces and cement (ADR 0023 step 3)
             self.fragments.apply(points, chal, imp, pig)

@@ -106,6 +106,43 @@ nothing by themselves; the options below are for the owner.
   nice.' Rates and looks to be shown on look sheets before any render (not yet built).
   This is a scope change past the freeze of [ADR 0024](0024-feature-freeze-and-the-app.md)
   s.1, made by the owner.
+- *Built (2026-12-07, overnight; looks judged by Claude's eye on look sheets, the owner
+  asked for no consultation that night, so every rate and colour below is for the owner
+  to judge; all `effective`):*
+  - (a) Banded jasper's wall bands are drawn 1-5 mm (were 1.0-2.5), never wider than a
+    tenth of the stone (a pebble kept one band across at 5 mm). Every banded jasper
+    fades its bands out over patches of smooth world noise 18-30 mm in scale covering
+    20-45 % of the stone (`BandFade`, a seventh stream): there red bands even out to
+    the stone's iron and white and grey-black bands give way to red at a ragged
+    threshold (fine noise 2.5 mm), so they end in uneven tips. Flat layers fade alike.
+  - (b) Breccia cement: white 0.45, light grey 0.25, grey-black 0.3 (manganese oxide
+    0.45, painted in previews with the renders' grey-black pieces' colour). Puddingstone
+    matrix as before.
+  - (c) The flint puddingstone: half of all puddingstones (a child of the fragment
+    stream decides, so a jasper puddingstone keeps its pieces), pebbles 8-20 mm across
+    (capped by the stone's size as before), well rounded and packed (corner 0.14-0.24 of
+    the spacing, matrix 0.4-0.9 mm before rounding), every pebble flint: brown (iron
+    0.62-0.92, half), grey (manganese oxide 0.32-0.55) or honey (goethite 0.6-0.8).
+    50-80 % of pebbles carry a rim 0.6-1.6 mm wide: darker (x1.4-1.8), paler
+    (x0.35-0.6, a pale cortex-like ring) or a red or orange coating (15 %). The matrix
+    is sand, hashed per 0.3 mm grain in world coordinates: white (40 %; plain iron at
+    most 0.06) or yellowish (goethite 0.12-0.35 times 0.55-1.45). Labelled 'flint
+    puddingstone'. Two look rounds: the first (pebbles grey-tan and far apart in white
+    sand) was too pale and too sparse for a clast-supported rock.
+  - Seeds (*verified*, recipes of type and fragment sheets 0-39 and type sheets 101,
+    103, 1, 104 and 180 against those drawn before): carnelian, plain chalcedony and
+    opaque jasper unchanged (396 stones); jasper puddingstones unchanged (118); 122
+    puddingstones are now flint; 106 of 240 breccias changed their cement only; every
+    banded jasper moved (its fade; 84 of 132 also their band width). Agate sheets do
+    not draw these types.
+  - The fragment measure finds dark and sandy cement by the partition, not by low
+    impurity (a sandy matrix can be as dark as a pale rim): `fragment_face(cut, cement)`;
+    its old fixtures keep light cements. Tests: `tests/test_paper_types.py` (with
+    negative controls: the same stone unfaded shows other bands where the fade lies;
+    a face with no cement is one piece).
+  - *Not yet checked:* full renders of the new looks (the previews paint flint brown,
+    grey and honey and the dark cement with colours measured on earlier renders; pale
+    rims and the sand keep the stand-in's colours).
 
 ## The owner's choices (2026-12-05)
 

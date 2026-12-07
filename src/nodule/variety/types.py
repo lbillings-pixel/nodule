@@ -14,17 +14,21 @@ import numpy as np
 
 from nodule.stonetype import (
     BANDED_BAND_MM,
+    BANDS_ACROSS,
     CRACK_APERTURE_SCALE,
     CRACK_HALO_MM,
     FAINT_BAND_MM,
     FLAT_BAND_MM,
     FLAT_FLOOR,
+    FLINT_SHARE,
     FOLDED_SHARE,
     FRAGMENT_KINDS,
     JASPER_CRACK_CHANCE,
     JASPER_MOTTLE_CHANCE,
     KINDS,
     Kind,
+    draw_band_fade,
+    draw_flint,
     draw_fold,
     draw_fragments,
     draw_type,
@@ -61,8 +65,12 @@ def type_stone(index: int, seq: np.random.SeedSequence, kind: Kind, outline: str
     Half the flat-banded stones are folded (`draw_fold`, from a fifth stream, so the
     first four children, and every other draw, stay as they were before folds).
     Brecciated jasper and puddingstone draw their pieces (`draw_fragments`) from a sixth;
-    they take no mottle, cracks or dendrites (the pieces should read clearly)."""
-    stone_seq, type_seq, dendrite_seq, size_seq, fold_seq, fragment_seq = seq.spawn(6)
+    they take no mottle, cracks or dendrites (the pieces should read clearly). A
+    puddingstone is flint (`draw_flint`) or jasper by a child of the sixth stream, so a
+    jasper puddingstone keeps its pieces; banded jasper's fading patches
+    (`draw_band_fade`) come from a seventh (owner's options (a) and (c), 2026-12-06)."""
+    streams = seq.spawn(7)  # the first six as `spawn(6)` gave them
+    stone_seq, type_seq, dendrite_seq, size_seq, fold_seq, fragment_seq, fade_seq = streams
     trng = np.random.default_rng(type_seq)
     look = draw_type(trng, kind, flat_ok=outline != "pebble")
     jasper = kind == "jasper"
@@ -85,7 +93,8 @@ def type_stone(index: int, seq: np.random.SeedSequence, kind: Kind, outline: str
     elif look.bands == "flat":  # settled layers come out thicker than the walls' bands
         update["band_mm"] = float(np.random.default_rng(size_seq).uniform(*FLAT_BAND_MM))
     elif kind == "banded-jasper":
-        update["band_mm"] = float(np.random.default_rng(size_seq).uniform(*BANDED_BAND_MM))
+        drawn = float(np.random.default_rng(size_seq).uniform(*BANDED_BAND_MM))
+        update["band_mm"] = min(drawn, base.solid.size_mm / BANDS_ACROSS)
     if look.bands == "flat":
         update |= {"floor": FLAT_FLOOR, "floor_supply": 1.0}
         frng = np.random.default_rng(fold_seq)
@@ -99,10 +108,17 @@ def type_stone(index: int, seq: np.random.SeedSequence, kind: Kind, outline: str
             "solid": base.solid.model_dump() | {"size_mm": size},
             "cut": base.cut.model_dump() | {"offset_mm": base.cut.offset_mm * k},
         }
+    if kind == "banded-jasper":
+        update["band_fade"] = draw_band_fade(np.random.default_rng(fade_seq)).model_dump()
     if kind in FRAGMENT_KINDS:
-        update["fragments"] = draw_fragments(
-            np.random.default_rng(fragment_seq), kind, look.shade, base.solid.size_mm
-        ).model_dump()
+        flint_rng = np.random.default_rng(fragment_seq.spawn(1)[0])
+        if kind == "puddingstone" and flint_rng.uniform() < FLINT_SHARE:
+            update["fragments"] = draw_flint(flint_rng, base.solid.size_mm).model_dump()
+            update["stone_type"] = look.model_dump() | {"shade": "flint"}
+        else:
+            update["fragments"] = draw_fragments(
+                np.random.default_rng(fragment_seq), kind, look.shade, base.solid.size_mm
+            ).model_dump()
     if base.fractures:  # thin cracks on jasper (owner, 2026-12-05): no pooled stain
         update["fractures"] = tuple(thin_crack(f) for f in base.fractures)
     rec = StoneRecipe.model_validate(base.model_dump() | update)

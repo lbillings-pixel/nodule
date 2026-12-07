@@ -88,7 +88,10 @@ CRACK_HALO_MM = 0.1
 BANDED_PALETTE = {"iron": 0.0, "hematite": 1.0, "white": 0.6, "manganese": 0.15}
 BANDED_IRON = 0.6
 BANDED_TRANSLUCENCY = 0.5
-BANDED_BAND_MM = (1.0, 2.5)
+# Wall bands up to 5 mm (owner's option (a), 2026-12-06): laminae seen by eye are 1-5 mm
+# [@grenne2003, pp. 629-630]; until then 1.0-2.5 mm.
+BANDED_BAND_MM = (1.0, 5.0)
+BANDS_ACROSS = 10.0  # ... but never wider than the stone's size over this (a pebble keeps bands)
 # Flat (settled) layers: more and thinner (owner, 2026-12-05); a settled layer is several
 # times thicker than the band its growth step lays on the wall, hence the small width.
 FLAT_BAND_MM = (0.15, 0.4)
@@ -108,6 +111,19 @@ FOLD_STYLES: dict[str, tuple[tuple[float, float], tuple[float, float]]] = {
 }
 FOLD_ACROSS_DEG = 45.0
 FOLD_AMP_LIMIT_MM = 3.0
+# Fading bands (owner's option (a), 2026-12-06): banded jasper's laminae pinch and swell
+# and 'generally cannot be traced for more than 3-5 cm' [@grenne2003, pp. 629-630]. Each
+# banded jasper fades its bands out over patches a few centimetres across: smooth noise
+# in world coordinates (`BandFade`, `nodule.variety.layers`) at a scale of FADE_SCALE_MM
+# marks a FADE_SHARE of the stone where the white and grey-black bands give way to the
+# red, their ends ragged at FADE_EDGE_MM, and the red bands' own shades even out. Scales
+# and shares are assumptions chosen by eye (Claude, overnight 2026-12-07, for the owner
+# to judge); all `effective`.
+FADE_SCALE_MM = (18.0, 30.0)
+FADE_SHARE = (0.2, 0.45)
+FADE_EDGE_MM = 2.5
+FADE_SOFT = 0.3  # soft edge of a patch, in standard deviations of its noise
+FADE_RAGGED = 0.35  # how far the fine noise moves the threshold where a band ends
 
 
 class Fold(BaseModel):
@@ -126,6 +142,30 @@ class Fold(BaseModel):
 
     def summary(self) -> str:
         return f"{self.style} folds {self.wave_mm:.0f} mm"
+
+
+class BandFade(BaseModel):
+    """Where a banded jasper's bands fade out (FADE_SCALE_MM): drawn once and stored
+    whole; `seed` re-creates its noise in world coordinates, so every cut and every
+    resolution shows the same patches. A form chosen for the look (ADR 0002)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    seed: int = Field(ge=0)
+    scale_mm: float = Field(gt=0, description="Size of the fading patches' noise.")
+    share: float = Field(gt=0, lt=1, description="Share of the stone where bands fade out.")
+
+    def summary(self) -> str:
+        return f"bands fading ({self.share:.0%})"
+
+
+def draw_band_fade(rng: np.random.Generator) -> BandFade:
+    """A banded jasper's fading patches (FADE_SCALE_MM, FADE_SHARE)."""
+    return BandFade(
+        seed=int(rng.integers(2**31)),
+        scale_mm=float(rng.uniform(*FADE_SCALE_MM)),
+        share=float(rng.uniform(*FADE_SHARE)),
+    )
 
 
 def draw_fold(rng: np.random.Generator, cut_azimuth_deg: float) -> Fold:
@@ -171,6 +211,31 @@ OTHER_SHARE = (0.25, 0.45)  # puddingstone pieces of another colour
 # grey-black (manganese oxide; an assumption standing for dark chert pieces).
 OTHER_COLOURS = ("red", "brown", "green", "grey-black")
 CEMENT_SHADES: dict[str, float] = {"white": 0.6, "grey": 0.4}
+# Breccia cement adds a dark grey-black matrix (owner's option (b), 2026-12-06): angular
+# fragments 'in a dark grey to black matrix', or in later breccias in white quartz
+# [@grenne2003, p. 629]; no fraction is given, so the shares are assumptions.
+BRECCIA_CEMENTS: dict[str, float] = {"white": 0.45, "grey": 0.25, "dark": 0.3}
+CEMENT_DARK_MN = 0.45  # manganese oxide: the grey-black of puddingstone's dark pieces
+# The flint puddingstone (owner's option (c), 2026-12-06), beside the jasper one: 'pebbles
+# and cobbles are all flint', well rounded, clast-supported in quartz sand cemented by
+# quartz; many pebbles have rims 'darker or paler than the core', some a red or orange
+# coating; pebbles grey to grey-brown; matrix white, unstained or yellowish to orange
+# (goethite) [@huggett2016, pp. 1, 3-5]. Pebbles mostly 8-20 mm (a helper's read-off of
+# its Fig. 3; plausible only). Half of all puddingstones are flint (assumption); its
+# colours, rims, shares and the sand's grain are chosen by eye, all `effective`.
+FLINT_SHARE = 0.5
+FLINT_FACE_MM = (8.0, 20.0)
+FLINT_MATRIX_MM = (0.4, 0.9)  # median strip; rounding opens more where pebbles meet
+FLINT_CORNER = (0.14, 0.24)  # well rounded, yet packed (clast-supported)
+FLINT_SHADE = (0.06, 0.14)
+# pebble colours, drawn evenly from this list (brown listed twice: most pebbles)
+FLINT_COLOURS = ("flint-brown", "flint-brown", "flint-grey", "flint-honey")
+FLINT_RIM_SHARE = (0.5, 0.8)  # pebbles with a rim
+FLINT_RIM_MM = (0.6, 1.6)
+FLINT_RIM_KINDS: dict[str, float] = {"darker": 0.45, "paler": 0.4, "coated": 0.15}
+SAND_WHITE_SHARE = 0.4  # unstained sand; the rest yellowish to orange
+SAND_TINT = (0.12, 0.35)  # the yellowish sand's goethite
+SAND_GRAIN_MM = 0.3
 # Grey cement takes a little manganese oxide: impurity 0.05 renders light grey on a
 # jasper-scattering cement (runs/fragment-probe/grey, 2026-12-05); 0.01 stays white.
 CEMENT_GREY_MN = 0.05
@@ -188,17 +253,49 @@ class Fragments(BaseModel):
     seed: int = Field(ge=0)
     spacing_mm: float = Field(gt=0, description="Mean seed spacing of the 3D partition.")
     cement_mm: float = Field(gt=0, description="Median cement width between pieces.")
-    cement: Literal["white", "grey"]
+    cement: Literal["white", "grey", "dark", "sand"]
     shade: float = Field(ge=0, lt=0.5, description="Each piece's impurity x 1 +- shade.")
     corner: float = Field(ge=0, lt=0.5, description="Rounded pieces' corner radius / spacing.")
     rounded_share: float = Field(ge=0, le=1)
     other_share: float = Field(ge=0, le=1)
     others: tuple[str, ...] = ()
+    # The flint puddingstone's (FLINT_*): its sand's goethite (0: white), and the share
+    # of pebbles with a rim and the rims' width. Defaults leave other stones as they were.
+    sand_tint: float = Field(default=0.0, ge=0, le=1)
+    rim_share: float = Field(default=0.0, ge=0, le=1)
+    rim_mm: float = Field(default=0.0, ge=0)
 
     def summary(self) -> str:
-        what = {"angular": "angular", "rounded": "rounded", "mixed": "rounded and angular"}
         face = self.spacing_mm * FACE_PER_SPACING
-        return f"{what[self.style]} pieces {face:.0f} mm, {self.cement} cement"
+        if self.cement == "sand":
+            sand = "white" if self.sand_tint == 0 else "yellowish"
+            return f"flint pebbles {face:.0f} mm, {sand} sandy matrix"
+        what = {"angular": "angular", "rounded": "rounded", "mixed": "rounded and angular"}
+        cement = {"dark": "grey-black"}.get(self.cement, self.cement)
+        return f"{what[self.style]} pieces {face:.0f} mm, {cement} cement"
+
+
+def draw_flint(rng: np.random.Generator, size_mm: float) -> Fragments:
+    """A flint puddingstone's pebbles and sand `size_mm` across (FLINT_*)."""
+    drawn = float(rng.uniform(*FLINT_FACE_MM))
+    face = min(drawn, size_mm / PIECES_ACROSS)
+    matrix = float(rng.uniform(*FLINT_MATRIX_MM)) * face / drawn * ROUNDED_MATRIX
+    white = rng.uniform() < SAND_WHITE_SHARE
+    return Fragments(
+        style="rounded",
+        seed=int(rng.integers(2**31)),
+        spacing_mm=face / FACE_PER_SPACING,
+        cement_mm=matrix,
+        cement="sand",
+        shade=float(rng.uniform(*FLINT_SHADE)),
+        corner=float(rng.uniform(*FLINT_CORNER)),
+        rounded_share=1.0,
+        other_share=1.0,  # every pebble is flint
+        others=FLINT_COLOURS,
+        sand_tint=0.0 if white else float(rng.uniform(*SAND_TINT)),
+        rim_share=float(rng.uniform(*FLINT_RIM_SHARE)),
+        rim_mm=float(rng.uniform(*FLINT_RIM_MM)),
+    )
 
 
 def draw_fragments(rng: np.random.Generator, kind: Kind, shade: str, size_mm: float) -> Fragments:
@@ -217,7 +314,7 @@ def draw_fragments(rng: np.random.Generator, kind: Kind, shade: str, size_mm: fl
         seed=int(rng.integers(2**31)),
         spacing_mm=face / FACE_PER_SPACING,
         cement_mm=cement,
-        cement=pick(rng, CEMENT_SHADES),  # type: ignore[arg-type]
+        cement=pick(rng, BRECCIA_CEMENTS if breccia else CEMENT_SHADES),  # type: ignore[arg-type]
         shade=float(rng.uniform(*(BRECCIA_SHADE if breccia else PUDDING_SHADE))),
         corner=0.0 if style == "angular" else float(rng.uniform(*CORNER)),
         rounded_share=rounded,

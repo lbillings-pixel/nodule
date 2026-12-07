@@ -40,14 +40,18 @@ def face_cut(r: StoneRecipe, turn_deg: float = 0.0) -> SpecimenCut:
 
 
 def first(pred: Callable[[StoneRecipe], bool]) -> StoneRecipe:
-    for r in draw_type_sheet(0, 12, FRAGMENT_KINDS):
-        if pred(r):
-            return r
-    raise AssertionError("no such stone on fragment sheet 0")
+    for seed in range(6):  # sheet 0 first, as before the flint puddingstone
+        for r in draw_type_sheet(seed, 12, FRAGMENT_KINDS):
+            if pred(r):
+                return r
+    raise AssertionError("no such stone on fragment sheets 0-5")
 
 
 def big(r: StoneRecipe) -> bool:
-    return r.outline != "pebble" and r.solid.size_mm >= LEAST_STONE_MM
+    """A stone the measure was set on: not a pebble, and with a light cement (white or
+    grey; dark and sandy cements are measured by their partition, test_paper_types)."""
+    light = r.fragments is None or r.fragments.cement in ("white", "grey")
+    return r.outline != "pebble" and r.solid.size_mm >= LEAST_STONE_MM and light
 
 
 @pytest.fixture(scope="module")

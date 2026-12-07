@@ -277,6 +277,32 @@ def half_noise(a: NDArray[np.uint8], b: NDArray[np.uint8], face: NDArray[np.bool
     return float(np.std(d[face] if face.any() else d) / 2)
 
 
+def place_row(
+    optics: OpticsTable, grid: GrowthGrid, record: BandRecord
+) -> tuple[NDArray[np.float32] | None, OpticsTable, int]:
+    """The camera's place row: the scene's share on the grid's nodes (None: none here),
+    the optics to build the material table with (no place row without a share), and the
+    kernel flag it needs. White opal (ADR 0019 s.13) gives its row's absorption with its
+    scattering; a banded jasper's fade (ADR 0023; `OpticsTable.fade_optics`, the grid's
+    `fade`) its scattering alone (`Flag.PLACE_ROW_SCATTER_ONLY`). Stones with neither get
+    no share, no row and no flag, as before."""
+    white = white_share(optics.white, grid.cover, grid.values, grid.spacing_mm)
+    if optics.white != "none" and white is None:  # no white here: no white row
+        optics = replace(optics, white="none", white_transport=0.0)
+    fade = None
+    if optics.fades and grid.fade is not None and optics.fade_optics(record) is not None:
+        fade = np.where(np.isfinite(grid.values), grid.fade * optics.fade_strength, 0.0)
+        fade = fade.astype(np.float32)
+        fade = fade if fade.any() else None
+    if optics.fades and fade is None:  # no fade here: no faded row
+        optics = replace(optics, fade_iron=None)
+    if fade is None:
+        return white, optics, 0
+    if white is not None:
+        raise ValueError("a stone takes white opal or a band fade, not both")
+    return fade, optics, int(Flag.PLACE_ROW_SCATTER_ONLY)
+
+
 def spp_for(noise: float, spp: int, wanted: float, most: int) -> int:
     """Total samples per pixel bringing `noise` (at `spp`) to `wanted`, as noise
     falls as 1/sqrt(spp); even (two halves), at least `spp`, at most `most`."""
@@ -328,8 +354,9 @@ class CutRenderer:
             p = to_world(cut.plane, grid.s[i], grid.t[j], grid.w[k])
             self._air = np.zeros_like(grid.void)
             self._air[k, j, i] = hollow_nodes(self._box, p)
-        # white opal by place (ADR 0019 s.13): None without it, or with no white node here
-        self._white = white_share(r.optics.white, grid.cover, grid.values, grid.spacing_mm)
+        # the place row: white opal (ADR 0019 s.13) or a jasper's fade (ADR 0023); None
+        # without either, or with no such node here
+        self._white, optics, self._place_flag = place_row(r.optics, grid, r.record)
         packed = self._packed = pack(
             specimen, grid, absorb=grid.absorb, void_mua=r.void_mua, air=self._air,
             voidf=self._void_mask(r), white=self._white,
@@ -340,9 +367,6 @@ class CutRenderer:
         # record marks steps that take them (a fake's record carries them with its runs)
         variation = variation_of(specimen) if r.record.shifts.any() else None
         host = ShiftArrays.of(variation) if variation is not None else None
-        optics = r.optics
-        if optics.white != "none" and self._white is None:  # no white here: no white row
-            optics = replace(optics, white="none", white_transport=0.0)
         self._mats = optics.materials(r.record, host)
         self._shift = None
         if host is not None:
@@ -422,7 +446,7 @@ class CutRenderer:
         for k in range(2):
             seed = int(self._rng.integers(1, 2**32 - 1))  # the kernel's seed is uint32
             out = render(self._dev, self._view, self._mats, r.light, spp=add, seed=seed,
-                         depth_mm=r.depth_mm, flags=r.flags, shift=self._shift,
+                         depth_mm=r.depth_mm, flags=r.flags | self._place_flag, shift=self._shift,
                          glare=r.glare, bottom_albedo=r.bottom_albedo,
                          void=self._void)  # fmt: skip
             self._sums[k] += out.image * add

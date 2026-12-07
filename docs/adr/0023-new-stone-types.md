@@ -152,7 +152,8 @@ nothing by themselves; the options below are for the owner.
     bake scattering by place: for the owner to weigh.
   - *Render-side scattering tried and reverted (owner, 2026-12-07):* baking the fade's
     scattering made the faded patches go fully flat, flatter than the previews, which
-    the owner judged "look much better". Renders keep the fade in colour only.
+    the owner judged "look much better" (renders then kept the fade in colour only,
+    until the partial strength below).
   - *Fade staggered band by band (owner, 2026-12-07; look sheet
     `runs/fade-stagger/`, local):* one smooth edge for every band looked artificial,
     though uniform fades do occur. Each stone draws a stagger in [0, 1] (0 on a quarter
@@ -162,6 +163,31 @@ nothing by themselves; the options below are for the owner.
     (owner chose these "medium" limits from mild, medium and strong). Each band's draws
     are a hash of the fade's seed and the band, so every cut and resolution agree. All
     `effective`, a look choice (ADR 0002). Only banded jaspers change.
+  - *The fade in renders, at partial strength (owner's pick 0.85, 2026-12-07; renders
+    beside previews in `runs/fade-strength/`, local):* the fade scatters by place
+    through white opal's place row (ADR 0019 s.13). A banded jasper's optics ask for it
+    (`OpticsTable.fade_iron`, the stone's iron, set by `optics_for`; `band_fade=False` is
+    the before/after switch); the material table gains one last row, the faded jasper:
+    red chalcedony at the stone's iron and tr_fade, the mean translucency of the record's
+    seen red steps (an ASSUMPTION, `effective`: the faded rock scatters as its red bands
+    do on average). The bake keeps each node's fade, the mean over its 8 sub-points of
+    one rule shared with the colour (`VarietyLayers.fade_parts`, with each point's band
+    for the stagger: w on a red step, 1 on another past its ragged threshold, else 0),
+    on every node whose band's fade reaches its centre; the camera gives a stone sample
+    the row with probability `fade_strength` x that share (0.85, `effective`), for its
+    scattering and phase function alone (`Flag.PLACE_ROW_SCATTER_ONLY`): its absorption
+    stays its own step's plus the baked gain, already the faded red. The majorant covers
+    any step's absorption paired with the row's scattering. At strength 1 the faded
+    patches went fully flat (3 % of the stripe contrast outside them, on t0-05); 0.7
+    left 20 %, 0.85 about the preview's 11 % (*verified* on t0-05 by measurement and by
+    the owner's eye; t0-09, whose white and grey bands cross the fade, by eye). A stone
+    takes white opal or a fade, not both (`ValueError`; no drawn recipe has both).
+    Stones without a fade, a fade switched off and strength 0 build the same scene and
+    table as before (no row, share or flag); a non-fading stone renders pixel-identical
+    to the code before (t3-09). Tests: `tests/test_fade_render.py`,
+    `tests/test_white_gpu.py` (each with its negative control). Limits: a node whose
+    centre has no fade keeps none (w is smooth over millimetres); red bands that differed
+    in iron and translucency scatter toward one mean.
 
 ## The owner's choices (2026-12-05)
 

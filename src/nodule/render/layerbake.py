@@ -21,13 +21,24 @@ so its strongest channel absorbs PLUME_MUA. A plume's clear halo (agatesim ADR 0
 lost colour: the band's own absorption minus the halo's (`Specimen.per_step` gives the
 grid the band's values; `Specimen.placed` the halo's).
 
-Limits (ADR 0019): scattering is not baked, so a clear-filled crack trace is clearer
-in colour but not in haze, a halo loses its band's colour but not its milkiness, and a
-plume scatters as the chalcedony round it, so it reads as a stain, not an opaque
-mineral body (white opal plumes and rims scatter by place instead: the bake keeps each
-node's cover for them, `nodule.render.whiteopal`, s.13); a pigment change takes the new
-pigment's absorption at the point; plume branches thinner than the grid spacing blur.
-Appearance only (ADR 0002).
+A banded jasper's fading bands (ADR 0023 "Built 2026-12-07") also scatter by place: with
+the fade in the optics (`OpticsTable.fades`) the bake keeps each node's fade, the mean
+over its SUB^3 sub-points of `VarietyLayers.fade_share` (w on a red step, 1 on another
+step past its ragged threshold, else 0: the rule `VarietyLayers.faded` colours by), and
+the camera gives a stone sample the faded jasper's scattering with that probability,
+its absorption unchanged (`Flag.PLACE_ROW_SCATTER_ONLY`). So the red bands' light and
+dark striping, which is scattering, evens out where their colour does. Nodes whose
+centre has no fade (w = 0) keep none, so a fade starting within a node of it is lost
+there (w is smooth over millimetres); the absorption gain stays on the nodes the layers
+touch, as without the fade.
+
+Limits (ADR 0019): scattering is not baked otherwise, so a clear-filled crack trace is
+clearer in colour but not in haze, a halo loses its band's colour but not its milkiness,
+and a plume scatters as the chalcedony round it, so it reads as a stain, not an opaque
+mineral body (white opal plumes and rims, s.13, and a jasper's fade scatter by place
+instead: the bake keeps each node's cover or fade for them, `nodule.render.whiteopal`);
+a pigment change takes the new pigment's absorption at the point; plume branches thinner
+than the grid spacing blur. Appearance only (ADR 0002).
 """
 
 from __future__ import annotations
@@ -35,6 +46,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from itertools import product
+from typing import Protocol, runtime_checkable
 
 import numpy as np
 from agatesim import progress
@@ -121,6 +133,40 @@ def plume_absorption(stops: F64, f: Fields, inside: NDArray[np.bool_]) -> F64:
     return out
 
 
+@runtime_checkable
+class Fading(Protocol):
+    """Layers whose bands fade out (`nodule.variety.VarietyLayers`, ADR 0023)."""
+
+    @property
+    def fades(self) -> bool: ...
+
+    def band_fade(
+        self, points: FloatArray, band: NDArray[np.int32] | None = None
+    ) -> FloatArray: ...
+
+    def fade_share(
+        self,
+        points: FloatArray,
+        pigment: NDArray[np.uint8],
+        band: NDArray[np.int32] | None = None,
+    ) -> FloatArray: ...
+
+
+def fade_share(fading: Fading, points: FloatArray, step: Fields, inside: NDArray[np.bool_]) -> F64:
+    """Each point's fade (0..1) on its step's own chalcedony (`step`: `Specimen.per_step`
+    of the fields there), 0 elsewhere."""
+    out = np.zeros(len(points))
+    chal = inside & (step.phase == Phase.CHALCEDONY)
+    if not chal.any():
+        return out
+    pig = (
+        np.full(len(points), int(Pigment.IRON), np.uint8) if step.pigment is None else step.pigment
+    )
+    band = step.band[chal]  # each band's own fade (the stagger)
+    out[chal] = fading.fade_share(points[chal], pig[chal], band)
+    return out
+
+
 def _touched(a: Fields, b: Fields) -> NDArray[np.bool_]:
     out = (a.impurity != b.impurity) | (a.translucency != b.translucency) | (a.phase != b.phase)
     if a.pigment is not None and b.pigment is not None:
@@ -135,7 +181,8 @@ class Baker:
     optics (ADR 0019 s.13) it also keeps each node's cover, its share of sub-points inside
     a plume or moss strand (`record.plume_points`; `nodule.render.whiteopal`), and for white
     plumes leaves the plume pigment out: a plume point gains nothing, the white row
-    carrying it."""
+    carrying it. With a fade in the optics, on layers that fade (ADR 0023), it keeps each
+    node's fade (`fade_share`) for the faded jasper's row."""
 
     specimen: Specimen
     table: F64
@@ -144,6 +191,8 @@ class Baker:
     out: F32  # (3, n)
     cover: F32 | None = None  # (n,); None without white opal
     white_plumes: bool = False
+    fade: F32 | None = None  # (n,); None without a fade
+    fading: Fading | None = None
 
     @classmethod
     def of(cls, specimen: Specimen, optics: OpticsTable, spacing_mm: float, n: int) -> Baker:
@@ -154,7 +203,12 @@ class Baker:
         table, stops = absorption_table(optics), plume_stops(optics)
         cover = None if optics.white == "none" else np.zeros(n, np.float32)
         out = np.zeros((3, n), np.float32)
-        return cls(specimen, table, stops, spacing_mm, out, cover, optics.white == "plumes")
+        layers = specimen.layers
+        fading = layers if isinstance(layers, Fading) and layers.fades else None
+        fading = fading if optics.fades else None
+        fade = None if fading is None else np.zeros(n, np.float32)
+        white = optics.white == "plumes"
+        return cls(specimen, table, stops, spacing_mm, out, cover, white, fade, fading)
 
     def gain(
         self,
@@ -192,26 +246,41 @@ class Baker:
         h = self.spacing_mm
         placed = self.specimen.placed(p, raw, inside, h)
         touched = inside & (_touched(placed, step) | plume_points(placed, inside))
-        if not touched.any():
+        todo = touched
+        if self.fading is not None:  # and nodes the fade reaches, touched or not
+            todo = touched | (
+                inside
+                & (step.phase == Phase.CHALCEDONY)
+                & (self.fading.band_fade(p, step.band) > 0)
+            )
+        if not todo.any():
             return
-        q = p[touched]
+        q = p[todo]
         gain = np.zeros((len(q), 3))
         cover = np.zeros(len(q))
+        fade = np.zeros(len(q))
         offsets = list(product((np.arange(SUB) + 0.5) / SUB - 0.5, repeat=3))
         for off in offsets:
             sub = q + np.asarray(off) * h
             fr, ib = self.specimen.restored_fields(sub)
+            if self.fading is not None:
+                fade += fade_share(self.fading, sub, self.specimen.per_step(fr), ib)
             if self.cover is None:
                 gain += self.gain(sub, fr, ib, h / SUB)
                 continue
             pl = self.specimen.placed(sub, fr, ib, h / SUB)
             gain += self.gain(sub, fr, ib, h / SUB, pl)
             cover += plume_points(pl, ib)
-        at = np.flatnonzero(touched)
+        at = np.flatnonzero(todo)
         idx = start + at if isinstance(start, int) else start[at]
-        self.out[:, idx] = (gain / len(offsets)).T.astype(np.float32)
+        if self.fade is not None:
+            self.fade[idx] = (fade / len(offsets)).astype(np.float32)
+        # the gain (and cover) on the touched nodes alone, as without the fade
+        keep = touched[todo]
+        idx = idx[keep]
+        self.out[:, idx] = (gain[keep] / len(offsets)).T.astype(np.float32)
         if self.cover is not None:
-            self.cover[idx] = (cover / len(offsets)).astype(np.float32)
+            self.cover[idx] = (cover[keep] / len(offsets)).astype(np.float32)
 
 
 def bake_absorption(specimen: Specimen, grid: GrowthGrid, optics: OpticsTable) -> F32 | None:

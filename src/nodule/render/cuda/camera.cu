@@ -43,6 +43,9 @@
 //   4096 (NODULE_VOID, the lamp): a path leaving through the open mouth into the lamp counts
 //   only if it never scattered (glints; the sparkle view leaves out the scattered glow that
 //   reaches the lamp that way, found by phase sampling alone as fireflies).
+//   8192 the place row (C.wrow) is a banded jasper's faded row (ADR 0023): a sample that takes
+//   it keeps its own step's absorption (layers and any lens included) and takes the row's
+//   scattering and phase function alone (matid).
 
 struct Cam { float s0, t0, pix; int nx, ny, spp; unsigned int seed; float n_in, D;
              int light; float lth, lph, E, Ld; float mubar; int nmat; int nprof; float dt;
@@ -61,10 +64,13 @@ struct Cam { float s0, t0, pix; int nx, ny, spp; unsigned int seed; float n_in, 
 // where the share lies strictly between 0 and 1, so stones without white, and places with
 // none, draw what they drew before. A stand-in hollow (voidf) wins over white; the white
 // row keeps the layers' absorption and takes no shift.
+// With flag 8192 the place row is a banded jasper's faded row (ADR 0023), drawn the same way:
+// the sample's absorption is worked out from its own step's row as without the place row
+// (layers, lens), and only its scattering row (M.m) switches to C.wrow, overriding any drift.
 struct Mat { int m; float a[3]; };
 
-__device__ Mat matid(const Scene& S, const Cam& C, const Shift& H, const unsigned short* prof,
-                     const float* mua, float x, float y, float z, Rng& r) {
+__device__ Mat matid_own(const Scene& S, const Cam& C, const Shift& H, const unsigned short* prof,
+                         const float* mua, float x, float y, float z, Rng& r, bool& scatter) {
     Mat M; M.m = 0;
     float t = 0.f;
     bool white = false;
@@ -77,7 +83,10 @@ __device__ Mat matid(const Scene& S, const Cam& C, const Shift& H, const unsigne
             if (S.voidf != nullptr && grid_at(S, S.voidf, x, y, z) > 0.5f) M.m = 2 + prof[C.nprof - 1];
             else if (S.white != nullptr) {                      // white opal (ADR 0019 s.13)
                 float sh = grid_at(S, S.white, x, y, z);
-                if (sh > 0.f && (sh >= 1.f || r.next() < sh)) { M.m = C.wrow; white = true; }
+                if (sh > 0.f && (sh >= 1.f || r.next() < sh)) {
+                    if (C.flags & 8192) scatter = true;         // its scattering alone
+                    else { M.m = C.wrow; white = true; }
+                }
             }
         }
     }
@@ -99,6 +108,14 @@ __device__ Mat matid(const Scene& S, const Cam& C, const Shift& H, const unsigne
         float tr = fminf(fmaxf(B[0] + change, 0.f), 1.f);
         M.m = H.tr0 + min((int)(tr * (H.ntr - 1) + 0.5f), H.ntr - 1);
     }
+    return M;
+}
+
+__device__ Mat matid(const Scene& S, const Cam& C, const Shift& H, const unsigned short* prof,
+                     const float* mua, float x, float y, float z, Rng& r) {
+    bool scatter = false;
+    Mat M = matid_own(S, C, H, prof, mua, x, y, z, r, scatter);
+    if (scatter) M.m = C.wrow;                                  // the faded row's scattering
     return M;
 }
 

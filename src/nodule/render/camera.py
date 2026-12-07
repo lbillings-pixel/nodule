@@ -62,6 +62,11 @@ class Flag(IntFlag):
     # faint glow that phase sampling alone finds about once in a thousand paths, as
     # fireflies; it is left out (a bias, `effective`).
     MOUTH_GLINTS_ONLY = 4096
+    # The scene's place row (`Materials.white`) is a banded jasper's faded row (ADR 0023,
+    # `nodule.render.layerbake`): a sample that takes it keeps its own step's absorption
+    # (and the layers' gain) and takes only the row's scattering and phase function. Off,
+    # the row is white opal's and gives its own absorption too (ADR 0019 s.13).
+    PLACE_ROW_SCATTER_ONLY = 8192
 
 
 @dataclass(frozen=True)
@@ -85,6 +90,8 @@ class Materials:
     tr_rows: tuple[int, int] = (0, 0)
     # White opal's row (ADR 0019 s.13), which a stone sample takes with the scene's white
     # share as probability (`SceneArrays.white`); -1: none. Its along row, if any, is -1.
+    # The place row: a banded jasper's faded row sits here instead (ADR 0023), taken for
+    # its scattering alone (`Flag.PLACE_ROW_SCATTER_ONLY`).
     white: int = -1
 
     @classmethod
@@ -192,12 +199,32 @@ def hg_kept(g: ArrayLike, omc_cut: float) -> F64:
     return np.clip(np.where(np.abs(g64) < 1e-9, 1 - omc_cut / 2, x), 1e-12, 1.0)
 
 
-def majorant(materials: Materials, kept_mus: F32, shift: DeviceShift | None) -> float:
+def majorant(
+    materials: Materials, kept_mus: F32, shift: DeviceShift | None, scatter_only: bool = False
+) -> float:
     """Largest mu_t a sample can have. With a shift, a row that takes it reaches its
     absorption at the largest gain, plus the largest scattering among the drift-table
     rows its own translucency can reach, tr +- the drift size (ADR 0016 s.11; any
     pairing may occur), widened by a row each side for float rounding in the kernel's
-    nearest-row pick; then a hair over, for float rounding."""
+    nearest-row pick; then a hair over, for float rounding. scatter_only
+    (`Flag.PLACE_ROW_SCATTER_ONLY`): a sample may also pair any stone row's absorption
+    (at the shift's largest gain) with the place row's scattering."""
+    top = _majorant(materials, kept_mus, shift)
+    if not scatter_only:
+        return top
+    a = materials.mua.astype(np.float64)
+    if shift is not None and materials.along is not None:
+        a = a + (shift.max_gain - 1.0) * materials.along[:, 1:]
+    first, count = materials.tr_rows
+    rows = np.zeros(len(a), bool)
+    rows[2:] = True
+    rows[first : first + count] = False  # table rows: only their mus is read
+    rows[materials.white] = False
+    pair = float((a[rows] + kept_mus[materials.white].astype(np.float64)).max(initial=0.0))
+    return max(top, pair * (1.0 + 1e-5))
+
+
+def _majorant(materials: Materials, kept_mus: F32, shift: DeviceShift | None) -> float:
     mut = materials.mua + kept_mus  # float32, as before ADR 0016: same majorant, same image
     if shift is None or materials.along is None:
         return float(mut.max())
@@ -363,6 +390,9 @@ def render(
         raise ValueError("the shift was uploaded for another material table")
     if "white" in scene.arrays and materials.white < 0:
         raise ValueError("a scene with white opal needs the material table's white row")
+    scatter_only = bool(flags & Flag.PLACE_ROW_SCATTER_ONLY)
+    if scatter_only and ("white" not in scene.arrays or materials.white < 0):
+        raise ValueError("the scatter-only place row needs the scene's share and the row")
     if (
         shift is not None
         and shift.grid_shape is not None
@@ -385,7 +415,7 @@ def render(
     kept_mus = materials.kept()[0].astype(np.float32)
     mua, mus = cp.asarray(materials.mua), cp.asarray(kept_mus)
     ph, prof = cp.asarray(materials.phase_table()), cp.asarray(materials.profile)
-    mb = majorant(materials, kept_mus, shift) if mubar is None else mubar
+    mb = majorant(materials, kept_mus, shift, scatter_only) if mubar is None else mubar
     if mubar is None and scene.absorb_max > 0:  # the layers' absorption (ADR 0019)
         mb = (mb + scene.absorb_max) * (1.0 + 1e-5)
     paths = view.nx * view.ny * spp

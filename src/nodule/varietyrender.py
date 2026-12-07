@@ -166,7 +166,9 @@ def optics_for(r: StoneRecipe, base: OpticsTable | None = None) -> OpticsTable:
     a quartz-filled centre (`StoneRecipe.takes_milk`), on quartz after the early stage
     (clear early crystals are quartz too and stay clear). Tinted filled centres take a low
     level with their tint (owner, 2026-12-03, ADR 0019 s.6.12). White plumes or
-    rims (ADR 0019 s.13) at `white_transport` of the recipe's level. Opaque jasper's
+    rims (ADR 0019 s.13) at `white_transport` of the recipe's level. A banded jasper's
+    fade (ADR 0023) at the stone's iron (`OpticsTable.fade_iron`; `base.band_fade` False
+    keeps the fade out of the scattering, the before/after control). Opaque jasper's
     celadonite at its own strength and shape (`nodule.stonetype.JASPER_CELADONITE_MUA`),
     and its goethite at its own red absorption (`nodule.stonetype.JASPER_GOETHITE_K650`)."""
     base = base or OpticsTable()
@@ -185,7 +187,9 @@ def optics_for(r: StoneRecipe, base: OpticsTable | None = None) -> OpticsTable:
     first = math.ceil(STAGE * STEPS - 1e-9)
     if r.takes_milk:
         out = replace(out, milk_mus=milk_mus(r.milk), milk_from=first)
-    if r.white != "none":
+    if r.band_fade is not None and r.stone_type is not None:  # the faded jasper's row
+        out = replace(out, fade_iron=r.stone_type.iron)
+    if r.white != "none":  # (with a fade too: refused, `OpticsTable`)
         out = replace(out, white=r.white, white_transport=white_transport(r.white_level))
     if r.tint == "none":
         return out

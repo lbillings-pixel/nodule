@@ -229,10 +229,60 @@ class OpticsTable:
     # the owner's picks; the row is appended last (`Materials.white`).
     white: WhiteKind = "none"
     white_transport: float = 0.0
+    # A banded jasper's fading bands (ADR 0023 "Built 2026-12-07"): fade_iron, the stone's
+    # own iron (`nodule.varietyrender.optics_for` sets it where the recipe has a
+    # `BandFade`), asks for the faded jasper's row (`fade_optics`), which the camera mixes
+    # into a stone sample's scattering alone with the node's fade as probability
+    # (`nodule.render.layerbake`); None: no fade. band_fade: the switch, False for the
+    # before/after control (the bands then fade in colour only, as before). A stone takes
+    # white opal or a fade, not both: they share the camera's place row.
+    fade_iron: float | None = None
+    band_fade: bool = True
+    # fade_strength: the share of each node's fade the camera takes (0..1), `effective`.
+    # At 1 the faded patches went fully flat, flatter than the previews; 0.85 leaves them
+    # the preview's faint stripes (11 % of the stripe contrast outside the fade, measured
+    # on the cabinet's t0-05; 0.7 left 20 %, 1 left 3 %): the owner's pick, 2026-12-07,
+    # from renders beside previews (runs/fade-strength/, local). 0: as band_fade False.
+    fade_strength: float = 0.85
 
     def __post_init__(self) -> None:
         if (self.white == "none") != (self.white_transport == 0.0) or self.white_transport < 0:
             raise ValueError("white opal takes a positive strength, and no white none")
+        if not 0.0 <= self.fade_strength <= 1.0:
+            raise ValueError(f"a fade's strength must lie in 0..1, not {self.fade_strength}")
+        if self.fade_iron is not None:
+            if not 0.0 <= self.fade_iron <= 1.0:
+                raise ValueError(f"a fade's iron must lie in 0..1, not {self.fade_iron}")
+            if self.white != "none":
+                raise ValueError(
+                    "a stone takes white opal or a band fade, not both: they share the "
+                    "camera's place row"
+                )
+
+    @property
+    def fades(self) -> bool:
+        """Whether the table builds the faded jasper's row (a fade, switched on)."""
+        return self.band_fade and self.fade_iron is not None and self.fade_strength > 0
+
+    def fade_optics(self, record: BandRecord) -> Optics | None:
+        """The faded jasper's row: the scattering of red (HEMATITE) chalcedony at the
+        stone's iron (`fade_iron`) and tr_fade, the mean translucency of the record's red
+        chalcedony steps, each seen step counted once (unseen steps, before the first band
+        or past the last, would weight the end bands). tr_fade is an ASSUMPTION,
+        `effective`: the faded jasper scatters as its red bands do on average, as its
+        colour is their iron evened out (`VarietyLayers.faded`). Absorption: the red's own
+        at the stone's iron, kept for the record; the camera does not read it (a sample
+        that takes the row keeps its own step's absorption). None without the fade, or
+        with no red chalcedony step in the record."""
+        if not self.fades:
+            return None
+        assert self.fade_iron is not None
+        red = record.seen & (record.phase == Phase.CHALCEDONY)
+        red &= record.pigment == Pigment.HEMATITE
+        if not red.any():
+            return None
+        tr = float(np.mean(record.translucency[red].astype(np.float64)))
+        return self.band(Phase.CHALCEDONY, Pigment.HEMATITE, self.fade_iron, tr)
 
     def _hematite(self, phi: float, red_k: float | None = None) -> F64:
         n, k = HEMATITE_NK[self.hematite]
@@ -325,7 +375,9 @@ class OpticsTable:
         agatesim's version. With drift, TR_NODES rows of scattering follow, one per
         translucency in [0, 1] (the coupling of translucency to both scattering parts is
         ADR 0007's assumption). First scope: iron oxides only, whose scattering does not
-        depend on pigment or impurity; any other pigment that takes the shift is refused."""
+        depend on pigment or impurity; any other pigment that takes the shift is refused.
+        White opal's row, or a fade's (`fade_optics`), comes last as the place row
+        (`Materials.white`); it takes no shift."""
         src = record.nearest_seen()
         cols = [getattr(record, name)[src].astype(np.float64) for name in FIELDS]
         # quartz that takes the tint, a key of its own so untinted quartz keeps its row
@@ -377,6 +429,12 @@ class OpticsTable:
             white = len(rows)
             mus, g = white_optics(self.white_transport, WAVELENGTH_NM)
             rows.append(Optics(np.full(3, self.matrix_mua), mus, g, np.zeros(3), np.zeros(3)))
+            if along is not None:
+                along = np.r_[along, [[-1.0, 0.0, 0.0, 0.0]]]
+        faded = self.fade_optics(record)
+        if faded is not None:  # the faded jasper's row, last (no white then); no shift
+            white = len(rows)
+            rows.append(faded)
             if along is not None:
                 along = np.r_[along, [[-1.0, 0.0, 0.0, 0.0]]]
         return Materials.of(

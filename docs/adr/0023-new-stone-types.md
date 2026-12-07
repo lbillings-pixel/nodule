@@ -70,7 +70,7 @@ blocks the build.
 *Read 2026-12-06:* the Minerals paper [@yuzbasioglu2024] is on red, brown and black
 jasper, not green (green named once, second hand: chlorite, actinolite, epidote); it
 changes nothing here.
-*Read 2026-12-07 (the fetch list, all three in full by helpers):* both Grenne and Slack
+*Read 2026-12-06 (the fetch list, all three in full by helpers):* both Grenne and Slack
 papers describe sea-floor jasper beds and debris flows, the 2016 paper a silcrete; all are
 analogues for stones cut from beds or conglomerates, none a cavity filling. They reopen
 nothing by themselves; the options below are for the owner.

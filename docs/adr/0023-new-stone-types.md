@@ -70,6 +70,36 @@ blocks the build.
 *Read 2026-12-06:* the Minerals paper [@yuzbasioglu2024] is on red, brown and black
 jasper, not green (green named once, second hand: chlorite, actinolite, epidote); it
 changes nothing here.
+*Read 2026-12-07 (the fetch list, all three in full by helpers):* both Grenne and Slack
+papers describe sea-floor jasper beds and debris flows, the 2016 paper a silcrete; all are
+analogues for stones cut from beds or conglomerates, none a cavity filling. They reopen
+nothing by themselves; the options below are for the owner.
+- *Plausible (analogue), banded jasper:* laminae seen by eye 1-5 mm, 'variably folded
+  and disrupted', pinching and swelling and 'generally cannot be traced for more than
+  3-5 cm'; under the microscope 0.1-1.0 mm [@grenne2003, pp. 629-630]. Red laminae hold
+  more fine hematite, the dark grey ones more quartz or coarser hematite; lamination is
+  typically blurred or broken up by brecciation [@grenne2003, p. 629]. Our bands
+  (1.0-2.5 mm) sit inside that range; the owner's thinner flat layers (0.15-0.4 mm,
+  chosen by eye) sit in the microscopic range. No fold sizes are given.
+- *Plausible (analogue), veins and breccia:* wavy quartz veins in 'many samples', late
+  veins up to 3 mm wide [@grenne2003, pp. 629-630, 633]; angular fragments up to
+  several centimetres in a dark grey to black matrix, or, in later breccias, red or pale
+  grey fragments in white quartz [@grenne2003, p. 629]. No cement fraction is given.
+- *Verified (data; analogue for us), iron:* 5-15 vol % hematite [@grenne2003, p. 629];
+  Fe2O3 2.7-18.3 wt % [@grenne2005, Table 1]. Our red jasper's iron oxide (0.006 by
+  volume, set by eye in renders) is far lower. Colour depends on grain size and the
+  renderer's absorption as well as on amount, so the setting stays `effective`.
+- *Plausible, puddingstone (Hertfordshire):* 'Pebbles and cobbles are all flint', mostly
+  well rounded, clast-supported in quartz sand cemented by quartz; many pebbles have
+  rims 'darker or paler than the core', some concentric rings or 'a red or orange
+  coating'; pebbles grey to grey-brown, matrix white, unstained or yellowish to orange
+  (goethite) [@huggett2016, pp. 1, 3-5]. No sizes in mm; a helper's read-off of its
+  Fig. 3 gives mostly 8-20 mm pebbles, 3-6 mm at one site (plausible only). Our pieces
+  (about 5 mm, jasper, clear-to-white cement) are smaller and differently coloured.
+- *Options for the owner (none built):* (a) banded jasper: let bands reach 5 mm and fade
+  out within a few cm; (b) breccia: a dark matrix as a second cement colour; (c)
+  puddingstone: larger pebbles (8-20 mm), grey-brown flint pieces with darker or paler
+  rims, a granular sandy matrix that may be yellowish; (d) keep all as built.
 
 ## The owner's choices (2026-12-05)
 

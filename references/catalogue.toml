@@ -4058,3 +4058,45 @@ checked = "sections"
 sections_read = ["All text sections (1-4) and the reference list, HTML read 2026-12-06 in Chrome; Tables 1-4 and figures are images, not read"]
 topics = ["jasper", "hematite", "colour", "manganese"]
 notes = """Not a green-jasper source (it was on the fetch list as one): red, brown-red, black and white jaspers with Mn ore in altered Permian-Triassic metavolcanics. Green tones are mentioned once, second hand (intro, citing an encyclopedia and Kostov 2010): chlorite, actinolite, epidote; hematite red/pink, iron oxides yellow/brown. Bulk jasper (TK-25, WDXRF): SiO2 82.5 %, Fe2O3 15.5 %, about 3x the 4-5 % Fe2O3 of the jaspers it cites. ICP-MS by colour: white Fe 0.70 wt %, Mn 936 ppm; red Fe 4.69 wt %, Mn 3220 ppm; black Fe 9.64 wt %, Mn 6040 ppm (darker = more Fe and Mn). XRD: quartz, hematite, calcite, pyrite (red and black parts). Field: bodies cm to 1.5 m, dark red or brownish red, thin grey-black veins, many quartz and calcite veins, many cracks; polished slabs show grey-black spots and white veins. Quality caution: Cs reported at 1.4-17.6 wt % (implausible; likely a reporting error), so its ICP-MS table is weak evidence; bulk Fe2O3 trend usable as plausible."""
+
+[[references]]
+id = "grenne2003"
+kind = "article"
+authors = ["Grenne, T.", "Slack, J. F."]
+year = 2003
+title = "Bedded jaspers of the Ordovician Løkken ophiolite, Norway: seafloor deposition and diagenetic maturation of hydrothermal plume-derived silica-iron gels"
+venue = "Mineralium Deposita 38, 625-639"
+doi = "10.1007/s00126-003-0346-3"
+access = "closed"
+licence = "paywalled; owner's copy 2026-12-06; cite only"
+checked = "full-text"
+topics = ["jasper", "hematite", "colour", "breccia", "veins", "lamination"]
+notes = """Read in full 2026-12-07 by a helper (text, captions, references; figures as reduced page images, fine panel detail unresolved). Seafloor exhalite beds and debris flows near VMS ores, greenschist grade: an ANALOGUE for bedded and brecciated jasper, not a cavity filling (no jasper cavity fill described; jasper fills depressions between pillows, p. 627). Composition: 'most samples have 80–95 vol% quartz and 5–15 vol% hematite', goethite 'small amounts… locally' (tentative, '?'), carbonate <5 %; hematite grains <3 µm, ~0.5–3.0 µm by SEM (p. 629). Hand specimen: 'hematite-rich laminae 1–5 mm thick that are variably folded and disrupted', pinch and swell, 'generally cannot be traced for more than 3–5 cm'; some sharp-contacted, others 'dark red to orange red with gradational boundaries' (p. 629). Microscopic laminae 0.1–1.0 mm (p. 630). Red laminae have more fine hematite; adjacent 'dark grey' laminae more quartz and/or coarser hematite (p. 629). Lamination typically blurred by uniform Fe-oxide redistribution or obliterated by brecciation (p. 629, Fig. 3f). Breccia: 'angular fragments up to several centimetres' of reddish laminae in dark grey to black hematite-quartz-magnetite matrices, borders diffuse or sharp (p. 629); later tectonic breccias: red or pale grey fragments in white quartz; no cement fraction given. Early veins a network of 'wavy to irregular (not planar) quartz veins' replacing adjacent laminae, 'in many samples' (p. 629); late veins 'volumetrically minor', quartz ± carbonate, magnetite, chlorite, 'up to 3 mm wide' (p. 630), cutting 'many of the jaspers' (p. 633). Bleached jasper: pale greyish or white quartz rock with hematite relics <5 mm (pp. 628-629). Other: spheroids <10 µm to 5 mm (p. 625); coalesced chalcedony-derived quartz rings ~5–7 mm across in a few samples (p. 632, Fig. 4m); hematite blade patches 1–2 mm (p. 631); pink carbonate ~1 mm (p. 630). Maturation: Si-Fe oxyhydroxide gel -> opal -> chalcedony -> quartz (pp. 635, 637). No fold dimensions (Fig. 3e slab ~7 cm: an open bend over several cm with mm-cm crenulations, helper's low-confidence read-off)."""
+
+[[references]]
+id = "grenne2005"
+kind = "article"
+authors = ["Grenne, T.", "Slack, J. F."]
+year = 2005
+title = "Geochemistry of jasper beds from the Ordovician Løkken ophiolite, Norway: origin of proximal and distal siliceous exhalites"
+venue = "Economic Geology 100, 1511-1527"
+doi = "10.2113/gsecongeo.100.8.1511"
+access = "closed"
+licence = "paywalled; owner's copy 2026-12-06; cite only"
+checked = "full-text"
+topics = ["jasper", "hematite", "geochemistry"]
+notes = """Read in full 2026-12-07 by a helper (text and every figure/table page as images). Seafloor exhalites: ANALOGUE only; no hand-specimen photographs. SiO2 'mostly from ca. 69 to 95 wt percent', Fe2O3 'from ca. 3 to 18 wt percent', total Fe as Fe2O3 ca. 3-25 wt % (p. 1514); Table 1 (11 jaspers) Fe2O3 2.7-18.3, SiO2 69.3-95.0 (p. 1515); mean Fe ~5 wt % (p. 1523). Mn typically <200 ppm, MnO <=0.12 wt %; Al2O3 mostly <0.8 wt % (pp. 1514, 1516). Beds 'a few centimeters to generally <1 m' (p. 1513); most samples 'brecciaform jasper' in microcrystalline quartz matrix, no sizes or fractions (p. 1513). Quartz-hematite globules ~200 µm, lenticular 1:3, with ~5 µm microspherules (pp. 1522-1523). Jasper locally replaced by white, grey or black chert; bleached and carbonate-altered jasper (pp. 1524-1525). No colours stated for jasper itself beyond 'hematitic chert'. Helper's conversion (assumption: all Fe2O3 as hematite, density 5.26, in quartz 2.65): 2.7-18 wt % ~ 1.4-10 vol % hematite."""
+
+[[references]]
+id = "huggett2016"
+kind = "article"
+authors = ["Huggett, J. M.", "Longstaffe, F. J."]
+year = 2016
+title = "A brief account of new petrographic and isotopic insights into the Hertfordshire and Buckinghamshire Puddingstones of SE England"
+venue = "Proceedings of the Geologists' Association 127, 327-336"
+doi = "10.1016/j.pgeola.2016.01.003"
+access = "closed"
+licence = "paywalled; owner's copy 2026-12-06 (in-press corrected proof; volume and pages from Crossref, not printed in the copy); cite only"
+checked = "full-text"
+topics = ["puddingstone", "silcrete", "conglomerate", "flint"]
+notes = """Read in full 2026-12-07 by a helper (text, Tables 1-2, Figs 1-10 as page images); page numbers are the proof's 1-10. 'The HPS is a type of silcrete' (p. 1): flint pebbles and sand cemented by quartz near the surface. 'Pebbles and cobbles are all flint' (p. 4), from the Chalk; 'The majority of pebbles are well rounded' (p. 1); 'Very well-rounded to rounded' at Chesham, Northaw, Puckeridge; Ley Hill and Bradenham breccio-conglomerates, 'angular as well as rounded' (Table 1, p. 3; p. 4). Packing 'Clast-supported conglomerate, with sandy matrix' (Ley Hill clast- to matrix-supported; Table 1). No clast size in mm; helper's read-off of Fig. 3 (40 mm field): mostly ~8-20 mm, Ley Hill ~3-6 mm; pebble share roughly 20-70 % by site (plausible only). 'many pebbles have rims ... darker or paler than the core' (p. 4), Fig. 4B 'concentric colour rings and weathered outer zone'; some pebbles have 'a red or orange coating' (p. 4); pebbles 'Grey' or 'Grey-brown' (Table 2). Matrix quartz sand, well sorted very fine to medium (~0.1 mm), cemented by syntaxial macroquartz, microquartz or cryptocrystalline quartz (>95 % quartz; p. 3-5); matrix 'Yellowish-stained', 'Unstained' or 'White quartz cement' (Table 2); goethite gives 'orange colour in hand specimen' (p. 5). Pre-deposition breaks in pebbles filled with sandy matrix (p. 4). Textures 'vary on a centimetre scale' (p. 4). Polish not addressed. Appearance sources it cites: Ullyott, Nash & Huggett 2015 (Sed. Geol. 325, 119-131); Tubb 2016 (PGA, doi 10.1016/j.pgeola.2015.12.001); Lovell & Tubb 2006 (Mercian Geologist 16, 185-189)."""

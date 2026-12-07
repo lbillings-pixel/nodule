@@ -136,6 +136,26 @@ def test_distance_by_slope_and_the_raw_level_rejected() -> None:
         assert np.max(np.abs(raw - dist)) > 0.15 * dist  # the uncorrected level fails
 
 
+def test_inside_only_keeps_the_inside_and_drops_the_outside() -> None:
+    """inside_only (the dendrites' chalcedony test): the same distance and gradient at
+    every point inside the stone, +inf and no gradient outside. Control: without it the
+    outside points within the band get finite distances."""
+    solid = SolidConfig(preset="vesicle-round", size_mm=45.0, yaw_deg=30.0, pitch_deg=10.0).build()
+    wall = _wall_points(solid)
+    _, g = wall_distance(solid, wall, 1.0)
+    pts = np.concatenate([wall - d * g for d in (-1.5, -0.5, 0.3, 1.0, 2.5)])
+    d_all, g_all = wall_distance(solid, pts, 3.0)
+    d_in, g_in = wall_distance(solid, pts, 3.0, inside_only=True)
+    inside = solid.level(pts) > 0
+    assert inside.any()
+    assert (~inside).any()
+    assert np.array_equal(d_in[inside], d_all[inside])
+    assert np.array_equal(g_in[inside], g_all[inside])
+    assert np.all(np.isposinf(d_in[~inside]))
+    assert np.all(g_in[~inside] == 0)
+    assert np.all(np.isfinite(d_all[~inside]))  # the control: outside points were read
+
+
 class HalfSpace:
     """Inside where x < 0; the level is not a distance (slope 2) unless corrected."""
 

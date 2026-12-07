@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# built from local renders and the generator source (tools/build_assets.py); never committed
+public/assets/
+public/gen/

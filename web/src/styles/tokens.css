@@ -1,0 +1,50 @@
+/* Nodule's design tokens: "the lightbox".
+   One idea runs through every screen: the room is dark and the stone is the light.
+   Chrome recedes to hairlines and small type; colour belongs to the stones. */
+
+:root {
+  /* the room */
+  --room: #0b0a09;
+  --room-1: #110f0d;
+  --room-2: #181512;
+  --room-3: #221e1a;
+  --room-4: #2c2722;
+  --hair: rgba(236, 226, 210, 0.1);
+  --hair-2: rgba(236, 226, 210, 0.2);
+  --hair-3: rgba(236, 226, 210, 0.34);
+  /* the label */
+  --bone: #ece4d6;
+  --bone-2: #c9bfb0;
+  --ash: #8f867a;
+  --ash-2: #645d54;
+  /* the lamp: the one accent, the colour of light passing through chalcedony */
+  --lamp: #f0b866;
+  --lamp-2: #f7d49c;
+  --lamp-soft: rgba(240, 184, 102, 0.14);
+  --lamp-glow: rgba(240, 184, 102, 0.55);
+  --warn: #e0876a;
+
+  /* type: two open-licence families (OFL-1.1), self-hosted */
+  --serif: "Newsreader Variable", "Iowan Old Style", "Sitka Text", Georgia, serif;
+  --label: "Archivo Variable", "Bahnschrift", "Segoe UI", system-ui, sans-serif;
+
+  --t-display: clamp(56px, 8.6vw, 156px);
+  --t-h1: clamp(44px, 6vw, 100px);
+  --t-h2: clamp(32px, 3.4vw, 56px);
+  --t-h3: 24px;
+  --t-lede: clamp(17px, 1.3vw, 20px);
+  --t-body: 16px;
+  --t-small: 14px;
+  --t-label: 11px;
+
+  /* motion: slow and weighty, like a stone turned in the hand */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-stone: cubic-bezier(0.65, 0, 0.15, 1);
+  --slow: 1.1s;
+  --mid: 0.5s;
+  --fast: 0.25s;
+
+  --gutter: clamp(20px, 3.2vw, 56px);
+  --top: 78px;
+  color-scheme: dark;
+}

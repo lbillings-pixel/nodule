@@ -1,0 +1,460 @@
+// A drawn stone in 3D, sawn and opened like a book: a WebGL2 ray marcher over a
+// colour volume (the stand-in preview colours, not the Monte Carlo render), with the
+// physical render of the recipe's own cut on that one plane. Ported from the
+// prototype (app/prototype/js/stone3d.js).
+
+const VERT = `#version 300 es
+in vec2 pos;
+out vec2 uv;
+void main() { uv = pos * 0.5 + 0.5; gl_Position = vec4(pos, 0.0, 1.0); }`;
+
+const FRAG = `#version 300 es
+precision highp float;
+precision highp sampler3D;
+in vec2 uv;
+out vec4 outColor;
+
+uniform sampler3D vol;      // rgb stand-in colour, a = inside
+uniform sampler3D trans;    // r = translucency
+uniform vec3 box;           // half extents, object units (largest = 0.5)
+uniform vec3 dims;          // voxels per axis
+uniform mat4 invView;       // camera to world
+uniform vec2 aspect;        // x scale for uv, fov tan
+uniform vec3 nrm;           // cut normal (object space, unit)
+uniform float cutD;         // keep half A where dot(p, nrm) <= cutD
+uniform float openA;        // book opening angle of half B (radians)
+uniform vec3 hingeP;        // a point on the hinge line
+uniform vec3 hingeA;        // hinge direction (unit)
+uniform float light;        // 0 reflected light, 1 through light
+uniform float time;
+uniform vec3 rindTint;
+uniform vec2 shift;       // screen offset of the stone
+uniform sampler2D faceLook; // the Monte Carlo render of the recipe's own cut
+uniform sampler2D faceLit;  // its backlit 3 mm slice
+uniform vec4 faceMap;       // volume (x, y) to render (u, v)
+uniform float faceMix;      // 1 when the saw sits on the recipe's own cut
+uniform float sawGlow;      // the blade's line on the skin, while the stone is closed
+
+// rotate v about unit axis a by angle t (Rodrigues)
+vec3 rot(vec3 v, vec3 a, float t) {
+  float c = cos(t), s = sin(t);
+  return v * c + cross(a, v) * s + a * dot(a, v) * (1.0 - c);
+}
+
+vec2 boxHit(vec3 ro, vec3 rd) {
+  vec3 inv = 1.0 / rd;
+  vec3 t0 = (-box - ro) * inv, t1 = (box - ro) * inv;
+  vec3 tmin = min(t0, t1), tmax = max(t0, t1);
+  return vec2(max(max(tmin.x, tmin.y), tmin.z), min(min(tmax.x, tmax.y), tmax.z));
+}
+
+vec3 tc(vec3 p) { return p / (2.0 * box) + 0.5; }
+float occ(vec3 p) { return texture(vol, tc(p)).a; }
+
+float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float vnoise(vec3 x) {
+  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+float fbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * vnoise(p); p *= 2.03; a *= 0.5; } return s; }
+
+// March one half. side = -1 keeps dot(p,n) <= cutD (half A), +1 keeps the rest (B).
+// Returns t of hit (or 1e9), kind: 1 = cut face, 2 = rind (outer surface).
+vec2 march(vec3 ro, vec3 rd, float side, out vec3 hitP) {
+  vec2 tb = boxHit(ro, rd);
+  if (tb.x > tb.y || tb.y < 0.0) return vec2(1e9, 0.0);
+  float t = max(tb.x, 0.0);
+  // the cut plane: where this ray enters the kept half-space
+  float dn = dot(rd, nrm);
+  float tp = (cutD - dot(ro, nrm)) / dn;
+  bool entersAtPlane = (side < 0.0) ? (dn < 0.0) : (dn > 0.0);
+  float tKeep0 = t, tKeep1 = tb.y;
+  if (abs(dn) < 1e-6) {
+    if (side * (dot(ro, nrm) - cutD) < 0.0) return vec2(1e9, 0.0);
+  } else if (entersAtPlane) tKeep0 = max(t, tp); else tKeep1 = min(tb.y, tp);
+  if (tKeep0 >= tKeep1) return vec2(1e9, 0.0);
+  // the face first: a ray entering at the plane on solid ground hits the face there
+  vec3 pp = ro + rd * tKeep0;
+  if (entersAtPlane && tKeep0 > tb.x && occ(pp) > 0.5) { hitP = pp; return vec2(tKeep0, 1.0); }
+  float stepL = 0.5 / max(dims.x, max(dims.y, dims.z));
+  float prev = tKeep0;
+  for (int i = 0; i < 1400; i++) {
+    float tt = tKeep0 + float(i) * stepL;
+    if (tt > tKeep1) break;
+    vec3 p = ro + rd * tt;
+    if (occ(p) > 0.5) {
+      float a = prev, b = tt;
+      for (int k = 0; k < 6; k++) { float m = 0.5 * (a + b); if (occ(ro + rd * m) > 0.5) b = m; else a = m; }
+      hitP = ro + rd * b;
+      return vec2(b, 2.0);
+    }
+    prev = tt;
+  }
+  return vec2(1e9, 0.0);
+}
+
+vec3 grad(vec3 p) {
+  vec3 e = 2.5 / dims * 2.0 * box;
+  return vec3(occ(p + vec3(e.x,0,0)) - occ(p - vec3(e.x,0,0)),
+              occ(p + vec3(0,e.y,0)) - occ(p - vec3(0,e.y,0)),
+              occ(p + vec3(0,0,e.z)) - occ(p - vec3(0,0,e.z)));
+}
+
+vec3 srgb2lin(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 lin2srgb(vec3 c) { return pow(c, vec3(1.0 / 2.2)); }
+
+vec3 shadeFace(vec3 p, vec3 rd, vec3 n) {
+  vec3 c = srgb2lin(texture(vol, tc(p)).rgb);
+  vec3 tcp = tc(p);
+  vec2 ruv = vec2(tcp.x * faceMap.x + faceMap.y, tcp.y * faceMap.z + faceMap.w);
+  vec3 rLook = srgb2lin(texture(faceLook, ruv).rgb);
+  vec3 rLit = srgb2lin(texture(faceLit, ruv).rgb);
+  float tr = texture(trans, tc(p)).r;
+  vec3 L = normalize(vec3(-0.4, 0.8, 0.6));
+  // polished face: diffuse colour plus a soft broad sheen
+  vec3 h = normalize(L - rd);
+  float spec = pow(max(dot(n, h), 0.0), 60.0) * 0.18 + pow(max(dot(n, h), 0.0), 8.0) * 0.03;
+  vec3 refl = c * (0.82 + 0.18 * max(dot(n, L), 0.0)) + spec;
+  // through light (effective look, not the physical backlit render):
+  // translucent bands glow, opaque ones go dark
+  vec3 glow = c * (0.08 + 2.4 * tr * tr) * vec3(1.06, 1.0, 0.92);
+  refl = mix(refl, rLook + spec, faceMix);
+  glow = mix(glow, rLit, faceMix);
+  return mix(refl, glow, light);
+}
+
+vec3 shadeRind(vec3 p, vec3 rd) {
+  vec3 g = grad(p);
+  vec3 n = -normalize(g + 1e-6);
+  float bump = fbm(p * 38.0);
+  n = normalize(n + 0.35 * (vec3(fbm(p * 41.0 + 3.1), fbm(p * 43.0 + 7.7), fbm(p * 39.0 + 1.3)) - 0.5));
+  // a weathered skin: the rind's tint, mottled and pitted; no band colour shows through
+  float pits = smoothstep(0.62, 0.78, fbm(p * 90.0 + 11.0));
+  float stain = fbm(p * 7.0 + 5.0);
+  vec3 tint = srgb2lin(rindTint);
+  vec3 c = tint * (0.55 + 0.75 * bump) * mix(vec3(1.0), vec3(1.12, 0.96, 0.82), stain) * (1.0 - 0.45 * pits);
+  vec3 L = normalize(vec3(-0.4, 0.8, 0.6));
+  float dif = max(dot(n, L), 0.0);
+  float rim = pow(1.0 - max(dot(n, -rd), 0.0), 3.0);
+  vec3 col = c * (0.12 + 0.95 * dif) + rim * 0.06 * vec3(1.0, 0.92, 0.8);
+  col *= mix(1.0, 0.22, light);
+  // the kerf: a thin line of lamp light where the blade meets the skin
+  float k = abs(dot(p, nrm) - cutD);
+  col += sawGlow * vec3(0.94, 0.62, 0.25) * (exp(-k / 0.0035) * 1.6 + exp(-k / 0.02) * 0.12);
+  return col;
+}
+
+void main() {
+  vec2 q = ((uv * 2.0 - 1.0) * vec2(aspect.x, 1.0) - shift) * aspect.y;
+  vec3 ro = (invView * vec4(0, 0, 0, 1)).xyz;
+  vec3 rd = normalize((invView * vec4(q, -1.0, 0.0)).xyz);
+
+  // half A in place
+  vec3 pA; vec2 hA = march(ro, rd, -1.0, pA);
+  // half B: the ray in B's own frame (undo the opening rotation)
+  vec3 roB = rot(ro - hingeP, hingeA, -openA) + hingeP;
+  vec3 rdB = rot(rd, hingeA, -openA);
+  vec3 pB; vec2 hB = march(roB, rdB, 1.0, pB);
+
+  vec3 col;
+  float alpha = 1.0;
+  if (hA.x >= 1e8 && hB.x >= 1e8) {
+    col = vec3(0.0); alpha = 0.0;
+  } else if (hA.x <= hB.x) {
+    col = hA.y == 1.0 ? shadeFace(pA, rd, nrm) : shadeRind(pA, rd);
+  } else {
+    vec3 nB = rot(-nrm, hingeA, openA);
+    vec3 rdL = rdB;
+    col = hB.y == 1.0 ? shadeFace(pB, rdL, -nrm) : shadeRind(pB, rdL);
+  }
+  outColor = vec4(lin2srgb(col), alpha);
+}`;
+
+type Vec3 = [number, number, number];
+
+export interface VolumeMeta {
+  dims: [number, number, number];
+  voxel_mm: number;
+  cut_index: number;
+  face_map?: [number, number, number, number];
+  summary: string;
+}
+
+export interface Volume {
+  meta: VolumeMeta;
+  rgba: Uint8Array;
+  t: Uint8Array;
+  faces: { look: HTMLImageElement; lit: HTMLImageElement } | null;
+}
+
+export interface ViewOptions {
+  yaw?: number;
+  pitch?: number;
+  dist?: number;
+  spin?: boolean;
+  rindTint?: Vec3;
+  scale?: number;
+  shift?: [number, number];
+}
+
+function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader {
+  const s = gl.createShader(type)!;
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
+  return s;
+}
+
+const normalize = (v: Vec3): Vec3 => {
+  const l = Math.hypot(...v);
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+async function unzip(url: string): Promise<ArrayBuffer> {
+  const r = await fetch(url);
+  if (!r.ok || !r.body) throw new Error(`${url}: ${r.status}`);
+  return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+
+const loadImage = (src: string): Promise<HTMLImageElement> =>
+  new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = rej;
+    im.src = src;
+  });
+
+/** A stone's volume: `${base}.json`, `.rgba.gz`, `.t.gz` and its rendered faces. */
+export async function loadVolume(base: string): Promise<Volume> {
+  const r = await fetch(`${base}.json`);
+  if (!r.ok) throw new Error(`${base}.json: ${r.status}`);
+  const meta = (await r.json()) as VolumeMeta;
+  const [rgba, t] = await Promise.all([unzip(`${base}.rgba.gz`), unzip(`${base}.t.gz`)]);
+  let faces: Volume["faces"] = null;
+  if (meta.face_map) {
+    try {
+      faces = { look: await loadImage(`${base}-face-look.webp`), lit: await loadImage(`${base}-face-lit.webp`) };
+    } catch {
+      faces = null;
+    }
+  }
+  return { meta, rgba: new Uint8Array(rgba), t: new Uint8Array(t), faces };
+}
+
+const UNIFORMS = ["vol", "trans", "box", "dims", "invView", "aspect", "nrm", "cutD", "openA", "hingeP", "hingeA", "light", "time",
+  "rindTint", "shift", "faceLook", "faceLit", "faceMap", "faceMix", "sawGlow"] as const;
+type Uniform = (typeof UNIFORMS)[number];
+
+export class StoneView {
+  readonly canvas: HTMLCanvasElement;
+  readonly box: Vec3;
+  readonly dims: Vec3;
+  readonly meta: VolumeMeta;
+  yaw: number;
+  pitch: number;
+  dist: number;
+  cut = 0; // offset of the cut plane from the recipe's cut, object units
+  open = 0; // 0 closed .. 1 opened flat
+  openTarget = 0;
+  light = 0;
+  lightTarget = 0;
+  spin: boolean;
+  rindTint: Vec3;
+  scale: number;
+  shift: [number, number];
+  touched = false;
+  faceMix = 0;
+  sawOn = 1;
+  quality = 0.85;
+  onframe: ((v: StoneView) => void) | null = null;
+  private gl: WebGL2RenderingContext;
+  private u = {} as Record<Uniform, WebGLUniformLocation | null>;
+  private cut0: number;
+  private faceMap: number[];
+  private hasFace: boolean;
+  private running = true;
+  private last: number | null = null;
+  private t0 = performance.now();
+  private off: (() => void)[] = [];
+
+  constructor(canvas: HTMLCanvasElement, volume: Volume, opts: ViewOptions = {}) {
+    this.canvas = canvas;
+    const gl = canvas.getContext("webgl2", { premultipliedAlpha: false, antialias: false, alpha: true });
+    if (!gl) throw new Error("WebGL2 unavailable");
+    this.gl = gl;
+    const prog = gl.createProgram()!;
+    gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VERT));
+    gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? "link");
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "pos");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    for (const n of UNIFORMS) this.u[n] = gl.getUniformLocation(prog, n);
+
+    const [nx, ny, nz] = volume.meta.dims;
+    const m = Math.max(nx, ny, nz);
+    this.box = [nx / m / 2, ny / m / 2, nz / m / 2];
+    this.dims = [nx, ny, nz];
+    this.meta = volume.meta;
+    this.tex(0, gl.RGBA8, gl.RGBA, volume.rgba, nx, ny, nz);
+    this.tex(1, gl.R8, gl.RED, volume.t, nx, ny, nz);
+    gl.uniform1i(this.u.vol, 0);
+    gl.uniform1i(this.u.trans, 1);
+    gl.uniform1i(this.u.faceLook, 2);
+    gl.uniform1i(this.u.faceLit, 3);
+    this.faceMap = volume.meta.face_map ? [...volume.meta.face_map] : [1, 0, 1, 0];
+    this.hasFace = Boolean(volume.faces);
+    this.tex2d(2, volume.faces?.look);
+    this.tex2d(3, volume.faces?.lit);
+
+    this.yaw = opts.yaw ?? -0.55;
+    this.pitch = opts.pitch ?? 0.42;
+    this.dist = opts.dist ?? 2.05;
+    this.cut0 = ((volume.meta.cut_index + 0.5) / nz - 0.5) * 2 * this.box[2];
+    this.spin = opts.spin ?? true;
+    this.rindTint = opts.rindTint ?? [0.46, 0.4, 0.34];
+    this.scale = opts.scale ?? 0.62;
+    this.shift = opts.shift ?? [0, 0];
+    this.bindInput();
+    this.resize();
+    const onResize = (): void => this.resize();
+    window.addEventListener("resize", onResize);
+    this.off.push(() => window.removeEventListener("resize", onResize));
+    const loop = (now: number): void => {
+      if (!this.running) return;
+      this.frame(now);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+
+  private tex(unit: number, internal: number, fmt: number, data: Uint8Array, nx: number, ny: number, nz: number): void {
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_3D, gl.createTexture());
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage3D(gl.TEXTURE_3D, 0, internal, nx, ny, nz, 0, fmt, gl.UNSIGNED_BYTE, data);
+    for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, p, gl.LINEAR);
+    for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, p, gl.CLAMP_TO_EDGE);
+  }
+
+  private tex2d(unit: number, img: HTMLImageElement | undefined): void {
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    if (img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, img);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0]));
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+
+  resize(): void {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5) * this.quality;
+    const r = this.canvas.getBoundingClientRect();
+    this.canvas.width = Math.max(2, Math.round(r.width * dpr));
+    this.canvas.height = Math.max(2, Math.round(r.height * dpr));
+  }
+
+  private bindInput(): void {
+    const c = this.canvas;
+    let drag: { x: number; y: number; yaw: number; pitch: number } | null = null;
+    c.addEventListener("pointerdown", (e) => {
+      drag = { x: e.clientX, y: e.clientY, yaw: this.yaw, pitch: this.pitch };
+      c.setPointerCapture(e.pointerId);
+      this.spin = false;
+      this.touched = true;
+    });
+    c.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      this.yaw = drag.yaw - (e.clientX - drag.x) * 0.0045;
+      this.pitch = Math.max(-1.45, Math.min(1.45, drag.pitch + (e.clientY - drag.y) * 0.0045));
+    });
+    c.addEventListener("pointerup", () => {
+      drag = null;
+    });
+    c.addEventListener(
+      "wheel",
+      (e) => {
+        e.preventDefault();
+        this.dist = Math.max(1.2, Math.min(4, this.dist * Math.exp(e.deltaY * 0.001)));
+      },
+      { passive: false },
+    );
+  }
+
+  setCut(mm: number): void {
+    this.cut = mm / (this.meta.voxel_mm * Math.max(...this.dims));
+  }
+
+  cutRangeMm(): number {
+    return this.box[2] * Math.max(...this.dims) * this.meta.voxel_mm;
+  }
+
+  private frame(now: number): void {
+    const gl = this.gl;
+    const dt = Math.min(0.05, (now - (this.last ?? now)) / 1000);
+    this.last = now;
+    if (this.spin) this.yaw += dt * 0.12;
+    const ease = 1 - Math.exp(-dt * 3.2);
+    this.open += (this.openTarget - this.open) * ease;
+    this.light += (this.lightTarget - this.light) * (1 - Math.exp(-dt * 2.4));
+
+    // the camera orbits the origin; the cut's normal is +z (the recipe's cut faces the viewer at yaw 0)
+    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    const hingeX = this.box[0] * 1.04;
+    const target: Vec3 = [this.open * hingeX, 0, 0]; // keep the opened pair centred
+    // fit the (opened) stone to narrow screens: phones in portrait
+    const aspect = this.canvas.width / this.canvas.height;
+    const fit = Math.max(1, (1.05 + 0.95 * this.open) / Math.max(aspect, 0.3));
+    const dist = this.dist * (1 + 0.6 * this.open) * (aspect < 1.2 ? fit * 0.5 : 1);
+    const eye: Vec3 = [target[0] + dist * sy * cp, target[1] + dist * sp, target[2] + dist * cy * cp];
+    const f = normalize([target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]]);
+    const r = normalize(cross(f, [0, 1, 0]));
+    const up = cross(r, f);
+    const inv = new Float32Array([...r, 0, ...up, 0, -f[0], -f[1], -f[2], 0, ...eye, 1]);
+
+    const cutD = this.cut0 + this.cut;
+    const hinge: Vec3 = [hingeX, 0, cutD]; // on the stone's right edge, in the cut plane
+
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    gl.uniform3fv(this.u.box, this.box);
+    gl.uniform3fv(this.u.dims, this.dims);
+    gl.uniformMatrix4fv(this.u.invView, false, inv);
+    const tanF = Math.tan(0.5 * 0.62) * (1 / this.scale) * 0.62;
+    gl.uniform2f(this.u.aspect, aspect, tanF);
+    gl.uniform3fv(this.u.nrm, [0, 0, 1]);
+    gl.uniform1f(this.u.cutD, cutD);
+    gl.uniform1f(this.u.openA, this.open * Math.PI);
+    gl.uniform3fv(this.u.hingeP, hinge);
+    gl.uniform3fv(this.u.hingeA, [0, 1, 0]);
+    gl.uniform1f(this.u.light, this.light);
+    gl.uniform1f(this.u.time, (now - this.t0) / 1000);
+    gl.uniform3fv(this.u.rindTint, this.rindTint);
+    gl.uniform2fv(this.u.shift, this.shift);
+    gl.uniform4fv(this.u.faceMap, this.faceMap);
+    // the real render only on the recipe's own cut: within a voxel of it, fading out
+    const offMm = Math.abs(this.cut) * this.meta.voxel_mm * Math.max(...this.dims);
+    this.faceMix = this.hasFace ? Math.max(0, 1 - offMm / (1.5 * this.meta.voxel_mm)) : 0;
+    gl.uniform1f(this.u.faceMix, this.faceMix);
+    gl.uniform1f(this.u.sawGlow, Math.max(0, 1 - this.open * 4) * this.sawOn);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    this.onframe?.(this);
+  }
+
+  destroy(): void {
+    this.running = false;
+    for (const f of this.off) f();
+    this.gl.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+}

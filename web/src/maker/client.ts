@@ -1,0 +1,145 @@
+// The app's side of stone making: starts the worker on demand, makes one stone at a
+// time, reports progress, and cancels by ending the worker (a new one starts next time;
+// its downloads then come from the browser's cache).
+import type { MadeStone, StoneAddress } from "../data/stones";
+import { params } from "../ui/dom";
+import type { BootStage, Download, FromWorker, Generator } from "./protocol";
+
+export class Cancelled extends Error {
+  constructor() {
+    super("cancelled");
+  }
+}
+
+export interface Progress {
+  boot: BootStage | null;
+  fraction: number | null; // through the stone itself, once booted
+  label: string;
+  eta?: number | null; // seconds left (agatesim's estimate), when it has one
+}
+
+export interface BootInfo {
+  seconds: Partial<Record<BootStage, number>>;
+  downloads: Download[];
+  python: string;
+  parts?: { fetch: number; unpack: number; imports: number; compiled: boolean };
+}
+
+type Pending = {
+  job: number;
+  resolve: (s: { stone: MadeStone; seconds: number }) => void;
+  reject: (e: Error) => void;
+  onProgress: (p: Progress) => void;
+};
+
+export class Maker {
+  private worker: Worker | null = null;
+  private stage: BootStage | null = null;
+  private pending: Pending | null = null;
+  private jobs = 0;
+  private generator: Promise<Generator> | null = null;
+  bootInfo: BootInfo = { seconds: {}, downloads: [], python: "" };
+  /** the worker's WebAssembly memory after each stone made, in bytes (for ?debug) */
+  wasmBytes: number[] = [];
+  onBoot: ((stage: BootStage) => void) | null = null;
+
+  get booted(): boolean {
+    return this.stage === "ready";
+  }
+
+  get busy(): boolean {
+    return this.pending !== null;
+  }
+
+  private generatorUrl(): Promise<Generator> {
+    const url = (zip: string): string => new URL(`${import.meta.env.BASE_URL}gen/${zip}`, location.href).href;
+    this.generator ??= fetch(`${import.meta.env.BASE_URL}gen/manifest.json`)
+      .then((r) => {
+        if (!r.ok) throw new Error("The generator bundle is missing (run web/tools/build_assets.py).");
+        return r.json() as Promise<{ zip: string; pyc?: { zip: string; magic: string } }>;
+      })
+      .then((m) => ({
+        source: url(m.zip),
+        // ?source keeps to the source zip (to compare start-up times)
+        compiled: m.pyc && !params().has("source") ? { url: url(m.pyc.zip), magic: m.pyc.magic } : undefined,
+      }));
+    return this.generator;
+  }
+
+  /** Start the worker and its downloads ahead of the first stone. */
+  async warm(): Promise<void> {
+    if (this.worker) return;
+    const gen = await this.generatorUrl();
+    if (this.worker) return;
+    const w = new Worker(new URL("./worker.ts", import.meta.url), { type: "module", name: "nodule-maker" });
+    this.worker = w;
+    this.stage = null;
+    w.onmessage = (e: MessageEvent<FromWorker>) => this.receive(e.data);
+    w.onerror = (e) => this.fail(new Error(e.message || "The stone maker stopped."));
+    w.postMessage({ type: "boot", generator: gen });
+  }
+
+  private receive(m: FromWorker): void {
+    const p = this.pending;
+    switch (m.type) {
+      case "stage":
+        this.stage = m.stage;
+        this.bootInfo.seconds[m.stage] = m.seconds;
+        if (m.downloads) this.bootInfo.downloads = m.downloads;
+        if (m.python) this.bootInfo.python = m.python;
+        if (m.parts) this.bootInfo.parts = m.parts;
+        this.onBoot?.(m.stage);
+        p?.onProgress({ boot: m.stage, fraction: 0, label: "" });
+        return;
+      case "progress":
+        if (p && m.job === p.job) p.onProgress({ boot: "ready", fraction: m.fraction, label: m.label, eta: m.eta });
+        return;
+      case "done":
+        if (p && m.job === p.job) {
+          this.pending = null;
+          if (m.wasmBytes) this.wasmBytes.push(m.wasmBytes);
+          p.resolve({ stone: m.stone, seconds: m.seconds });
+        }
+        return;
+      case "error":
+        if (m.job === null || (p && m.job === p.job)) this.fail(new Error(m.message), m.job === null);
+        return;
+    }
+  }
+
+  private fail(e: Error, restart = true): void {
+    const p = this.pending;
+    this.pending = null;
+    if (restart) this.stop();
+    p?.reject(e);
+  }
+
+  private stop(): void {
+    this.worker?.terminate();
+    this.worker = null;
+    this.stage = null;
+  }
+
+  /** Make one stone. Rejects with Cancelled if cancel() is called first. */
+  async make(address: StoneAddress, onProgress: (p: Progress) => void): Promise<{ stone: MadeStone; seconds: number }> {
+    if (this.pending) throw new Error("Already making a stone.");
+    await this.warm();
+    const job = ++this.jobs;
+    const done = new Promise<{ stone: MadeStone; seconds: number }>((resolve, reject) => {
+      this.pending = { job, resolve, reject, onProgress };
+    });
+    onProgress({ boot: this.stage, fraction: 0, label: "" });
+    this.worker!.postMessage({ type: "make", job, address });
+    return done;
+  }
+
+  /** Stop the stone being made (the worker ends; the next stone starts a new one). */
+  cancel(): void {
+    const p = this.pending;
+    this.pending = null;
+    this.stop();
+    p?.reject(new Cancelled());
+  }
+}
+
+export const maker = new Maker();

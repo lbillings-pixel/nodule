@@ -298,17 +298,20 @@ class Levelled(Protocol):
 
 
 def wall_distance(
-    solid: Levelled, points: FloatArray, band: float
+    solid: Levelled, points: FloatArray, band: float, inside_only: bool = False
 ) -> tuple[FloatArray, FloatArray]:
     """Signed distance to the wall (+ outside), -level / |grad level|, where it lies
     within `band` mm (else +-inf), and the unit inward gradient there (towards the
     wall from outside). The slope varies by place (0.80-1.40 on sheets 0-1), so the
-    level alone would make a rind up to 25 % thicker at an egg's long ends (s.16)."""
+    level alone would make a rind up to 25 % thicker at an egg's long ends (s.16).
+    inside_only: points outside the stone (level <= 0) get +inf and no gradient (a
+    caller that wants the inside alone saves six level reads a point there)."""
     lev = solid.level(points)
     d = np.where(lev > 0, -np.inf, np.inf)
     g_in = np.zeros_like(points)
     # |grad| < 1.5 on every stone measured, so |level| < 1.5 band covers the band.
-    near = np.flatnonzero(np.abs(lev) < 1.5 * band)
+    near = np.abs(lev) < 1.5 * band
+    near = np.flatnonzero(near & (lev > 0) if inside_only else near)
     pn = points[near]
     g = np.stack(
         [(solid.level(pn + E_MM * e) - solid.level(pn - E_MM * e)) / (2 * E_MM) for e in np.eye(3)],

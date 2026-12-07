@@ -90,8 +90,11 @@ def soft_edge(inside: np.ndarray) -> np.ndarray:
 def make(
     kind: str, seed: int, index: int, send: Callable[[float | None, str, float | None], None]
 ) -> str:
-    """One stone: its picture (exactly the harness's), a cut-out with transparency
-    round the stone, size, colours, summary and recipe, as JSON."""
+    """One stone: its picture (exactly the harness's, no sheen), a cut-out with
+    transparency round the stone and the polished face's sheen (owner, 2026-12-07;
+    `nodule.polish`, laid over the cut-out's own frame), its masks, size, colours,
+    summary and recipe, as JSON."""
+    from nodule.polish import add_sheen, mask_png, stone_masks
     from nodule.sheet import preview_rgb
     from nodule.variety import build
     from nodule.variety.layers import cut_of
@@ -114,6 +117,7 @@ def make(
             size_mm = float(np.max(np.asarray(hi) - np.asarray(lo)))
             cut = cut_of(spec, rec, size_mm / 512)
             rgb = preview_rgb(cut, rec)
+            polished, matte = (m[::-1] for m in stone_masks(spec, cut))
         times["face_s"] = time.perf_counter() - t
     inside = np.asarray(cut.inside)[::-1]  # rows top to bottom, as the picture
     alpha = soft_edge(inside)
@@ -125,6 +129,11 @@ def make(
         pad = 4
         y0, x0 = max(0, box[1] - pad), max(0, box[0] - pad)
         rgba = rgba[y0 : box[3] + pad, x0 : box[2] + pad]
+        polished = polished[y0 : box[3] + pad, x0 : box[2] + pad]
+        matte = matte[y0 : box[3] + pad, x0 : box[2] + pad]
+    t = time.perf_counter()
+    rgba[..., :3] = add_sheen(np.ascontiguousarray(rgba[..., :3]), polished, matte)
+    times["sheen_s"] = time.perf_counter() - t
     return json.dumps(
         {
             "id": f"{kind}{seed}-{index + 1:02d}",
@@ -133,6 +142,7 @@ def make(
             "recipe_json": rec.model_dump_json(),
             "png": _png(rgb),
             "cutout": _png(rgba),
+            "polish": _png(mask_png(polished, matte)),
             "box": box,
             "size_mm": size_mm,
             "mm_per_px": mm_per_px,

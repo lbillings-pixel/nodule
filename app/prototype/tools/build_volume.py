@@ -140,13 +140,23 @@ def main() -> None:
         from PIL import Image
 
         sr, tr = render_axes(spec, rec)
-        for tag, src in (("look", "look"), ("lit", "backlit")):
-            im = Image.open(render_dir / f"{n_img}-{src}.png").convert("RGB")
+        # the look without the sheen (the 3D view moves its own over the face), and the
+        # polished face's masks for it; renders before 2026-12-07 have a plain -look.png
+        plain = render_dir / f"{n_img}-look-plain.png"
+        look = "look-plain" if plain.exists() else "look"
+        for tag, src in (("look", look), ("lit", "backlit"), ("polish", "polish")):
+            if tag == "polish" and not (render_dir / f"{n_img}-polish.png").exists():
+                continue
+            im = Image.open(render_dir / f"{n_img}-{src}.png")
+            im = im.convert("L") if tag == "polish" else im.convert("RGB")
             # the render must be of this recipe's own window (a guard against recipe drift)
             if im.size != (len(sr), len(tr)):
                 want = (len(sr), len(tr))
                 raise SystemExit(f"{sid}: render {im.size} is not this recipe's window {want}")
-            im.save(out / f"{sid}-face-{tag}.webp", "WEBP", quality=92, method=6)
+            if tag == "polish":  # exact levels: 255 polished, 128 matte, 0 neither
+                im.save(out / f"{sid}-face-{tag}.webp", "WEBP", lossless=True, method=6)
+            else:
+                im.save(out / f"{sid}-face-{tag}.webp", "WEBP", quality=92, method=6)
     (out / f"{sid}.json").write_text(json.dumps(meta, indent=1), "utf-8")
     print(json.dumps(meta))
 

@@ -21,6 +21,8 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import binary_dilation, gaussian_filter
 
+from nodule.polish import add_sheen, masks_of
+
 ROOT = Path(__file__).resolve().parents[3]
 AGATE_SETS = [  # (folder, sheet seed): renders of draw_sheet(seed) with the current look
     # seeds 100 and 101 predate the owner's look fixes (f4b5b0b, c21e84d): left out
@@ -161,7 +163,15 @@ def size_of(seed: int, stone: int, kind: str) -> float:
 def cutout(
     folder: Path, n: str, rind: float, size_mm: float, out: Path, sid: str
 ) -> tuple[list[str], dict]:
-    look = np.asarray(Image.open(folder / f"stone-{n}-look.png").convert("RGB"))
+    # the look without the sheen: renders since 2026-12-07 keep it as -look-plain.png
+    # (their -look.png has it); older renders' -look.png is plain
+    plain_p = folder / f"stone-{n}-look-plain.png"
+    look_p = plain_p if plain_p.exists() else folder / f"stone-{n}-look.png"
+    look = np.asarray(Image.open(look_p).convert("RGB"))
+    polish_p = folder / f"stone-{n}-polish.png"
+    if not polish_p.exists():
+        raise SystemExit(f"{sid}: no {polish_p.name} (run polish_masks.py on {folder})")
+    polished, matte = masks_of(np.asarray(Image.open(polish_p).convert("L")))
     lit = np.asarray(Image.open(folder / f"stone-{n}-backlit.png").convert("RGB"))
     prev = np.asarray(Image.open(folder / f"stone-{n}-preview.png").convert("RGB")).astype(int)
     host = prev[1, 1]
@@ -180,7 +190,13 @@ def cutout(
     )
     a8 = (alpha * 255).astype(np.uint8)
     files = {}
-    for tag, rgb in (("look", look), ("lit", lit)):
+    # the polished face's sheen (owner, 2026-12-07) over the cut-out's own frame, as the
+    # app lays it over a stone made in the browser (app_stone.make)
+    x0, y0, x1, y1 = box
+    shone = look.copy()
+    shone[y0:y1, x0:x1] = add_sheen(look[y0:y1, x0:x1], polished[y0:y1, x0:x1],
+                                    matte[y0:y1, x0:x1])  # fmt: skip
+    for tag, rgb in (("look", shone), ("lit", lit)):
         im = Image.fromarray(np.dstack([rgb, a8])).crop(box)
         scale = min(1.0, MAX_SIDE / max(im.size))
         if scale < 1:

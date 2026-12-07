@@ -1,8 +1,7 @@
 """White opal by place in the camera (ADR 0019 s.13), each check with its negative
 control: a node's white share picks the white row with that probability at each
 tentative collision, which must equal the exact mixture of the two rows; a share of 0
-must leave the image bit for bit as without the share. And the same place row taken for
-its scattering alone (a banded jasper's fade, ADR 0023; `Flag.PLACE_ROW_SCATTER_ONLY`).
+must leave the image bit for bit as without the share.
 
 Skipped without a CUDA GPU (CI)."""
 
@@ -19,7 +18,7 @@ import pytest
 from agatesim.volume.config import SliceConfig
 
 from nodule.render import _gpu, scene, tgrid, voidgpu
-from nodule.render.camera import Flag, Light, Materials, View, render
+from nodule.render.camera import Light, Materials, View, render
 from nodule.specimen import Specimen, load_preset
 
 pytestmark = pytest.mark.skipif(not _gpu.available(), reason="needs a CUDA GPU and CuPy")
@@ -43,7 +42,7 @@ LIGHTS: dict[str, tuple[Light, dict[str, Any]]] = {
 
 @pytest.fixture(scope="module")
 def stone():
-    """n2-slice's grid with four scenes: no share, a share of 0, 1/2 and 1."""
+    """n2-slice's grid with three scenes: no share, a share of 0, a share of 1/2."""
     sp = Specimen.build(load_preset("n2-slice"))
     grid = tgrid.GrowthGrid.fill(sp, sp.plane(CUT), H, DEPTH)
     packed = scene.pack(sp, grid)
@@ -52,7 +51,6 @@ def stone():
         "none": scene.upload(packed),
         "zero": scene.upload(replace(packed, white=np.zeros(shape, np.float32))),
         "half": scene.upload(replace(packed, white=np.full(shape, 0.5, np.float32))),
-        "one": scene.upload(replace(packed, white=np.ones(shape, np.float32))),
     }
     return View.covering(grid, 0.8), devs
 
@@ -163,72 +161,3 @@ def test_a_white_share_needs_the_white_row(stone) -> None:
         render(devs["half"], view, table(A), DOME, spp=1, depth_mm=DEPTH)
     with pytest.raises(ValueError, match="white row"):
         table(A, W, white=1)  # the tube core's row
-
-
-# --- the place row for its scattering alone (a banded jasper's fade, ADR 0023) -------------
-
-SCATTER = Flag.PLACE_ROW_SCATTER_ONLY
-# a faded row F that absorbs far more than A, so taking its absorption would show; and a
-# dark, weakly scattering band D beside a pale, strongly scattering F_PALE, whose pairing
-# (D's absorption, F_PALE's scattering) passes every single row's mu_t
-F = ([2.0, 1.5, 1.0], [12.0, 9.0, 6.0], [0.7] * 3)
-D = ([4.0, 3.0, 2.0], [1.0] * 3, [0.9] * 3)
-F_PALE = ([0.13] * 3, [30.0, 25.0, 20.0], [0.5] * 3)
-
-
-def keep_own(s: float, band, row) -> Materials:
-    """`band` with `row`'s scattering mixed in at share s, `band`'s absorption kept."""
-    mus = [s * w + (1 - s) * a for a, w in zip(band[1], row[1], strict=True)]
-    f = [s * w / m for w, m in zip(row[1], mus, strict=True)]
-    return table((band[0], mus, band[2]), f=f, gb=row[2])
-
-
-@pytest.mark.parametrize("light", list(LIGHTS))
-def test_a_scatter_only_row_keeps_the_samples_absorption(stone, light) -> None:
-    """At a share of 1 a sample takes F's scattering and phase function and A's own
-    absorption: the image equals a plain table whose band is (A's mua, F's scattering),
-    at the same majorant and seed, up to the float additions' order. Control: without
-    the flag the row's own absorption comes too, and the image changes."""
-    view, devs = stone
-    lt, kw = LIGHTS[light]
-    void = voidgpu.upload(voidgpu.none()) if light == "void kernel" else None
-    pick, plain = table(A, F, white=3), table((A[0], F[1], F[2]))
-    mb = 40.0
-    got = render(devs["one"], view, pick, lt, spp=4, seed=5, void=void, flags=SCATTER,
-                 mubar=mb, **kw).image  # fmt: skip
-    want = render(devs["none"], view, plain, lt, spp=4, seed=5, void=void, mubar=mb, **kw).image
-    assert np.allclose(got, want, rtol=1e-5, atol=1e-9)
-    whole = render(devs["one"], view, pick, lt, spp=4, seed=5, void=void, mubar=mb, **kw).image
-    assert not np.allclose(whole, want, rtol=1e-2)  # control
-
-
-@pytest.mark.parametrize("light", ["dome", "directional"])
-def test_a_half_scatter_only_share_is_the_scattering_mixture(stone, light) -> None:
-    """D with F_PALE's scattering picked half the time equals the exact mixture of their
-    scattering over D's absorption, at the default majorant (which covers their pairing,
-    `test_fade_render`; a lower one, 30.2, did not bias this check, measured 2026-12-07).
-    Control: the mixture with F_PALE's absorption mixed in too (the white-opal rule) is
-    far off."""
-    view, devs = stone
-    pick = table(D, F_PALE, white=3)
-    lt, kw = LIGHTS[light]
-    ims = [render(devs["half"], view, pick, lt, spp=64, seed=61 + k, flags=SCATTER, **kw)
-           .image.reshape(-1, 3) for k in (0, 1)]  # fmt: skip
-    noise = np.std(ims[0] - ims[1], axis=0, ddof=1) / math.sqrt(2)
-    got, se = (ims[0] + ims[1]).mean(0) / 2, noise / math.sqrt(2 * len(ims[0]))
-    want, se_w = mean_se(devs["none"], view, keep_own(0.5, D, F_PALE), light, 71)
-    z = (got - want) / np.hypot(se, se_w)
-    print(f"{light}: got {np.round(got, 4)}, want {np.round(want, 4)}, z {np.round(z, 2)}")
-    assert np.all(np.abs(z) < 3.5)
-    mua = [0.5 * (a + w) for a, w in zip(D[0], F_PALE[0], strict=True)]
-    whole, se_c = mean_se(devs["none"], view, keep_own(0.5, (mua, D[1], D[2]), F_PALE), light, 81)
-    zc = (got - whole) / np.hypot(se, se_c)
-    print(f"  control (absorption mixed too): z {np.round(zc, 1)}")
-    assert np.all(np.abs(zc) > 10)
-
-
-def test_the_scatter_only_flag_needs_the_share_and_the_row(stone) -> None:
-    view, devs = stone
-    with pytest.raises(ValueError, match="scatter-only"):
-        render(devs["none"], view, table(A, F, white=3), DOME, spp=1, depth_mm=DEPTH,
-               flags=SCATTER)  # fmt: skip

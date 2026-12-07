@@ -150,27 +150,6 @@ nothing by themselves; the options below are for the owner.
     the fade is weaker in renders than in previews (*verified* on one wall-banded and
     one flat-banded stone). Making it fade in renders too would need the renderer to
     bake scattering by place: for the owner to weigh.
-  - *The fade in renders (owner's request, 2026-12-07; code and fast tests, renders not
-    yet checked: *plausible*):* the fade now also scatters by place, through white
-    opal's place row (ADR 0019 s.13). A banded jasper's optics ask for it
-    (`OpticsTable.fade_iron`, the stone's iron, set by `optics_for`; `band_fade=False` is
-    the before/after switch); the material table gains one last row, the faded jasper:
-    red chalcedony at the stone's iron and tr_fade, the mean translucency of the record's
-    seen red steps (an ASSUMPTION, `effective`: the faded rock scatters as its red bands
-    do on average). The bake keeps each node's fade, the mean over its 8 sub-points of
-    one rule shared with the colour (`VarietyLayers.fade_parts`: w on a red step, 1 on
-    another past its ragged threshold, else 0), on every node whose centre the fade
-    reaches; the camera gives a stone sample the row with that probability, for its
-    scattering and phase function alone (`Flag.PLACE_ROW_SCATTER_ONLY`): its absorption
-    stays its own step's plus the baked gain, already the faded red. The majorant covers
-    any step's absorption paired with the row's scattering. A stone takes white opal or
-    a fade, not both (`ValueError`; no drawn recipe has both: type stones carry no plumes
-    or moss). Stones without a fade, and a fade switched off, build the same scene and
-    table as before (no row, share or flag) and keep the baked absorption bit for bit.
-    Tests: `tests/test_fade_render.py`, `tests/test_white_gpu.py` (each with its negative
-    control). Limits: a node whose centre has no fade keeps none (w is smooth over
-    millimetres); red bands that differed in iron and translucency now scatter as one
-    mean, so a faded patch's grain is the row's, not a blend of the bands'.
 
 ## The owner's choices (2026-12-05)
 

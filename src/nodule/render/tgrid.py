@@ -123,9 +123,6 @@ class GrowthGrid:
     # Each node's share of its bake sub-points inside a plume or moss strand (nw, nt, ns),
     # baked when the optics ask for white opal (ADR 0019 s.13, `nodule.render.whiteopal`)
     cover: F32 | None = None
-    # Each node's fade (0..1, nw, nt, ns), the mean of its bake sub-points' fade, baked
-    # when the optics ask for a banded jasper's fade (ADR 0023, `nodule.render.layerbake`)
-    fade: F32 | None = None
     # Every node is filled down to this depth (slip pad aside); below it only the nodes a
     # `keep` test chose (under a hollow drawn as air, ADR 0019 s.6.12 step 4), the rest NaN
     full_depth_mm: float = math.inf
@@ -195,7 +192,6 @@ class GrowthGrid:
         lv = None if level is None else level.reshape(shape)
         absorb = None if bake is None else bake.out.reshape(3, *shape)
         cover = None if bake is None or bake.cover is None else bake.cover.reshape(shape)
-        fade = None if bake is None or bake.fade is None else bake.fade.reshape(shape)
         return cls(
             plane=plane,
             s=s,
@@ -208,7 +204,6 @@ class GrowthGrid:
             void=void.reshape(shape) if void.any() else None,
             full_depth_mm=depth_mm if deep else math.inf,
             cover=cover,
-            fade=fade,
         )
 
     def filled(self, passes: int = 3, linear: bool = True) -> F32:

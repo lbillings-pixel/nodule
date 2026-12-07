@@ -423,37 +423,6 @@ class VarietyLayers:
         level = NormalDist().inv_cdf(1.0 - fade.share)
         return np.clip((self.fade_noise[0](points) - level) / FADE_SOFT + 0.5, 0.0, 1.0)
 
-    @property
-    def fades(self) -> bool:
-        """Whether this stone's bands fade out (a banded jasper with a `BandFade`)."""
-        return self.fade_noise is not None and self.recipe.stone_type is not None
-
-    def fade_parts(
-        self, points: FloatArray, pigment: NDArray[np.uint8]
-    ) -> tuple[FloatArray, NDArray[np.bool_], NDArray[np.bool_]]:
-        """(w, red, gone) at chalcedony points of the given pigment: w the fade
-        (`band_fade`), red the HEMATITE points (which even out by w), gone the others the
-        fade has passed their ragged threshold (the fine noise) at, which turn red. One
-        rule for `faded` and the renderer's faded-jasper share (`fade_share`), so the two
-        cannot drift apart."""
-        if self.fade_noise is None:
-            raise ValueError("this stone's bands do not fade")
-        w = self.band_fade(points)
-        red = pigment == Pigment.HEMATITE
-        ragged = 0.5 + FADE_RAGGED * np.clip(self.fade_noise[1](points), -1.0, 1.0)
-        return w, red, ~red & (w > ragged)
-
-    def fade_share(self, points: FloatArray, pigment: NDArray[np.uint8]) -> FloatArray:
-        """How faded each chalcedony point is, 0..1 (`fade_parts`): w for a red (HEMATITE)
-        point, 1 for another where the fade has passed its ragged threshold, else 0. The
-        renderer gives each node this share of the faded jasper's scattering
-        (`nodule.render.layerbake`, ADR 0023). `pigment`: each point's step pigment
-        (`per_step`); `faded` reads the pigment after the mottle and white early crystals,
-        which a banded jasper never takes (`nodule.variety.types.type_stone`), so the two
-        agree."""
-        w, red, gone = self.fade_parts(points, pigment)
-        return np.where(red, w, gone.astype(np.float64))
-
     def faded(
         self,
         points: FloatArray,
@@ -464,13 +433,17 @@ class VarietyLayers:
         """Fade a banded jasper's bands in place (`BandFade`): red bands even out to
         the stone's own iron, and white and grey-black bands give way to red where the
         fade passes a ragged threshold (the fine noise), so they end in pinched,
-        uneven tips rather than along a smooth line (`fade_parts`)."""
+        uneven tips rather than along a smooth line."""
         kind = self.recipe.stone_type
         if self.fade_noise is None or kind is None or not chal.any():
             return
+        p = points[chal]
+        w = self.band_fade(p)
         i, g = imp[chal].astype(np.float64), pig[chal]
-        w, red, gone = self.fade_parts(points[chal], g)
+        red = g == Pigment.HEMATITE
         i[red] += w[red] * (kind.iron - i[red])
+        ragged = 0.5 + FADE_RAGGED * np.clip(self.fade_noise[1](p), -1.0, 1.0)
+        gone = ~red & (w > ragged)
         i[gone] = kind.iron
         g[gone] = Pigment.HEMATITE
         imp[chal] = i.astype(np.float32)

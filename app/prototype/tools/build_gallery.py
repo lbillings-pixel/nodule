@@ -78,6 +78,11 @@ TRAITS = [
     (r"^crenulated", "crenulated bands"),
     (r"^lobed", "lobed bands"),
     (r"dust", "dust"),
+    # the paper features (ADR 0023, 2026-12-07): words only the new stones use (the
+    # app's web/src/data/stones.ts names them alike)
+    (r"^bands fading", "bands fading out"),
+    (r"^flint pebbles", "flint pebbles"),
+    (r"grey-black cement", "grey-black cement"),
 ]
 GROUPS = {
     "fortification": lambda s, t: t is None and "floor" not in s and "thunder-egg" not in s,

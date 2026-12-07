@@ -80,3 +80,16 @@ puddingstone). Random numbers use sheets from 10 000 up.
 - Compiled generator (`--pyc`): imports 5.07-5.10 s against 5.41-5.65 s from source
   (3 runs each), about 0.4 s saved; 1.61 MB to download instead of 0.78 MB. Stones
   T101-02 and A103-05 are pixel-identical to the harness with it.
+
+### Round 3 (2026-12-07; checks now use the real GPU, `"gpu": true` in cdp plans)
+
+- The import gap (3.3 s in a bare page, about 5 s in the app) came from headless
+  Chrome's software drawing of the workbench's endless animations, which took CPU from
+  the worker. With the real GPU there is no gap: imports 3.1 s, stone T101-02 at 8.4 s
+  on a return visit (software GL: 11.7 s). The dial's pulse is now compositor-only.
+- Memory snapshots: experiment on branch `app-snapshot` (not merged). Only a bare
+  interpreter can be snapshotted (Pyodide refuses once packages are loaded); it saves
+  about 1.2 s per start (7.3 s vs 8.5 s) for 31.5 MB of device storage.
+- Phone-sized (390x844, page CPU throttled 4x; Chrome cannot throttle workers, so the
+  stone maker ran at desktop speed): first visit 9.4 s to T101-02, return 8.7-8.9 s,
+  moss stone A103-05 34.6 s; all pixel-identical to native sweep 0097.

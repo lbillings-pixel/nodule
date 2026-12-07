@@ -2,7 +2,7 @@
 // size, wait, screenshot, evaluate, and print every console line and exception (the
 // page's and its workers'). Kills only the Chrome it started.
 // usage: node web/tools/cdp.mjs plan.json
-// plan: { profile, timeout_s, gpu?, attach?, sw_net?, net_top?, args?, steps: [{ url, w, h, mobile, wait_ms, keys, shot, eval, until, net }] }
+// plan: { profile, timeout_s, gpu?, throttle?, attach?, sw_net?, net_top?, args?, steps: [{ url, w, h, mobile, wait_ms, keys, shot, eval, until, net }] }
 //   until: a JS expression polled every second until truthy (or the timeout)
 //   args: extra Chrome switches (e.g. a dead proxy to test offline use)
 //   net: print the network tally since the last `net` step (page, its workers and the
@@ -50,6 +50,11 @@ try {
     const calls = [send("Runtime.enable", {}, sid), send("Network.enable", {}, sid)];
     if (kind === "page") calls.push(send("Page.enable", {}, sid), send("Log.enable", {}, sid));
     if (kind !== "service_worker" && plan.attach !== false) calls.push(send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, sid));
+    // throttle: slow the CPU of the page and of each worker (Emulation.setCPUThrottlingRate)
+    if (plan.throttle)
+      calls.push(send("Emulation.setCPUThrottlingRate", { rate: plan.throttle }, sid)
+        .then(() => console.log(`${stamp()} [throttle ${plan.throttle}x] ${kind}`))
+        .catch((e) => console.log(`${stamp()} [throttle failed] ${kind}: ${e.message}`)));
     calls.push(send("Runtime.runIfWaitingForDebugger", {}, sid));
     await Promise.allSettled(calls);
   };

@@ -59,7 +59,9 @@ class SceneArrays:
     voidf: F32 | None = None
     # White opal by place (ADR 0019 s.13): each node's share (0..1) of white opal, on the
     # grid's nodes; the camera takes the material table's white row (`Materials.white`)
-    # with the share's trilinear value as probability. None: no white anywhere.
+    # with the share's trilinear value as probability. None: no white anywhere. The same
+    # place row carries a banded jasper's faded share instead (ADR 0023, `layerbake`), its
+    # row then taking scattering alone (camera `Flag.PLACE_ROW_SCATTER_ONLY`).
     white: F32 | None = None
 
 

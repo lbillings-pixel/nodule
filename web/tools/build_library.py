@@ -75,10 +75,13 @@ def draw(family: str, sheet: int, index: int, out: str) -> tuple[str, float, str
         return sid, time.perf_counter() - t, repr(e)
     d = Path(out) / family
     im = Image.open(io.BytesIO(base64.b64decode(r.pop("cutout"))))
-    im.save(d / f"{sid}.webp", "WEBP", quality=90, method=6)
     r.pop("png", None)
     r.pop("polish", None)
     (d / f"{sid}.json").write_text(json.dumps(r), "utf-8")
+    # the picture last, through a temporary name: a resumed run skips a stone only when
+    # its picture is whole, and its json is then there too
+    im.save(d / f"{sid}.tmp.webp", "WEBP", quality=90, method=6)
+    (d / f"{sid}.tmp.webp").replace(d / f"{sid}.webp")
     return sid, time.perf_counter() - t, None
 
 

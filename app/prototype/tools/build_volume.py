@@ -11,9 +11,16 @@ The colours are the stand-in's, not the Monte Carlo render's (ADR 0018, ADR 0019
 
 With a render folder, the stone's Monte Carlo look and backlit faces are copied beside it
 (<id>-face-look.webp, <id>-face-lit.webp) with the map from the volume's face to theirs,
-so the viewer can show the real render at the recipe's own cut.
+so the viewer can show the real render at the recipe's own cut; with the render's polish
+masks (stone-NN-polish.png, `nodule.polish.mask_png`) also <id>-face-polish.webp
+(lossless), where the viewer lays its moving sheen.
 
-usage (SEED STONE N OUT [agates|types|fragments] [RENDER_DIR]):
+--faces-only refreshes those face images of a volume already built (its <id>.json must
+hold a face_map), without building the stone (about a second instead of 30): the
+renders must have the size of the faces already there (the same guard against recipe
+drift, on the faces the full build checked).
+
+usage (SEED STONE N OUT [agates|types|fragments] [RENDER_DIR] [--faces-only]):
     uv run --no-sync python app/prototype/tools/build_volume.py 102 5 192 app/prototype/assets/vol
 """
 
@@ -78,11 +85,53 @@ def face_map(spec, rec, s0: float, t0: float, h: float, nx: int, ny: int) -> lis
     return out
 
 
+def write_faces(out: Path, sid: str, stone: int, render_dir: Path, want: tuple[int, int]) -> None:
+    """The render's faces beside the volume: the look without the sheen (the 3D view moves
+    its own over the face), the backlit slice, and the polished face's masks when the
+    render folder has them. Renders before 2026-12-07 have a plain -look.png."""
+    from PIL import Image
+
+    n_img = f"stone-{stone:02d}"
+    plain = render_dir / f"{n_img}-look-plain.png"
+    look = "look-plain" if plain.exists() else "look"
+    for tag, src in (("look", look), ("lit", "backlit"), ("polish", "polish")):
+        if tag == "polish" and not (render_dir / f"{n_img}-polish.png").exists():
+            continue
+        im = Image.open(render_dir / f"{n_img}-{src}.png")
+        im = im.convert("L") if tag == "polish" else im.convert("RGB")
+        # the render must be of this recipe's own window (a guard against recipe drift)
+        if im.size != want:
+            raise SystemExit(f"{sid}: render {im.size} is not this recipe's window {want}")
+        if tag == "polish":  # exact levels: 255 polished, 128 matte, 0 neither
+            im.save(out / f"{sid}-face-{tag}.webp", "WEBP", lossless=True, method=6)
+        else:
+            im.save(out / f"{sid}-face-{tag}.webp", "WEBP", quality=92, method=6)
+
+
+def faces_only(out: Path, sid: str, stone: int, render_dir: Path) -> None:
+    """--faces-only: a built volume's face images refreshed from its render folder."""
+    from PIL import Image
+
+    meta_p = out / f"{sid}.json"
+    if not meta_p.exists() or "face_map" not in json.loads(meta_p.read_text("utf-8")):
+        raise SystemExit(f"{sid}: no built volume with a face map in {out}")
+    with Image.open(out / f"{sid}-face-look.webp") as old:
+        want = old.size
+    write_faces(out, sid, stone, render_dir, want)
+    print(f"{sid}: faces refreshed from {render_dir}")
+
+
 def main() -> None:
-    seed, stone, n = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
-    out = Path(sys.argv[4])
-    sheet = sys.argv[5] if len(sys.argv) > 5 else "agates"
-    render_dir = Path(sys.argv[6]) if len(sys.argv) > 6 else None
+    args = [a for a in sys.argv[1:] if a != "--faces-only"]
+    seed, stone, n = int(args[0]), int(args[1]), int(args[2])
+    out = Path(args[3])
+    sheet = args[4] if len(args) > 4 else "agates"
+    render_dir = Path(args[5]) if len(args) > 5 else None
+    if len(args) < len(sys.argv) - 1:
+        if render_dir is None:
+            raise SystemExit("--faces-only needs the render folder")
+        faces_only(out, f"{sheet[0]}{seed}-{stone:02d}", stone, render_dir)
+        return
     rec = recipe_of(seed, stone, sheet)
     if rec.outline == "thunder-egg":  # the volume would hold the agate star, not its rock egg
         raise SystemExit("thunder eggs are not built in 3D (no host egg in the volume)")
@@ -136,27 +185,8 @@ def main() -> None:
     }
     if render_dir is not None:
         meta["face_map"] = face_map(spec, rec, s_ax[sl[2].start], t_ax[sl[1].start], h, nx, ny)
-        n_img = f"stone-{stone:02d}"
-        from PIL import Image
-
         sr, tr = render_axes(spec, rec)
-        # the look without the sheen (the 3D view moves its own over the face), and the
-        # polished face's masks for it; renders before 2026-12-07 have a plain -look.png
-        plain = render_dir / f"{n_img}-look-plain.png"
-        look = "look-plain" if plain.exists() else "look"
-        for tag, src in (("look", look), ("lit", "backlit"), ("polish", "polish")):
-            if tag == "polish" and not (render_dir / f"{n_img}-polish.png").exists():
-                continue
-            im = Image.open(render_dir / f"{n_img}-{src}.png")
-            im = im.convert("L") if tag == "polish" else im.convert("RGB")
-            # the render must be of this recipe's own window (a guard against recipe drift)
-            if im.size != (len(sr), len(tr)):
-                want = (len(sr), len(tr))
-                raise SystemExit(f"{sid}: render {im.size} is not this recipe's window {want}")
-            if tag == "polish":  # exact levels: 255 polished, 128 matte, 0 neither
-                im.save(out / f"{sid}-face-{tag}.webp", "WEBP", lossless=True, method=6)
-            else:
-                im.save(out / f"{sid}-face-{tag}.webp", "WEBP", quality=92, method=6)
+        write_faces(out, sid, stone, render_dir, (len(sr), len(tr)))
     (out / f"{sid}.json").write_text(json.dumps(meta, indent=1), "utf-8")
     print(json.dumps(meta))
 

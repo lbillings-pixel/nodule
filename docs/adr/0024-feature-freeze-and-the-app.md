@@ -400,6 +400,9 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   25 stones, among them the six slowest (84-132 s); Python's tracked objects grew by
   about 4 a stone (90 803 -> 91 003; the capped caches filling is *plausible*). The flat
   heap is *verified* for this session; that it never creeps further is *plausible*. *Unmeasured:* phones' memory limits.
+  **Owner's choice (2026-12-06 eve):** accept the flat heap; no worker restart between
+  stones (a restart would cost about 6.5 s of reload and empty the caches, and would
+  not lower any one stone's peak). Revisit if phones run short of memory.
 - **Sweep gaps closed (2026-12-06):** brecciated jasper and puddingstone (fragment
   sheet 101, all 12) and agate sheet 2 stone 8 match native in the browser: the same
   recipes and pixels (*verified*).

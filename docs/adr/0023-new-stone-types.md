@@ -150,6 +150,18 @@ nothing by themselves; the options below are for the owner.
     the fade is weaker in renders than in previews (*verified* on one wall-banded and
     one flat-banded stone). Making it fade in renders too would need the renderer to
     bake scattering by place: for the owner to weigh.
+  - *Render-side scattering tried and reverted (owner, 2026-12-07):* baking the fade's
+    scattering made the faded patches go fully flat, flatter than the previews, which
+    the owner judged "look much better". Renders keep the fade in colour only.
+  - *Fade staggered band by band (owner, 2026-12-07; look sheet
+    `runs/fade-stagger/`, local):* one smooth edge for every band looked artificial,
+    though uniform fades do occur. Each stone draws a stagger in [0, 1] (0 on a quarter
+    of stones, FADE_UNIFORM_SHARE), drawn last in the fade's stream so its other numbers
+    are unchanged; each band moves its onset by up to stagger x 0.6 standard deviations
+    of the patch noise and scales its soft edge by up to stagger x 2.5 times either way
+    (owner chose these "medium" limits from mild, medium and strong). Each band's draws
+    are a hash of the fade's seed and the band, so every cut and resolution agree. All
+    `effective`, a look choice (ADR 0002). Only banded jaspers change.
 
 ## The owner's choices (2026-12-05)
 

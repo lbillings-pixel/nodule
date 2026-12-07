@@ -31,7 +31,13 @@ from nodule.plumes import CENTRE_SHARE as PLUME_CENTRE_SHARE
 from nodule.plumes import STAGE as PLUME_STAGE
 from nodule.plumes import reach_mm as plume_reach_mm
 from nodule.specimen import Specimen, SpecimenConfig, SpecimenCut
-from nodule.stonetype import FADE_EDGE_MM, FADE_RAGGED, FADE_SOFT
+from nodule.stonetype import (
+    FADE_EDGE_MM,
+    FADE_GRADIENT_MAX,
+    FADE_ONSET_MAX,
+    FADE_RAGGED,
+    FADE_SOFT,
+)
 from nodule.variety.cracks import IRON_TRACE
 from nodule.variety.dendrites import MN_IMPURITY, DendriteLayer
 from nodule.variety.folds import FoldWarp
@@ -413,15 +419,24 @@ class VarietyLayers:
             fade_noise=fade,
         )
 
-    def band_fade(self, points: FloatArray) -> FloatArray:
+    def band_fade(self, points: FloatArray, band: NDArray[np.int32] | None = None) -> FloatArray:
         """How far a banded jasper's bands have faded at each point: 0 (as drawn) to
         1 (gone), over a soft edge FADE_SOFT standard deviations of the patch noise
-        wide, so that FADE_SHARE of the stone lies past the middle of the edge."""
+        wide, so that FADE_SHARE of the stone lies past the middle of the edge. With
+        each point's band, each band moves its onset and scales its edge by its own
+        draw, within the stone's stagger (FADE_ONSET_MAX, FADE_GRADIENT_MAX)."""
         fade = self.recipe.band_fade
         if self.fade_noise is None or fade is None:
             return np.zeros(len(points))
         level = NormalDist().inv_cdf(1.0 - fade.share)
-        return np.clip((self.fade_noise[0](points) - level) / FADE_SOFT + 0.5, 0.0, 1.0)
+        soft: FloatArray | float = FADE_SOFT
+        if band is not None and fade.stagger > 0:
+            u = band_uniforms(fade.seed, band)
+            on = np.where(band >= 0, u[:, 0], 0.0)
+            gr = np.where(band >= 0, u[:, 1], 0.0)
+            level = level + fade.stagger * FADE_ONSET_MAX * on
+            soft = FADE_SOFT * FADE_GRADIENT_MAX ** (fade.stagger * gr)
+        return np.clip((self.fade_noise[0](points) - level) / soft + 0.5, 0.0, 1.0)
 
     def faded(
         self,
@@ -429,6 +444,7 @@ class VarietyLayers:
         chal: NDArray[np.bool_],
         imp: NDArray[np.float32],
         pig: NDArray[np.uint8],
+        band: NDArray[np.int32] | None = None,
     ) -> None:
         """Fade a banded jasper's bands in place (`BandFade`): red bands even out to
         the stone's own iron, and white and grey-black bands give way to red where the
@@ -438,7 +454,7 @@ class VarietyLayers:
         if self.fade_noise is None or kind is None or not chal.any():
             return
         p = points[chal]
-        w = self.band_fade(p)
+        w = self.band_fade(p, None if band is None else band[chal])
         i, g = imp[chal].astype(np.float64), pig[chal]
         red = g == Pigment.HEMATITE
         i[red] += w[red] * (kind.iron - i[red])
@@ -663,7 +679,7 @@ class VarietyLayers:
             stain(chal, amount * (0.4 + 0.6 * (1 - trans)), Pigment.HEMATITE)
 
         if self.fade_noise is not None:  # banded jasper's bands fade out (BandFade)
-            self.faded(points, chal, imp, pig)
+            self.faded(points, chal, imp, pig, fields.band)
 
         if self.fragments is not None:  # pieces and cement (ADR 0023 step 3)
             self.fragments.apply(points, chal, imp, pig)
@@ -1039,3 +1055,20 @@ def cut_of(
     specimen: Specimen, recipe: StoneRecipe, spacing_mm: float, pad_mm: float = 0.0
 ) -> SpecimenCut:
     return specimen.cut(specimen.plane(recipe.cut), spacing_mm, pad_mm)
+
+
+def band_uniforms(seed: int, band: NDArray[np.int32]) -> FloatArray:
+    """Two numbers uniform in [-1, 1] per band (n, 2): a splitmix64 hash of the fade's
+    seed and the band's index, so a band draws the same at any point, cut or resolution."""
+    with np.errstate(over="ignore"):
+        b = band.astype(np.int64).astype(np.uint64)
+        x = (np.uint64(seed) * np.uint64(0x9E3779B97F4A7C15)) ^ b
+        out = np.empty((len(band), 2))
+        for k in range(2):
+            x = x + np.uint64(0x9E3779B97F4A7C15)
+            z = x
+            z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+            z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+            z = z ^ (z >> np.uint64(31))
+            out[:, k] = (z >> np.uint64(11)).astype(np.float64) / 2.0**53 * 2.0 - 1.0
+    return out

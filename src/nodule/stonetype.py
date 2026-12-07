@@ -124,6 +124,16 @@ FADE_SHARE = (0.2, 0.45)
 FADE_EDGE_MM = 2.5
 FADE_SOFT = 0.3  # soft edge of a patch, in standard deviations of its noise
 FADE_RAGGED = 0.35  # how far the fine noise moves the threshold where a band ends
+# Each band fades on its own (owner, 2026-12-07: one smooth edge for every band looked
+# artificial, though such uniform fades do occur): a stone draws a stagger in [0, 1],
+# 0 on FADE_UNIFORM_SHARE of stones; each band then moves its onset by up to
+# stagger x FADE_ONSET_MAX standard deviations of the patch noise and scales its soft
+# edge by up to stagger x FADE_GRADIENT_MAX times either way (each band's two numbers
+# uniform in [-1, 1], hashed from the fade's seed and the band, so every cut agrees).
+# Hard bounds, chosen by eye from a look sheet; all `effective`.
+FADE_UNIFORM_SHARE = 0.25
+FADE_ONSET_MAX = 0.6
+FADE_GRADIENT_MAX = 2.5
 
 
 class Fold(BaseModel):
@@ -154,6 +164,9 @@ class BandFade(BaseModel):
     seed: int = Field(ge=0)
     scale_mm: float = Field(gt=0, description="Size of the fading patches' noise.")
     share: float = Field(gt=0, lt=1, description="Share of the stone where bands fade out.")
+    stagger: float = Field(
+        0.0, ge=0, le=1, description="How much each band's fade differs from the others'."
+    )
 
     def summary(self) -> str:
         return f"bands fading ({self.share:.0%})"
@@ -165,6 +178,8 @@ def draw_band_fade(rng: np.random.Generator) -> BandFade:
         seed=int(rng.integers(2**31)),
         scale_mm=float(rng.uniform(*FADE_SCALE_MM)),
         share=float(rng.uniform(*FADE_SHARE)),
+        # drawn last, so the fade's other numbers stay as they were
+        stagger=0.0 if rng.random() < FADE_UNIFORM_SHARE else float(rng.uniform(0.0, 1.0)),
     )
 
 

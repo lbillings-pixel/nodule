@@ -90,6 +90,11 @@ puddingstone). Random numbers use sheets from 10 000 up.
 - Memory snapshots: experiment on branch `app-snapshot` (not merged). Only a bare
   interpreter can be snapshotted (Pyodide refuses once packages are loaded); it saves
   about 1.2 s per start (7.3 s vs 8.5 s) for 31.5 MB of device storage.
-- Phone-sized (390x844, page CPU throttled 4x; Chrome cannot throttle workers, so the
-  stone maker ran at desktop speed): first visit 9.4 s to T101-02, return 8.7-8.9 s,
-  moss stone A103-05 34.6 s; all pixel-identical to native sweep 0097.
+- Phone-sized (390x844, CPU throttled 4x). Chrome throttles pages, not workers, so
+  in the app the stone maker ran at desktop speed (8.7-8.9 s to T101-02, nothing
+  phone-like). The generator run on the throttled page's own thread instead (4.3x
+  slower, a stand-in for a slow phone): T101-02 34.8 s (Pyodide 6.0, packages 5.6,
+  imports 13.6, the stone 9.6); moss A103-05 144.9 s (the stone 119.7 s). Both
+  pixel-identical to native sweep 0097. Memory was not measured in the app.
+- Earlier figures (rounds 1-2) were taken with software GL drawing and are slower
+  than a visitor with a GPU sees; the bytecode saving is nearer 0.3 s in a bare page.

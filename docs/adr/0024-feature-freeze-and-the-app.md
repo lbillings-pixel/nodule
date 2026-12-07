@@ -376,6 +376,12 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   sheet 101 stones 1 and 5, which also use this search, did not move (*verified*). Node
   distances took about 0.3-0.4 s longer natively on those (6.0 -> 6.3, 6.6 -> 6.9 s). A
   fix there is an agatesim change: the owner's call. Not swept: brecciated jasper, puddingstone, sheet 2 stone 8.
+  **Built (2026-12-07, owner's approval; agatesim ADR 0095, pin 75b74fe):** the rule is
+  now agatesim's own (`NearestIndex.query_lowest` in `_node_distance`). Natively, 24
+  stones (type sheet 101, agate sheet 103): recipes unchanged; 13 use the search; only
+  sheet 103 stone 4 moved, 80 pixels (0.03 %), as the stand-in predicted. In the browser
+  all 13 match native to the pixel, stone 4 included (*verified*). Cost: that stage
+  0.2-0.45 s longer per stone natively (about 5-7 %).
 - **Browser memory (2026-12-06 night, with the tie rule):** no leak found. One stone
   repeated in a fresh page kept the heap flat (agate sheet 103 stone 1: 584 MB twice;
   type sheet 101 stone 11: 487 MB five times, repeats 3 s against 12 s, likely from the

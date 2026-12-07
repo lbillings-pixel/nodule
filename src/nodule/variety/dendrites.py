@@ -160,7 +160,8 @@ def chalcedony(
     inward = np.full(len(pts), np.inf)
     for a in range(0, len(pts), CHUNK):
         p = pts[a : a + CHUNK]
-        d, _ = wall_distance(solid, p, reach + 1.0)
+        # outside the stone (d >= 0) no point is chalcedony: skip its gradient
+        d, _ = wall_distance(solid, p, reach + 1.0, inside_only=True)
         inn = -d
         o = (inn > 0) & (inn < reach)
         idx = np.flatnonzero(o)

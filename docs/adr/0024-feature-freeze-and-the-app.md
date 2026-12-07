@@ -415,6 +415,34 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
 - Known slow case: moss on a prolate (revolution) outline, 3 of 68 agate recipes drawn
   here. *Unmeasured:* other slow cases; first-visit download (the source bundle is
   0.77 MB compressed).
+- **The moss's aggregation loop measured (2026-12-06 night; B, step 3 candidates).** In
+  the 50-stone session the loop (agatesim `_dla._aggregate_cpu`, the NumPy loop the
+  browser runs, as Numba is missing there) took 17-69 s of the slowest stones' builds.
+  One call from each of four stones (agate sheets 104 and 105) was saved and replayed
+  alone; every replay below gave the same result, sweep by sweep, as the stone's own
+  run (*verified* by a hash of each sweep's cells in order; a deliberately wrong loop
+  failed it). Seconds per call:
+
+  | call | native NumPy | native Numba, 1 thread | browser NumPy | browser tuned | browser WebAssembly |
+  |---|---|---|---|---|---|
+  | 105-08 | 28.3 | 7.7 | 69.7 | 78.0 | 9.0 |
+  | 104-06 | 44.8 | 5.3 | 68.6 | 58.6 | 6.7 |
+  | 104-07 | 14.9 | 4.3 | 35.1 | 42.2 | 4.5 |
+  | 105-09 | 8.0 | 1.9 | 17.6 | 19.3 | 1.9 |
+
+  'Tuned' is the NumPy loop rearranged (no temporaries, one flag byte a cell): no gain,
+  so dropped. 'WebAssembly' is a measurement prototype, the loop written in
+  AssemblyScript (TypeScript-like; a 2 KB module; owner allowed the download), set up
+  as the Numba loop is: 8-10 times faster in the browser, about the Numba loop's one-
+  thread speed. Plain JavaScript was measured at 13 ns a hash alone (it lacks 64-bit
+  multiplication) against about 50 ns a whole particle step for browser NumPy: at
+  most about 3 times, so not pursued. Whole stones would gain the loop's share only:
+  in the browser, agate sheet 105 stone 8 about 82 -> 23 s and sheet 104 stone 6
+  70 -> 16 s (*estimates*); stones where tree searches lead (sheet 105 stone 9:
+  67 s of searches; sheet 104 stone 7: 47 s) stay slow. Where a built loop lives
+  (agatesim, beside its Numba loop, or nodule's app) is the owner's choice.
+  Files: `probe/dla_capture.py`, `dla_replay.py`, `dla_tuned.py`, `dla_wasm.py`,
+  `wasm/dla.ts`, `wasm/run.mjs`, results `dla-web.json`, `dla-wasm-web.json`.
 - Files: runs/browser-stones/ (`make_zip.py` builds the bundle; `stone.py` times parts;
   `native-one.json`; `result.json` now holds the one-stone run; `probe/` holds the identity
   and `contains` probe scripts; the sweep: `native_sweep.py`, `native-sweep.json`,

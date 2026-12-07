@@ -375,7 +375,7 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   pixel on both sides, and moved 80 pixels (0.03 %) from today's stone natively; type
   sheet 101 stones 1 and 5, which also use this search, did not move (*verified*). Node
   distances took about 0.3-0.4 s longer natively on those (6.0 -> 6.3, 6.6 -> 6.9 s). A
-  fix there is an agatesim change: the owner's call. Not swept: brecciated jasper, puddingstone, sheet 2 stone 8.
+  fix there is an agatesim change: the owner's call.
   **Built (2026-12-07, owner's approval; agatesim ADR 0095, pin 75b74fe):** the rule is
   now agatesim's own (`NearestIndex.query_lowest` in `_node_distance`). Natively, 24
   stones (type sheet 101, agate sheet 103): recipes unchanged; 13 use the search; only
@@ -393,8 +393,16 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   mark: the heap keeps the largest peak it has needed, and after twelve differently
   sized stones the same agate stone left it 250 MB higher than alone (*plausible*:
   fragmentation of the never-shrinking heap). It held at 832 MB through the sweep's
-  last 11 stones. *Unmeasured:* whether a long, varied session creeps further; phones'
-  memory limits.
+  last 11 stones. **A longer, varied session (2026-12-07, pin 75b74fe):** 50 stones in one
+  page, 19 min (type sheet 102; type sheet 101 again, by a cached harness file; agate sheets 104 and 105, with
+  moss, plumes, crystals and thunder eggs; agate sheet 2 stone 8; a green jasper). No
+  crash. The heap rose 406 -> 487 -> 584 -> 701 MB and then held at 701 MB for the last
+  25 stones, among them the six slowest (84-132 s); Python's tracked objects grew by
+  about 4 a stone (90 803 -> 91 003; the capped caches filling is *plausible*). The flat
+  heap is *verified* for this session; that it never creeps further is *plausible*. *Unmeasured:* phones' memory limits.
+- **Sweep gaps closed (2026-12-07):** brecciated jasper and puddingstone (fragment
+  sheet 101, all 12) and agate sheet 2 stone 8 match native in the browser: the same
+  recipes and pixels (*verified*).
 - Known slow case: moss on a prolate (revolution) outline, 3 of 68 agate recipes drawn
   here. *Unmeasured:* other slow cases; first-visit download (the source bundle is
   0.77 MB compressed).

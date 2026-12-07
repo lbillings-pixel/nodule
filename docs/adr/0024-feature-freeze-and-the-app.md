@@ -493,6 +493,14 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   (*verified*). Recipes now carry an empty
   `band_fade` (the paper features), so recipe texts differ from older results by that
   key alone; compare them without it.
+- **Measured again on a quiet machine (2026-12-07, native, one search thread).** The 24-stone
+  sweep with agatesim e6bc40b against d24516b, the same nodule: 290 -> 247 s, the same
+  recipes and pixels on all 24, no stone slower (agate sheet 103 stone 1 74 -> 57 s, stone 5
+  45 -> 35 s, stone 11 33 -> 23 s); earlier sweeps that read slower ran beside other work.
+  The stick row-skip alone (the PR's last step): sheet 104 stone 4 29.5 -> 26 s (two runs
+  each). The five paper stones (type sheet 0 stones 5 and 9, fragment sheet 0 stones 1, 5
+  and 9) draw in the browser as natively, recipe and every pixel (*verified*). New native
+  reference: runs/browser-stones/native-sweep-0097.json (29 stones on current code).
 - Files: runs/browser-stones/ (`make_zip.py` builds the bundle; `stone.py` times parts;
   `native-one.json`; `result.json` now holds the one-stone run; `probe/` holds the identity
   and `contains` probe scripts; the sweep: `native_sweep.py`, `native-sweep.json`,

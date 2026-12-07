@@ -39,6 +39,8 @@ export class Maker {
   private jobs = 0;
   private generator: Promise<Generator> | null = null;
   bootInfo: BootInfo = { seconds: {}, downloads: [], python: "" };
+  /** the worker's WebAssembly memory after each stone made, in bytes (for ?debug) */
+  wasmBytes: number[] = [];
   onBoot: ((stage: BootStage) => void) | null = null;
 
   get booted(): boolean {
@@ -95,6 +97,7 @@ export class Maker {
       case "done":
         if (p && m.job === p.job) {
           this.pending = null;
+          if (m.wasmBytes) this.wasmBytes.push(m.wasmBytes);
           p.resolve({ stone: m.stone, seconds: m.seconds });
         }
         return;

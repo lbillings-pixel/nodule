@@ -68,6 +68,12 @@ async function boot(generator: Generator): Promise<Pyodide> {
   return py;
 }
 
+/** Pyodide's WebAssembly memory, in bytes (its module's heap view; 0 if hidden). */
+function wasmBytes(py: Pyodide): number {
+  const mod = (py as unknown as { _module?: { HEAP8?: Int8Array } })._module;
+  return mod?.HEAP8?.buffer.byteLength ?? 0;
+}
+
 self.onmessage = async (e: MessageEvent<ToWorker>) => {
   const m = e.data;
   if (m.type === "boot") {
@@ -86,7 +92,7 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
       const { family, sheet, index } = m.address;
       const json = String(make(family, sheet, index, send));
       make.destroy();
-      post({ type: "done", job: m.job, stone: JSON.parse(json), seconds: (performance.now() - t) / 1000 });
+      post({ type: "done", job: m.job, stone: JSON.parse(json), seconds: (performance.now() - t) / 1000, wasmBytes: wasmBytes(py) });
     } catch (err) {
       const s = String((err as Error)?.stack ?? (err as Error)?.message ?? err);
       post({ type: "error", job: m.job, message: s.slice(-2000) });

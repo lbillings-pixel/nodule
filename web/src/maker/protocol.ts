@@ -32,7 +32,9 @@ export type FromWorker =
       parts?: { fetch: number; unpack: number; imports: number; compiled: boolean };
     }
   | { type: "progress"; job: number; fraction: number | null; label: string; eta: number | null }
-  | { type: "done"; job: number; stone: MadeStone; seconds: number }
+  /** wasmBytes: the size of Pyodide's WebAssembly memory after the stone (it never
+   * shrinks, so this is the worker's peak so far) */
+  | { type: "done"; job: number; stone: MadeStone; seconds: number; wasmBytes?: number }
   | { type: "error"; job: number | null; message: string };
 
 /** The labels shown while the worker starts (it can take a while on a first visit). */

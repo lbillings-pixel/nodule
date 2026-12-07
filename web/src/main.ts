@@ -2,7 +2,7 @@
 import "./styles/index.css";
 import { drawer } from "./data/drawer";
 import { maker } from "./maker/client";
-import { $, leave, still } from "./ui/dom";
+import { $, leave, params, still } from "./ui/dom";
 import { drawnMark, emblem } from "./ui/marks";
 import { about } from "./views/about";
 import { cabinet } from "./views/cabinet";
@@ -78,6 +78,8 @@ shell();
 addEventListener("error", (e) => report({ error: `window: ${e.message}` }));
 addEventListener("unhandledrejection", (e) => report({ error: `promise: ${String(e.reason)}` }));
 addEventListener("hashchange", () => void route());
+// ?debug: the stone maker on the page, for measuring (e.g. its memory) from devtools
+if (params().has("debug")) (globalThis as { noduleMaker?: unknown }).noduleMaker = maker;
 // the skip link moves focus without touching the hash (the router owns it)
 $("a.skip")?.addEventListener("click", (e) => {
   e.preventDefault();

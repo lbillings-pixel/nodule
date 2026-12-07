@@ -1,6 +1,6 @@
 import { describe as group, expect, it } from "vitest";
 import {
-  catalogueNo, describe, duration, esc, formatId, groupsOf, parseId, plain, randomAddress, type GalleryStone,
+  catalogueNo, describe, duration, esc, formatId, groupsOf, parseId, plain, randomAddress, timeLeft, type GalleryStone,
 } from "../src/data/stones";
 import { overall } from "../src/maker/protocol";
 
@@ -58,6 +58,13 @@ group("plain words", () => {
   });
   it("escapes HTML", () => {
     expect(esc(`<a href="x">'&'</a>`)).toBe("&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;");
+  });
+  it("says the time left loosely", () => {
+    expect(timeLeft(null)).toBe("");
+    expect(timeLeft(3)).toBe("almost there");
+    expect(timeLeft(23)).toBe("about 25 s left");
+    expect(timeLeft(70)).toBe("about a minute left");
+    expect(timeLeft(200)).toBe("about 3 min left");
   });
   it("says durations plainly", () => {
     expect(duration(4.4)).toBe("4 s");

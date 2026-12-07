@@ -69,8 +69,8 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
       if (!ready) throw new Error("worker not booted");
       const py = await ready;
       const t = performance.now();
-      const send = (fraction: number | null, label: string): void =>
-        post({ type: "progress", job: m.job, fraction: fraction ?? null, label: String(label) });
+      const send = (fraction: number | null, label: string, eta: number | null): void =>
+        post({ type: "progress", job: m.job, fraction: fraction ?? null, label: String(label), eta: eta ?? null });
       const make = py.pyimport("app_stone").make;
       const { family, sheet, index } = m.address;
       const json = String(make(family, sheet, index, send));

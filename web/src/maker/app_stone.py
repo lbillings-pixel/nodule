@@ -23,20 +23,22 @@ from agatesim import progress
 from PIL import Image
 
 SHEETS = {"a": "agates", "t": "types", "f": "fragments"}
-# rough shares of the time (ADR 0024 s.9 timings): the recipe is quick, the build long
-STAGES = (("recipe", 0.03), ("build", 0.82), ("face", 0.15))
+# rough shares of the time (ADR 0024 s.9 timings; agate recipes take up to ~15 s)
+STAGES = (("recipe", 0.12), ("build", 0.68), ("face", 0.2))
 
 
 class _Callback(progress.Tracker):
-    """A tracker that hands each change to the app (throttled by agatesim)."""
+    """A tracker that hands each change to the app (throttled by agatesim), with
+    agatesim's estimate of the time left."""
 
-    def __init__(self, send: Callable[[float | None, str], None]) -> None:
+    def __init__(self, send: Callable[[float | None, str, float | None], None]) -> None:
         super().__init__()
         self._send = send
 
     def set(self, fraction: float | None, label: str | None = None) -> None:
         super().set(fraction, label)
-        self._send(self.fraction, self.label)
+        eta = self.snapshot()["eta_s"]
+        self._send(self.fraction, self.label, eta if isinstance(eta, float) else None)
 
 
 def recipe_of(kind: str, seed: int, index: int):
@@ -85,7 +87,9 @@ def soft_edge(inside: np.ndarray) -> np.ndarray:
     return np.clip(np.rint(mean * 1.25 * 255), 0, 255).astype(np.uint8)
 
 
-def make(kind: str, seed: int, index: int, send: Callable[[float | None, str], None]) -> str:
+def make(
+    kind: str, seed: int, index: int, send: Callable[[float | None, str, float | None], None]
+) -> str:
     """One stone: its picture (exactly the harness's), a cut-out with transparency
     round the stone, size, colours, summary and recipe, as JSON."""
     from nodule.sheet import preview_rgb
@@ -114,9 +118,13 @@ def make(kind: str, seed: int, index: int, send: Callable[[float | None, str], N
     inside = np.asarray(cut.inside)[::-1]  # rows top to bottom, as the picture
     alpha = soft_edge(inside)
     rgba = np.dstack([rgb, alpha])
-    ys, xs = np.nonzero(inside)
+    ys, xs = np.nonzero(alpha)
     mm_per_px = size_mm / 512
     box = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1] if len(xs) else None
+    if box is not None:  # the cut-out is cropped to the stone, with a few pixels round it
+        pad = 4
+        y0, x0 = max(0, box[1] - pad), max(0, box[0] - pad)
+        rgba = rgba[y0 : box[3] + pad, x0 : box[2] + pad]
     return json.dumps(
         {
             "id": f"{kind}{seed}-{index + 1:02d}",

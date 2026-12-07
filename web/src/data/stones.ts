@@ -223,6 +223,15 @@ export function duration(s: number): string {
   return `${m} min ${String(Math.round(s - 60 * m)).padStart(2, "0")} s`;
 }
 
+/** The time left, said loosely: estimates from progress shares are rough. */
+export function timeLeft(eta: number | null | undefined): string {
+  if (eta === null || eta === undefined || !Number.isFinite(eta) || eta < 0) return "";
+  if (eta < 8) return "almost there";
+  if (eta < 50) return `about ${Math.max(10, Math.round(eta / 5) * 5)} s left`;
+  if (eta < 90) return "about a minute left";
+  return `about ${Math.round(eta / 60)} min left`;
+}
+
 /** HTML-escape text for template strings. */
 export function esc(s: unknown): string {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);

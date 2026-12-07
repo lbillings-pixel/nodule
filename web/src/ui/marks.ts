@@ -68,5 +68,7 @@ export function setDial(svg: SVGSVGElement | null, f: number): void {
     const local = Math.min(1, Math.max(0, f * n - k));
     b.style.strokeDashoffset = String(100 - 100 * local);
     b.style.opacity = local > 0 ? "1" : "0";
+    // the band growing now glows slowly, so a long quiet stage still shows life
+    b.classList.toggle("active", local > 0 && local < 1);
   });
 }

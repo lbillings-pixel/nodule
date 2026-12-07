@@ -16,7 +16,7 @@ export type ToWorker =
 
 export type FromWorker =
   | { type: "stage"; stage: BootStage; seconds: number; downloads?: Download[]; python?: string }
-  | { type: "progress"; job: number; fraction: number | null; label: string }
+  | { type: "progress"; job: number; fraction: number | null; label: string; eta: number | null }
   | { type: "done"; job: number; stone: MadeStone; seconds: number }
   | { type: "error"; job: number | null; message: string };
 

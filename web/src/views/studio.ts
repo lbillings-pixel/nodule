@@ -2,7 +2,7 @@
 import { asset, cabinet } from "../data/catalogue";
 import { drawer, session } from "../data/drawer";
 import {
-  FAMILIES, catalogueNo, describe, duration, esc, formatId, parseId, plain, randomAddress,
+  FAMILIES, catalogueNo, describe, duration, esc, formatId, parseId, plain, randomAddress, timeLeft,
   type Family, type MadeStone, type StoneAddress,
 } from "../data/stones";
 import { Cancelled, maker } from "../maker/client";
@@ -145,10 +145,10 @@ export async function studio(arg?: string): Promise<HTMLElement> {
     const a = address;
     show(a);
     const t0 = performance.now();
-    let last = { label: "", f: 0 };
+    let last = { label: "", f: 0, eta: "" };
     const tick = (): void => {
       const s = (performance.now() - t0) / 1000;
-      stageNo.textContent = `${duration(s)}`;
+      stageNo.textContent = last.eta ? `${duration(s)} · ${last.eta}` : duration(s);
     };
     ticker = window.setInterval(tick, 500);
     tick();
@@ -159,6 +159,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
         setDial(dial, last.f);
         pct.innerHTML = `${Math.floor(last.f * 100)}<small>%</small>`;
         const text = p.boot !== "ready" ? (p.boot ? BOOT_LABELS[p.boot] : "Starting") : p.label || "Growing the stone";
+        last.eta = p.boot === "ready" ? timeLeft(p.eta) : "";
         if (text !== last.label) {
           last.label = text;
           label.textContent = `${text}…`;
@@ -209,7 +210,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
       <dl class="facts reveal" style="animation-delay:.18s">${describe(s.summary, s.size_mm, s.type, traits).map(([k, v]) => `<dt class="eyebrow">${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
       <div class="go reveal" style="animation-delay:.26s">
         <button class="btn primary" id="keep">Keep in your drawer</button>
-        <a class="btn" href="#/stone/${s.id}">Its page <span class="arrow">→</span></a>
+        <a class="btn" href="#/stone/${s.id}?made">Its page <span class="arrow">→</span></a>
         <button class="btn quiet" id="again">Draw another</button>
       </div>
       <div class="provenance reveal" style="animation-delay:.32s">${drawnMark()}<div><strong>Drawn by Nodule, not found.</strong> A quick preview: flat colours, no light passing through. Nothing in it is evidence of how a real agate formed.</div></div>

@@ -23,7 +23,7 @@ export async function drawerView(): Promise<HTMLElement> {
       ${kept.map((s, i) => {
         const { name, traits } = plain(s.summary, s.type ?? null);
         const fit = (Math.max(s.w_mm, s.h_mm) / maxMm) * 0.94;
-        return `<a class="specimen reveal" style="animation-delay:${0.35 + Math.min(i, 16) * 0.05}s" href="#/stone/${s.id}">
+        return `<a class="specimen reveal" style="animation-delay:${0.35 + Math.min(i, 16) * 0.05}s" href="#/stone/${s.id}?made">
           <div class="well plate"><span class="crop"></span>
             <img class="look" src="${pngUrl(s.cutout)}" alt="${esc(name)}, drawn" loading="lazy" style="--fit:${(fit * 100).toFixed(1)}%">
             <span class="kind tag"><span class="dot" style="color:var(--lamp)"></span>Preview</span>

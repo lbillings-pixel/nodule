@@ -14,6 +14,7 @@ export interface Progress {
   boot: BootStage | null;
   fraction: number | null; // through the stone itself, once booted
   label: string;
+  eta?: number | null; // seconds left (agatesim's estimate), when it has one
 }
 
 export interface BootInfo {
@@ -81,7 +82,7 @@ export class Maker {
         p?.onProgress({ boot: m.stage, fraction: 0, label: "" });
         return;
       case "progress":
-        if (p && m.job === p.job) p.onProgress({ boot: "ready", fraction: m.fraction, label: m.label });
+        if (p && m.job === p.job) p.onProgress({ boot: "ready", fraction: m.fraction, label: m.label, eta: m.eta });
         return;
       case "done":
         if (p && m.job === p.job) {

@@ -56,7 +56,8 @@ async function route(): Promise<void> {
   const [name = "", arg] = h.split("/");
   const r = ROUTES[name] ?? ROUTES[""]!;
   document.querySelectorAll(".nav a").forEach((a) => a.removeAttribute("aria-current"));
-  document.querySelector(`.nav a[data-route="${r.nav}"]`)?.setAttribute("aria-current", "page");
+  const nav = name === "stone" && location.hash.includes("?made") ? "drawer" : r.nav;
+  document.querySelector(`.nav a[data-route="${nav}"]`)?.setAttribute("aria-current", "page");
   document.title = r.title;
   const out = await r.view(arg);
   if (mine !== seq) return; // a newer route won

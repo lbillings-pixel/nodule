@@ -13,9 +13,11 @@ import { pngUrl } from "./studio";
 import { watchNote } from "./threshold";
 
 export async function stone(id = ""): Promise<HTMLElement | string> {
+  // ?made: the preview drawn here, even where the cabinet holds the same stone rendered
+  const m = session.get(id) ?? (await drawer.get(id).catch(() => undefined));
+  if (m && params().has("made")) return made(m);
   const g = (await cabinet()).find((x) => x.id === id);
   if (g) return gallery(g, (await withVolumes()).has(id));
-  const m = session.get(id) ?? (await drawer.get(id).catch(() => undefined));
   if (m) return made(m);
   return `#/make/${encodeURIComponent(id)}`; // not drawn here yet: offer to draw it
 }
@@ -132,6 +134,10 @@ function made(s: MadeStone): HTMLElement {
     </aside>`;
   const img = $<HTMLImageElement>("img.face", el)!;
   img.onload = () => {
+    // a preview is 512 pixels across: never blown up past about 1.6 times
+    img.classList.add("made");
+    img.style.width = `min(${(img.naturalWidth * 1.6).toFixed(0)}px, 84%)`;
+    img.style.height = `min(${(img.naturalHeight * 1.6).toFixed(0)}px, 76%)`;
     const r = img.getBoundingClientRect();
     const k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
     $("#scale i", el)!.style.width = `${((10 / s.mm_per_px) * k).toFixed(1)}px`;

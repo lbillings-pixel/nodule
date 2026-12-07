@@ -125,6 +125,8 @@
 .dial .band { stroke: var(--bone-2); stroke-width: 0.3; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; transition: stroke-dashoffset 0.9s var(--ease-out), opacity 0.6s; }
 .dial .band[data-k="0"] { stroke: var(--lamp); stroke-width: 0.4; filter: drop-shadow(0 0 1.5px var(--lamp-glow)); }
 .dial .core { fill: var(--lamp); filter: drop-shadow(0 0 2px var(--lamp)); animation: breathe 2.6s ease-in-out infinite; transform-origin: 50px 50px; }
+.dial .band.active { animation: grow-glow 2.4s ease-in-out infinite; }
+@keyframes grow-glow { 50% { stroke: var(--lamp-2); filter: drop-shadow(0 0 1.5px var(--lamp-glow)); } }
 @keyframes breathe { 50% { opacity: 0.35; transform: scale(0.7); } }
 
 /* ---------- labels and facts ---------- */

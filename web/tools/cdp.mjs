@@ -68,7 +68,7 @@ try {
   await enableSession(page, "page");
   const deadline = t0 + (plan.timeout_s ?? 600) * 1000;
   for (const s of plan.steps) {
-    await send("Emulation.setDeviceMetricsOverride", { width: s.w ?? 1440, height: s.h ?? 900, deviceScaleFactor: s.dpr ?? 1, mobile: Boolean(s.mobile) }, page);
+    if (s.w) await send("Emulation.setDeviceMetricsOverride", { width: s.w, height: s.h ?? 900, deviceScaleFactor: s.dpr ?? 1, mobile: Boolean(s.mobile) }, page);
     if (s.url) {
       await send("Page.navigate", { url: s.url }, page);
       console.log(`${stamp()} [nav] ${s.url}`);

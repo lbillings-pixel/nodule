@@ -449,7 +449,22 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   the loop 14 s); sheet 1 stone 10 166 s (the loop 54 s, all in the face step;
   k-nearest searches 34 s; about 60 s of its face not yet split); sheet 104 stone 4
   51 s (k-nearest searches 39 s; no moss loop). So searches, not the loop, lead on
-  most of the slowest stones; the loop leads on sheet 104 and 105's moss stones. Where a built loop lives
+  most of the slowest stones; the loop leads on sheet 104 and 105's moss stones.
+- **B, step 3 built (2026-12-06 night; owner: "Build it in agatesim"): the WebAssembly
+  loop** (agatesim ADR 0096; pull request 21, CI green on Linux; merged and pushed as
+  e6bc40b and pinned here, owner "Yes, all three steps").
+  Chosen by agatesim only in Pyodide; natively nothing changes. Through agatesim's own
+  glue in the browser, the four saved calls gave their saved results (*verified*);
+  three whole stones gave the same recipes and every pixel of their earlier browser runs
+  (*verified*; `wasm-stones-web.json`, `probe/same_png.py`): agate sheet 105 stone 8
+  99 -> 41 s, sheet 104 stone 6 84 -> 29 s, sheet 1 stone 10 166 -> 120 s. Still slow:
+  stones led by searches (sheet 180 stone 4, sheet 104 stone 4), and about 70 s of sheet
+  1 stone 10's face not yet split by part.
+  From the pinned package (the wheel carries the module; bundle 0.78 MB): the 24-stone
+  sweep (agate sheet 103, type sheet 101) in one page gave the same recipes and every
+  pixel as natively (`sweep-0096-web.json` against `native-sweep-0095.json`; *verified*);
+  the WebAssembly loop ran on its 4 moss stones and the NumPy loop on none. 373 s in all
+  (452 s before); heap 701 MB at the end (832 MB before). Where a built loop lives
   (agatesim, beside its Numba loop, or nodule's app) is the owner's choice.
   Files: `probe/dla_capture.py`, `dla_replay.py`, `dla_tuned.py`, `dla_wasm.py`,
   `wasm/dla.ts`, `wasm/run.mjs`, `probe/mixbench.js` (the JavaScript hash),

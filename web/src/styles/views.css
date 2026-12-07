@@ -1,0 +1,174 @@
+/* ---------- threshold (home) ---------- */
+.threshold { position: relative; height: 100svh; min-height: 660px; overflow: hidden; }
+.threshold canvas.stone { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.threshold canvas.stone:active { cursor: grabbing; }
+.threshold .halo {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 42% 46% at 66% 50%, rgba(240, 184, 102, 0.07), transparent 70%);
+  transition: opacity 1.2s;
+}
+.threshold[data-light="1"] .halo { background: radial-gradient(ellipse 40% 44% at 66% 50%, rgba(240, 184, 102, 0.17), transparent 72%); }
+.threshold .title { position: absolute; left: var(--gutter); bottom: calc(var(--gutter) + 8px); pointer-events: none; max-width: 760px; }
+.threshold .title .lede { margin-top: 28px; pointer-events: auto; }
+.threshold .doors { margin-top: 32px; display: flex; gap: 12px; flex-wrap: wrap; pointer-events: auto; }
+.threshold .instrument { position: absolute; right: var(--gutter); top: 46%; transform: translateY(-50%); }
+.threshold .console { position: absolute; left: 40%; right: 0; bottom: calc(var(--gutter) + 8px); display: flex; gap: 12px; align-items: center; justify-content: center; }
+.threshold .label-card { position: absolute; right: var(--gutter); top: 96px; text-align: right; max-width: 320px; }
+.label-card .no { font-family: var(--serif); font-size: 30px; letter-spacing: -0.01em; font-variation-settings: "opsz" 48; font-weight: 300; }
+.label-card .what { color: var(--bone-2); font-size: 15px; margin-top: 2px; }
+.label-card .meta { color: var(--ash); margin-top: 10px; display: block; }
+
+/* ---------- pages ---------- */
+.page { padding: 120px var(--gutter) 120px; }
+.page-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 30px; margin-bottom: 56px; }
+.page-head h1 { font-size: var(--t-h1); line-height: 0.92; letter-spacing: -0.035em; }
+.page-head p { color: var(--bone-2); max-width: 48ch; margin: 20px 0 0; }
+.drawers { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 44px; border-top: 1px solid var(--hair); padding-top: 18px; }
+.drawers button {
+  font-family: var(--label); font-variation-settings: "wdth" 68; letter-spacing: 0.15em; text-transform: uppercase; font-size: 11px;
+  color: var(--ash); padding: 8px 14px 7px; border-radius: 999px; border: 1px solid transparent; transition: all 0.3s;
+}
+.drawers button:hover { color: var(--bone); }
+.drawers button[aria-pressed="true"] { color: var(--bone); border-color: var(--hair-2); }
+.drawers .count { color: var(--ash-2); margin-left: 6px; }
+
+.cabinet { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 68px 40px; align-items: start; }
+.specimen { display: grid; gap: 16px; cursor: pointer; }
+.specimen .well {
+  position: relative; aspect-ratio: 1; display: grid; place-items: center; border-radius: 2px; container-type: inline-size;
+  background: radial-gradient(circle at 50% 55%, var(--room-2), var(--room) 72%);
+  overflow: hidden;
+}
+.specimen .well img {
+  position: absolute; width: var(--fit, 86%); height: var(--fit, 86%); object-fit: contain;
+  transition: opacity 0.9s var(--ease-stone), transform 1.2s var(--ease-out), filter 0.9s;
+}
+.specimen .well img.look { filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.55)); }
+.specimen .well img.lit { opacity: 0; }
+.specimen:hover .well img, .specimen:focus-visible .well img { transform: scale(1.035); }
+.specimen:hover .well img.lit, .cabinet[data-light="1"] .well img.lit { opacity: 1; }
+.specimen:hover .well img.look.has-lit, .cabinet[data-light="1"] .well img.look.has-lit { opacity: 0; }
+.specimen:hover .plate::before, .specimen:hover .plate::after, .specimen:hover .plate > .crop::before, .specimen:hover .plate > .crop::after { border-color: var(--lamp); width: 20px; height: 20px; }
+.specimen .well .scale { position: absolute; left: 14px; bottom: 12px; opacity: 0; transition: opacity 0.4s; }
+.specimen:hover .well .scale { opacity: 1; }
+.specimen .well .kind { position: absolute; right: 12px; top: 12px; }
+.specimen .caption { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; align-items: baseline; padding-top: 12px; border-top: 1px solid var(--hair); }
+.specimen .caption .no { font-size: 11px; color: var(--ash); }
+.specimen .caption .name { font-family: var(--serif); font-size: 22px; line-height: 1.1; letter-spacing: -0.01em; font-variation-settings: "opsz" 30; }
+.specimen .caption .traits { grid-column: 2; color: var(--ash); font-size: 13.5px; line-height: 1.4; }
+.specimen .chips { grid-column: 2; margin-top: 8px; }
+
+/* the made-stone card: the first in the cabinet, an open well */
+.specimen.invite .well { background: radial-gradient(circle at 50% 55%, rgba(240, 184, 102, 0.08), var(--room) 70%); border: 1px dashed var(--hair-2); }
+.specimen.invite .well .mark { width: 38%; height: 38%; color: var(--bone-2); transition: transform 1.6s var(--ease-stone), color var(--mid); }
+.specimen.invite:hover .well .mark { transform: rotate(120deg) scale(1.06); color: var(--lamp); }
+.specimen.invite .caption .name em { color: var(--lamp); }
+
+/* ---------- stone page ---------- */
+.folio { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(340px, 0.6fr); min-height: 100vh; }
+.folio .stage { position: sticky; top: 0; height: 100vh; background: radial-gradient(ellipse 60% 60% at 50% 50%, var(--room-2), var(--room) 75%); overflow: hidden; }
+.folio .stage img.face { position: absolute; inset: 11% 8% 13%; width: 84%; height: 76%; object-fit: contain; transition: opacity 1.1s var(--ease-stone); filter: drop-shadow(0 40px 60px rgba(0, 0, 0, 0.6)); }
+.folio .stage img.lit { opacity: 0; }
+.folio[data-light="1"] .stage img.lit { opacity: 1; }
+.folio[data-light="1"] .stage img.look { opacity: 0; }
+.folio .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s; touch-action: none; }
+.folio[data-mode="cut"] .stage canvas { opacity: 1; }
+.folio[data-mode="cut"] .stage img.face { opacity: 0 !important; }
+.folio .stage .controls { position: absolute; left: var(--gutter); right: var(--gutter); bottom: 28px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.folio .stage .scale { position: absolute; left: var(--gutter); top: 96px; }
+.folio aside { border-left: 1px solid var(--hair); padding: 120px var(--gutter) 60px; display: flex; flex-direction: column; gap: 32px; }
+.folio aside h1 { font-size: clamp(40px, 3.8vw, 64px); line-height: 0.98; letter-spacing: -0.03em; }
+.folio aside .no { color: var(--ash); font-size: 12px; }
+.folio .stage-rail { position: absolute; right: var(--gutter); top: 50%; transform: translateY(-50%); opacity: 0; pointer-events: none; transition: opacity 0.6s; }
+.folio[data-mode="cut"] .stage-rail { opacity: 1; pointer-events: auto; }
+.folio .stage-note { position: absolute; left: var(--gutter); top: 96px; color: var(--ash); opacity: 0; transition: opacity 0.6s; }
+.folio[data-mode="cut"] .stage-note { opacity: 1; }
+.folio[data-mode="cut"] .stage .scale { opacity: 0; }
+.folio .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ---------- studio: make a stone ---------- */
+.studio { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(360px, 0.6fr); min-height: 100vh; }
+.studio .bench { position: sticky; top: 0; height: 100vh; overflow: hidden; display: grid; place-items: center;
+  background: radial-gradient(ellipse 56% 56% at 50% 50%, #1d1813, var(--room) 74%); }
+.studio .bench::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 30% 30% at 50% 50%, rgba(240, 184, 102, 0.06), transparent 70%); opacity: 0; transition: opacity 1.4s; }
+.studio[data-state="making"] .bench::after { opacity: 1; animation: lamp 4s ease-in-out infinite; }
+@keyframes lamp { 50% { opacity: 0.45; } }
+.studio .well { position: relative; width: min(62vh, 78%); aspect-ratio: 1; }
+.studio .well .dial { position: absolute; inset: 0; transition: opacity 1.2s var(--ease-stone), transform 1.6s var(--ease-out); }
+.studio .well img.made { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transform: scale(0.94); filter: drop-shadow(0 40px 60px rgba(0, 0, 0, 0.65)) blur(6px);
+  transition: opacity 1.6s var(--ease-stone), transform 2.2s var(--ease-out), filter 1.6s var(--ease-out); }
+.studio[data-state="done"] .well img.made { opacity: 1; transform: none; filter: drop-shadow(0 40px 60px rgba(0, 0, 0, 0.65)); }
+.studio[data-state="done"] .well .dial { opacity: 0; transform: scale(1.12); }
+.studio[data-state="idle"] .well .dial { opacity: 0.55; }
+.studio .readout { position: absolute; left: var(--gutter); right: var(--gutter); bottom: 30px; display: flex; justify-content: space-between; align-items: end; gap: 20px; }
+.studio .readout .status { display: grid; gap: 6px; }
+.studio .readout .label { font-family: var(--serif); font-size: 22px; font-variation-settings: "opsz" 30; font-style: italic; color: var(--bone-2); min-height: 1.3em; }
+.studio .readout .pct { font-size: 46px; line-height: 0.9; font-weight: 300; color: var(--bone); font-variation-settings: "wdth" 70; }
+.studio .readout .pct small { font-size: 14px; color: var(--ash); margin-left: 4px; }
+.studio .bench .plate-label { position: absolute; left: var(--gutter); top: 98px; display: grid; gap: 6px; }
+.studio .bench .plate-label .no { font-family: var(--serif); font-size: 30px; font-weight: 300; font-variation-settings: "opsz" 48; }
+.studio .bench .scale { position: absolute; right: var(--gutter); top: 104px; }
+.studio aside { border-left: 1px solid var(--hair); padding: 120px var(--gutter) 60px; display: flex; flex-direction: column; gap: 28px; }
+.studio aside h1 { font-size: clamp(42px, 4vw, 70px); line-height: 0.95; letter-spacing: -0.035em; }
+.studio .go { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.studio[data-state="done"] .intro { display: none; }
+.studio .bench-go { display: none; }
+.studio .result { display: grid; gap: 22px; }
+.studio .result h2 { font-size: var(--t-h2); line-height: 1; }
+.studio .note { font-size: var(--t-small); color: var(--ash); line-height: 1.55; }
+.studio .error { color: var(--warn); font-size: var(--t-small); border-left: 1px solid var(--warn); padding-left: 14px; white-space: pre-wrap; max-height: 160px; overflow: auto; }
+
+/* ---------- drawer ---------- */
+.empty { display: grid; justify-items: start; gap: 22px; padding: 60px 0; border-top: 1px solid var(--hair); }
+.empty p { color: var(--bone-2); max-width: 44ch; }
+
+/* ---------- about ---------- */
+.about { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 40px 80px; align-items: start; }
+.about .chapter { display: grid; gap: 14px; padding: 26px 0; border-top: 1px solid var(--hair); }
+.about .chapter h2 { font-size: 30px; line-height: 1.05; font-variation-settings: "opsz" 48; }
+.about .chapter p { color: var(--bone-2); max-width: 58ch; }
+.about .legend { display: grid; gap: 10px; margin-top: 6px; }
+.about .legend .grade { color: var(--bone-2); }
+.about aside { position: sticky; top: 110px; }
+
+/* ---------- narrow screens ---------- */
+@media (max-width: 900px) {
+  :root { --top: 64px; }
+  .top { display: flex; justify-content: space-between; gap: 12px; padding: 14px var(--gutter); background: linear-gradient(to bottom, rgba(11, 10, 9, 0.95), rgba(11, 10, 9, 0)); }
+  .top .right { display: none; }
+  .nav { gap: 16px; }
+  .nav a[data-route="about"] { display: none; }
+  .wordmark { font-size: 20px; }
+  .folio, .studio, .about { grid-template-columns: 1fr; }
+  .folio .stage, .studio .bench { position: relative; height: 72svh; min-height: 460px; }
+  .folio aside, .studio aside { border-left: 0; border-top: 1px solid var(--hair); padding-top: 36px; }
+  .studio .well { width: min(80vw, 56svh); }
+  .studio .readout .pct { font-size: 34px; }
+  .threshold .instrument, .threshold .label-card { display: none; }
+  .threshold .console { left: var(--gutter); right: var(--gutter); top: 72px; bottom: auto; gap: 8px; justify-content: space-between; }
+  .threshold .console .btn { padding: 10px 14px 9px; }
+  .threshold .console .switch button { padding: 8px 11px 7px; }
+  .studio .bench { height: 62svh; min-height: 420px; }
+  .studio .bench .plate-label { top: 74px; }
+  .studio .bench .plate-label .no { font-size: 22px; }
+  .studio .bench .scale { top: 80px; }
+  .studio .well { width: min(74vw, 40svh); }
+  .studio .readout { bottom: 18px; align-items: center; }
+  .studio .readout .label { font-size: 18px; }
+  .studio .bench-go { display: inline-flex; }
+  .threshold .title { right: var(--gutter); }
+  .display { font-size: clamp(50px, 15vw, 84px); }
+  .page { padding-top: 96px; }
+  .page-head { grid-template-columns: 1fr; }
+  .page-head > div:last-child { justify-items: start !important; }
+  .cabinet { grid-template-columns: 1fr 1fr; gap: 36px 16px; }
+  .specimen .caption { grid-template-columns: 1fr; }
+  .specimen .caption .traits, .specimen .chips { grid-column: 1; }
+  .specimen .caption .name { font-size: 18px; }
+  .specimen .caption .traits { font-size: 12.5px; }
+  .about aside { position: static; }
+}
+@media (max-width: 420px) {
+  .nav { gap: 12px; }
+  .nav a { letter-spacing: 0.1em; }
+}

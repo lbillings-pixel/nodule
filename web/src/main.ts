@@ -1,0 +1,76 @@
+// Nodule: the app shell and router (hash routes; no framework, ADR 0024 stack (ii)).
+import "./styles/index.css";
+import { drawer } from "./data/drawer";
+import { $, leave, still } from "./ui/dom";
+import { drawnMark, emblem } from "./ui/marks";
+import { about } from "./views/about";
+import { cabinet } from "./views/cabinet";
+import { drawerView } from "./views/drawer";
+import { stone } from "./views/stone";
+import { report, studio } from "./views/studio";
+import { threshold } from "./views/threshold";
+
+type View = (arg?: string) => Promise<HTMLElement | string> | HTMLElement;
+const ROUTES: Record<string, { view: View; nav: string; title: string }> = {
+  "": { view: threshold, nav: "home", title: "Nodule · the light inside stone" },
+  cabinet: { view: cabinet, nav: "cabinet", title: "The cabinet · Nodule" },
+  stone: { view: stone, nav: "cabinet", title: "A drawn stone · Nodule" },
+  make: { view: studio, nav: "make", title: "Make a stone · Nodule" },
+  drawer: { view: drawerView, nav: "drawer", title: "Your drawer · Nodule" },
+  about: { view: about, nav: "about", title: "About · Nodule" },
+};
+
+function shell(): void {
+  document.body.innerHTML = `
+    <a class="sr-only" href="#view">Skip to content</a>
+    <header class="top">
+      <a class="wordmark" href="#/" aria-label="Nodule, home">${emblem(24)}Nodule</a>
+      <nav class="nav" aria-label="Main">
+        <a href="#/cabinet" data-route="cabinet">Cabinet</a>
+        <a href="#/make" data-route="make">Make a stone</a>
+        <a href="#/drawer" data-route="drawer">Drawer<span class="badge num" id="drawerCount" hidden></span></a>
+        <a href="#/about" data-route="about">About</a>
+      </nav>
+      <div class="right"><span class="drawn eyebrow">${drawnMark()}Drawn, not found</span></div>
+    </header>
+    <main id="view" tabindex="-1"></main>`;
+  if (still()) document.documentElement.classList.add("still");
+  addEventListener("scroll", () => $(".top")?.classList.toggle("scrolled", scrollY > 40), { passive: true });
+  document.addEventListener("drawer-changed", () => void count());
+  void count();
+}
+
+async function count(): Promise<void> {
+  const n = (await drawer.list().catch(() => [])).length;
+  const b = $("#drawerCount");
+  if (!b) return;
+  b.hidden = n === 0;
+  b.textContent = String(n);
+}
+
+let seq = 0;
+async function route(): Promise<void> {
+  const mine = ++seq;
+  leave();
+  const h = location.hash.replace(/^#\/?/, "").split("?")[0] ?? "";
+  const [name = "", arg] = h.split("/");
+  const r = ROUTES[name] ?? ROUTES[""]!;
+  document.querySelectorAll(".nav a").forEach((a) => a.removeAttribute("aria-current"));
+  document.querySelector(`.nav a[data-route="${r.nav}"]`)?.setAttribute("aria-current", "page");
+  document.title = r.title;
+  const out = await r.view(arg);
+  if (mine !== seq) return; // a newer route won
+  if (typeof out === "string") {
+    location.replace(out);
+    return;
+  }
+  const view = $("#view")!;
+  view.replaceChildren(out);
+  if (!still()) window.scrollTo(0, 0);
+}
+
+shell();
+addEventListener("error", (e) => report({ error: `window: ${e.message}` }));
+addEventListener("unhandledrejection", (e) => report({ error: `promise: ${String(e.reason)}` }));
+addEventListener("hashchange", () => void route());
+void route();

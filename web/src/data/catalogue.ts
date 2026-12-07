@@ -1,0 +1,41 @@
+// The cabinet's stones (built locally into public/assets; see tools/build_assets.py).
+import type { GalleryStone } from "./stones";
+
+const base = import.meta.env.BASE_URL;
+export const asset = (p: string): string => `${base}assets/${p}`;
+
+let stones: Promise<GalleryStone[]> | null = null;
+let volumes: Promise<Set<string>> | null = null;
+
+export function cabinet(): Promise<GalleryStone[]> {
+  stones ??= fetch(asset("stones.json"))
+    .then((r) => (r.ok ? (r.json() as Promise<GalleryStone[]>) : []))
+    .catch(() => []);
+  return stones;
+}
+
+export function withVolumes(): Promise<Set<string>> {
+  volumes ??= fetch(asset("vol/index.json"))
+    .then((r) => (r.ok ? (r.json() as Promise<string[]>) : []))
+    .then((l) => new Set(l))
+    .catch(() => new Set<string>());
+  return volumes;
+}
+
+/** The outer skin's tint from a recipe summary (prototype's skinOf): its rind colour
+ * where it has one; thunder eggs show their host rock; otherwise a muted grey-brown. */
+export function skinOf(summary: string): [number, number, number] {
+  const rgb = (r: number, g: number, b: number): [number, number, number] => [r / 255, g / 255, b / 255];
+  if (/^thunder-egg/.test(summary)) return rgb(150, 112, 98);
+  const tints: [string, [number, number, number]][] = [
+    ["yellow-ochre", rgb(150, 118, 70)],
+    ["red-brown", rgb(122, 74, 54)],
+    ["brown-green", rgb(104, 98, 70)],
+    ["green", rgb(92, 104, 82)],
+    ["tan", rgb(150, 128, 100)],
+    ["brown", rgb(112, 86, 62)],
+  ];
+  for (const [w, c] of tints) if (summary.includes(`${w} rind`)) return c;
+  if (/^pebble/.test(summary)) return rgb(148, 128, 104);
+  return rgb(112, 104, 96);
+}

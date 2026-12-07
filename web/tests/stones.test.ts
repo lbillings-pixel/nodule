@@ -1,0 +1,76 @@
+import { describe as group, expect, it } from "vitest";
+import {
+  catalogueNo, describe, duration, esc, formatId, groupsOf, parseId, plain, randomAddress, type GalleryStone,
+} from "../src/data/stones";
+import { overall } from "../src/maker/protocol";
+
+group("stone numbers", () => {
+  it("parse and format round trip", () => {
+    for (const id of ["a102-05", "t0-01", "f3-12", "a4294967295-01"]) expect(formatId(parseId(id)!)).toBe(id);
+  });
+  it("accepts one-digit stones and any case", () => {
+    expect(parseId("A102-5")).toEqual({ family: "a", sheet: 102, index: 4 });
+  });
+  it("rejects what is not a stone (negative control)", () => {
+    for (const id of ["", "a102", "x1-01", "a1-00", "a1-13", "a-1-01", "a1.5-01", "a99999999999-01"]) expect(parseId(id)).toBeNull();
+  });
+  it("prints catalogue numbers", () => {
+    expect(catalogueNo("a102-05")).toBe("N° A102·05");
+    expect(catalogueNo("t2-6", false)).toBe("T2·06");
+    expect(catalogueNo("not-an-id")).toBe("not-an-id");
+  });
+  it("draws random addresses past the cabinet's sheets", () => {
+    for (const [u1, u2] of [[0, 0], [0.999999, 0.999999], [0.5, 0.5]] as const) {
+      const a = randomAddress("t", u1, u2);
+      expect(a.sheet).toBeGreaterThanOrEqual(10_000);
+      expect(a.sheet).toBeLessThan(2 ** 32);
+      expect(a.index).toBeGreaterThanOrEqual(0);
+      expect(a.index).toBeLessThan(12);
+      expect(parseId(formatId(a))).toEqual(a);
+    }
+  });
+});
+
+group("plain words", () => {
+  // cases from the cabinet (app/prototype/tools/build_gallery.py's names)
+  const cases: [string, string | null, string, string[]][] = [
+    ["thunder-egg (sinuous), quartz-filled 0.11, iron, amethyst, milk 0.10, dust lines, bands 0.55 mm", null, "Rust-banded thunder egg", ["thunder egg, winding star", "quartz heart", "amethyst", "dust"]],
+    ["pebble, solid, deep red carnelian, unbanded 0.05", "deep red carnelian, unbanded 0.05", "Deep red carnelian", []],
+    ["vesicle, solid, stained, floor 0.42, crenulated, dust lines+blobs, black-brown sparse plumes, halo 0.8 mm, wrap 0.23, yellow-ochre rind 0.6 mm, bands 0.47 mm", null, "Plume agate", ["rounded", "level floor (waterline)", "crenulated bands", "dust"]],
+    ["vesicle, quartz-filled 0.24, carnelian, milk 0.06, 6 cracks, brown-green rind 0.6 mm, bands 0.86 mm", null, "Carnelian quartz-hearted agate", ["rounded", "crack traces"]],
+    ["prolate, solid, grey plain chalcedony, unbanded 0.01", "grey plain chalcedony, unbanded 0.01", "Grey chalcedony", []],
+  ];
+  it.each(cases)("%s", (summary, type, name, traits) => {
+    expect(plain(summary, type)).toEqual({ name, traits });
+  });
+  it("names every cabinet stone as the cabinet does (when the local gallery is built)", () => {
+    const found = import.meta.glob<GalleryStone[]>("../public/assets/stones.json", { eager: true, import: "default" });
+    const stones = Object.values(found)[0] ?? [];
+    if (Object.keys(found).length) expect(stones.length).toBeGreaterThan(10);
+    for (const s of stones) {
+      expect(plain(s.summary, s.type), s.id).toEqual({ name: s.name, traits: s.traits });
+      expect(groupsOf(s.summary, s.type), s.id).toEqual(s.groups);
+    }
+  });
+  it("describes a stone in rows", () => {
+    const rows = describe("vesicle, quartz-lined 0.56, neutral, bands 0.64 mm", 35.7);
+    expect(rows).toEqual([["Size", "36 mm across"], ["Outline", "Rounded cavity (vesicle)"], ["Centre", "Crystal-lined hollow"], ["Bands", "about 0.64 mm apart"]]);
+  });
+  it("escapes HTML", () => {
+    expect(esc(`<a href="x">'&'</a>`)).toBe("&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;");
+  });
+  it("says durations plainly", () => {
+    expect(duration(4.4)).toBe("4 s");
+    expect(duration(65)).toBe("1 min 05 s");
+    expect(duration(Number.NaN)).toBe("–");
+  });
+});
+
+group("progress", () => {
+  it("never steps back from boot to the stone and ends at 1", () => {
+    const seq = [overall(null, null), overall("runtime", null), overall("packages", null), overall("source", null), overall("ready", 0), overall("ready", 0.5), overall("ready", 1)];
+    for (let i = 1; i < seq.length; i++) expect(seq[i]!).toBeGreaterThanOrEqual(seq[i - 1]!);
+    expect(seq.at(-1)).toBe(1);
+    expect(overall("ready", 7)).toBe(1);
+  });
+});

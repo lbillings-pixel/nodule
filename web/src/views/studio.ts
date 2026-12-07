@@ -1,0 +1,258 @@
+// Make a stone: a quick preview drawn in this browser from a stone number.
+import { asset, cabinet } from "../data/catalogue";
+import { drawer, session } from "../data/drawer";
+import {
+  FAMILIES, catalogueNo, describe, duration, esc, formatId, parseId, plain, randomAddress,
+  type Family, type MadeStone, type StoneAddress,
+} from "../data/stones";
+import { Cancelled, maker } from "../maker/client";
+import { BOOT_LABELS, overall } from "../maker/protocol";
+import { $, onLeave, params } from "../ui/dom";
+import { drawnMark, growthDial, setDial } from "../ui/marks";
+import { toast } from "../ui/toast";
+
+// a sample stone per family for the picker (cabinet ids; any missing just shows no thumb)
+const SAMPLE: Record<Family, string> = { a: "a102-05", t: "t2-06", f: "f0-05" };
+
+const random = (): number => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32;
+export const pngUrl = (b64: string): string => `data:image/png;base64,${b64}`;
+
+export async function studio(arg?: string): Promise<HTMLElement> {
+  const pre = arg ? parseId(decodeURIComponent(arg)) : null;
+  let family: Family = pre?.family ?? "a";
+  let address: StoneAddress = pre ?? randomAddress(family, random(), random());
+  const stones = await cabinet();
+  const thumb = (f: Family): string => {
+    const s = stones.find((x) => x.id === SAMPLE[f]) ?? stones.find((x) => x.id.startsWith(f));
+    return s ? `<img src="${asset(s.look)}" alt="" loading="lazy">` : "";
+  };
+  const el = document.createElement("section");
+  el.className = "studio";
+  el.dataset.state = "idle";
+  el.innerHTML = `
+    <div class="bench">
+      <div class="plate-label reveal">
+        <span class="eyebrow">The workbench</span>
+        <span class="no num" id="plateNo">${catalogueNo(formatId(address))}</span>
+      </div>
+      <span class="scale eyebrow" id="benchScale" hidden><i></i>10 mm</span>
+      <div class="well">${growthDial()}<img class="made" alt=""></div>
+      <div class="readout">
+        <div class="status"><span class="eyebrow" id="stageNo">Ready</span><span class="label" id="label">Choose a kind of stone, then draw.</span></div>
+        <div class="pct num" id="pct" aria-live="polite"></div>
+        <button class="btn lamp bench-go" id="benchGo">Draw</button>
+      </div>
+    </div>
+    <aside>
+      <div class="reveal intro">
+        <div class="eyebrow">Make a stone</div>
+        <h1 style="margin-top:14px">Draw one<br>of your <em>own.</em></h1>
+      </div>
+      <p class="lede reveal intro" style="animation-delay:.1s">Every stone number is a different stone. Nodule grows it here, in your browser, band by band, then saws it open near the middle.</p>
+      <div class="result" id="result" hidden></div>
+      <div class="choice reveal" style="animation-delay:.18s" role="group" aria-label="Kind of stone">
+        ${(Object.keys(FAMILIES) as Family[]).map((f) => `
+          <button data-f="${f}" aria-pressed="${f === family}">
+            <span class="thumb">${thumb(f)}</span>
+            <span class="what"><strong>${FAMILIES[f].name}</strong><span>${FAMILIES[f].blurb}</span></span>
+            <span class="tick"></span>
+          </button>`).join("")}
+      </div>
+      <div class="field reveal" style="animation-delay:.26s">
+        <label class="field-label" for="stoneNo">Stone number</label>
+        <div class="numfield"><span class="num">N°</span><input id="stoneNo" class="num" spellcheck="false" autocomplete="off" inputmode="text" value="${esc(catalogueNo(formatId(address), false))}"><button id="dice" title="A new number" aria-label="A new random number">⟳</button></div>
+        <span class="hint" id="noHint">Share a number and anyone can draw the same stone.</span>
+      </div>
+      <div class="go reveal" style="animation-delay:.32s">
+        <button class="btn lamp" id="draw">Draw this stone <span class="arrow">→</span></button>
+        <button class="btn" id="cancel" hidden>Stop</button>
+      </div>
+      <p class="note reveal" style="animation-delay:.38s" id="note">Most stones take a quarter of a minute to a minute here; a few take up to four. The first one also fetches the tools, once. Nothing you make leaves this device.</p>
+      <div class="error" id="error" hidden></div>
+    </aside>`;
+
+  const input = $<HTMLInputElement>("#stoneNo", el)!;
+  const hint = $("#noHint", el)!;
+  const plateNo = $("#plateNo", el)!;
+  const drawBtn = $<HTMLButtonElement>("#draw", el)!;
+  const cancelBtn = $<HTMLButtonElement>("#cancel", el)!;
+  const dial = $<SVGSVGElement>("svg.dial", el);
+  const label = $("#label", el)!;
+  const stageNo = $("#stageNo", el)!;
+  const pct = $("#pct", el)!;
+  const img = $<HTMLImageElement>("img.made", el)!;
+  const result = $("#result", el)!;
+  const error = $("#error", el)!;
+  const scale = $("#benchScale", el)!;
+  const benchGo = $<HTMLButtonElement>("#benchGo", el)!;
+
+  const setAddress = (a: StoneAddress): void => {
+    address = a;
+    input.value = catalogueNo(formatId(a), false);
+    plateNo.textContent = catalogueNo(formatId(a));
+    hint.textContent = "Share a number and anyone can draw the same stone.";
+    hint.classList.remove("bad");
+    drawBtn.disabled = false;
+  };
+  const readInput = (): StoneAddress | null => {
+    const v = input.value.replace(/[N°\s]/gi, "").replace("·", "-").replace(".", "-");
+    return parseId(v);
+  };
+  input.addEventListener("input", () => {
+    const a = readInput();
+    if (a) {
+      address = a;
+      family = a.family;
+      plateNo.textContent = catalogueNo(formatId(a));
+      el.querySelectorAll<HTMLButtonElement>(".choice button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === family)));
+      hint.textContent = `${FAMILIES[a.family].name}, sheet ${a.sheet}, stone ${a.index + 1} of 12.`;
+      hint.classList.remove("bad");
+      drawBtn.disabled = maker.busy;
+    } else {
+      hint.textContent = "A number looks like A48213·07: a letter (A, T or F), a sheet, and a stone 01–12.";
+      hint.classList.add("bad");
+      drawBtn.disabled = true;
+    }
+  });
+  $("#dice", el)!.addEventListener("click", () => setAddress(randomAddress(family, random(), random())));
+  el.querySelectorAll<HTMLButtonElement>(".choice button").forEach((b) =>
+    b.addEventListener("click", () => {
+      family = b.dataset.f as Family;
+      el.querySelectorAll<HTMLButtonElement>(".choice button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      setAddress(randomAddress(family, random(), random()));
+    }),
+  );
+
+  // warm the worker as soon as someone opens the workbench: the downloads start now
+  if (!params().has("cold")) void maker.warm().catch(() => {});
+
+  let ticker = 0;
+  const show = (a: StoneAddress): void => {
+    el.dataset.state = "making";
+    result.hidden = true;
+    error.hidden = true;
+    img.removeAttribute("src");
+    scale.hidden = true;
+    drawBtn.hidden = true;
+    cancelBtn.hidden = false;
+    benchGo.textContent = "Stop";
+    setDial(dial, 0);
+    plateNo.textContent = catalogueNo(formatId(a));
+  };
+
+  const draw = async (): Promise<void> => {
+    if (maker.busy) return;
+    const a = address;
+    show(a);
+    const t0 = performance.now();
+    let last = { label: "", f: 0 };
+    const tick = (): void => {
+      const s = (performance.now() - t0) / 1000;
+      stageNo.textContent = `${duration(s)}`;
+    };
+    ticker = window.setInterval(tick, 500);
+    tick();
+    try {
+      const { stone, seconds } = await maker.make(a, (p) => {
+        const f = overall(p.boot, p.fraction);
+        if (f > last.f) last.f = f;
+        setDial(dial, last.f);
+        pct.innerHTML = `${Math.floor(last.f * 100)}<small>%</small>`;
+        const text = p.boot !== "ready" ? (p.boot ? BOOT_LABELS[p.boot] : "Starting") : p.label || "Growing the stone";
+        if (text !== last.label) {
+          last.label = text;
+          label.textContent = `${text}…`;
+        }
+      });
+      const wall = (performance.now() - t0) / 1000;
+      session.set(stone.id, stone);
+      report({ id: stone.id, png: stone.png, times: stone.times, summary: stone.summary, wall_s: wall, worker_s: seconds });
+      done(stone, wall, seconds);
+    } catch (e) {
+      el.dataset.state = "idle";
+      if (e instanceof Cancelled) {
+        label.textContent = "Stopped. Draw it again whenever you like.";
+      } else {
+        error.hidden = false;
+        error.textContent = `Something went wrong while drawing this stone.\n${String((e as Error).message ?? e)}`;
+        label.textContent = "The stone could not be drawn.";
+      }
+      pct.textContent = "";
+      setDial(dial, 0);
+    } finally {
+      clearInterval(ticker);
+      drawBtn.hidden = false;
+      cancelBtn.hidden = true;
+      benchGo.textContent = el.dataset.state === "done" ? "Another" : "Draw";
+    }
+  };
+
+  const done = (s: MadeStone, wall: number, inWorker: number): void => {
+    img.src = pngUrl(s.cutout);
+    img.alt = `The cut face of a drawn stone, ${catalogueNo(s.id)}: a quick preview`;
+    el.dataset.state = "done";
+    pct.innerHTML = "";
+    stageNo.textContent = `Drawn in ${duration(wall)}`;
+    label.textContent = "A quick preview, drawn on this device.";
+    // a 10 mm bar at the bench's scale (the picture is contained in the well)
+    img.onload = () => {
+      const well = $(".well", el)!.getBoundingClientRect();
+      const k = Math.min(well.width / img.naturalWidth, well.height / img.naturalHeight);
+      $("i", scale)!.style.width = `${((10 / s.mm_per_px) * k).toFixed(1)}px`;
+      scale.hidden = false;
+    };
+    const { name, traits } = plain(s.summary, s.type ?? null);
+    result.hidden = false;
+    result.innerHTML = `
+      <div class="reveal"><div class="eyebrow num">${catalogueNo(s.id)}</div><h2 style="margin-top:10px">${esc(name)}</h2></div>
+      <div class="column reveal" style="--n:${s.palette.length};animation-delay:.1s">${s.palette.map((c) => `<i style="background:${c}"></i>`).join("")}</div>
+      <dl class="facts reveal" style="animation-delay:.18s">${describe(s.summary, s.size_mm, s.type, traits).map(([k, v]) => `<dt class="eyebrow">${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+      <div class="go reveal" style="animation-delay:.26s">
+        <button class="btn primary" id="keep">Keep in your drawer</button>
+        <a class="btn" href="#/stone/${s.id}">Its page <span class="arrow">→</span></a>
+        <button class="btn quiet" id="again">Draw another</button>
+      </div>
+      <div class="provenance reveal" style="animation-delay:.32s">${drawnMark()}<div><strong>Drawn by Nodule, not found.</strong> A quick preview: flat colours, no light passing through. Nothing in it is evidence of how a real agate formed.</div></div>
+      <div class="eyebrow recipe reveal" style="animation-delay:.38s">In your browser: ${duration(inWorker)} · recipe ${s.times.recipe_s ?? "–"} s · growth ${s.times.build_s ?? "–"} s · face ${s.times.face_s ?? "–"} s</div>`;
+    $("#keep", result)!.addEventListener("click", async (ev) => {
+      const b = ev.currentTarget as HTMLButtonElement;
+      await drawer.keep(s);
+      b.textContent = "In your drawer";
+      b.disabled = true;
+      toast(`${catalogueNo(s.id)} kept in your drawer`);
+      document.dispatchEvent(new CustomEvent("drawer-changed"));
+    });
+    $("#again", result)!.addEventListener("click", () => {
+      setAddress(randomAddress(family, random(), random()));
+      void draw();
+    });
+    history.replaceState(null, "", `#/make/${s.id}`);
+  };
+
+  drawBtn.addEventListener("click", () => void draw());
+  benchGo.addEventListener("click", () => {
+    if (maker.busy) maker.cancel();
+    else if (el.dataset.state === "done") {
+      setAddress(randomAddress(family, random(), random()));
+      void draw();
+    } else void draw();
+  });
+  cancelBtn.addEventListener("click", () => maker.cancel());
+  onLeave(() => {
+    clearInterval(ticker);
+    // leaving the workbench stops the stone being made (it holds the device's CPU)
+    if (maker.busy) maker.cancel();
+  });
+  if (params().has("go") && pre) queueMicrotask(() => void draw());
+  return el;
+}
+
+/** Local check runs only: send the result to the serving check script (tools/serve_check.py). */
+const reporting = params().has("report"); // read once: the workbench rewrites its address
+export function report(body: Record<string, unknown>): void {
+  if (!reporting || !/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return;
+  const main = (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).map((e) => ({
+    name: e.name, transfer: e.transferSize, encoded: e.encodedBodySize, decoded: e.decodedBodySize,
+  }));
+  void fetch("/report", { method: "POST", body: JSON.stringify({ ...body, boot: maker.bootInfo, main }) });
+}

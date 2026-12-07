@@ -474,6 +474,24 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   (binary files beside a probe). The prototype (`wasm/`, `dla_wasm.py`) and the tuned
   loop (`dla_tuned.py`) were deleted once agatesim's loop was pinned (owner,
   2026-12-07).
+- **B, step 4 (2026-12-07 overnight; owner: merge if CI is green and the sweep matches):
+  bounded searches** (agatesim ADR 0097, pull request 22, merged as d24516b and pinned).
+  The slowest stone's searches were the moss's ball index asked about points far from
+  every ball, whose answers cannot matter (a nearer wall undercuts them; a point outside
+  every ball reads as outside). Searches now stop at the distance that matters; the same
+  for crystal blades and the growth solid's balls. Same stones (*verified*): the 24-stone
+  sweep natively and the three chosen slow stones natively and in the browser, recipes
+  and every pixel; a control with bounds cut to a third changed 1,988 pixels. Browser:
+  agate sheet 180 stone 4 217 -> 47 s, sheet 104 stone 4 51 -> 37 s, sheet 1 stone 10
+  120 -> 111 s. Native, one search thread: 155 -> 38 s, 38.5 -> 27.6 s.
+- **Nodule's dendrites skip the gradient outside the stone (2026-12-07; d40137c).** Sheet 1
+  stone 10's face was nodule's own dendrite build: each of its three sites reads the
+  cavity's level, and its gradient (six more reads), over a lattice box half outside the
+  stone, where no dendrite grows. Outside points now get no gradient; every value used
+  is unchanged (*verified*: that stone and agate sheet 103, every pixel). Native, one
+  search thread: 101.5 -> 75 s (browser not yet measured). Recipes now carry an empty
+  `band_fade` (the paper features), so recipe texts differ from older results by that
+  key alone; compare them without it.
 - Files: runs/browser-stones/ (`make_zip.py` builds the bundle; `stone.py` times parts;
   `native-one.json`; `result.json` now holds the one-stone run; `probe/` holds the identity
   and `contains` probe scripts; the sweep: `native_sweep.py`, `native-sweep.json`,

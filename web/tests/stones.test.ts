@@ -56,6 +56,17 @@ group("plain words", () => {
     const rows = describe("vesicle, quartz-lined 0.56, neutral, bands 0.64 mm", 35.7);
     expect(rows).toEqual([["Size", "36 mm across"], ["Outline", "Rounded cavity (vesicle)"], ["Centre", "Crystal-lined hollow"], ["Bands", "about 0.64 mm apart"]]);
   });
+  it("describes the paper features in plain words", () => {
+    const jasper = describe("irregular, solid, red-white-grey banded jasper, wall bands, rough 0.16 mm, bands fading (39%), bands 2.97 mm", 40, "red-white-grey banded jasper, wall bands");
+    expect(jasper).toContainEqual(["Bands", "about 3.0 mm apart, fading out in places"]);
+    expect(jasper).toContainEqual(["Outline", "Lobed"]);
+    const flint = describe("irregular, solid, flint puddingstone, unbanded 0.05, rough 0.16 mm, flint pebbles 12 mm, yellowish sandy matrix", 40, "flint puddingstone, unbanded 0.05");
+    expect(flint).toContainEqual(["Pieces", "Flint pebbles about 12 mm in yellowish sand"]);
+    const breccia = describe("prolate, solid, yellow-brown brecciated jasper, unbanded 0.01, angular pieces 9 mm, grey-black cement", 30, "yellow-brown brecciated jasper, unbanded 0.01");
+    expect(breccia).toContainEqual(["Pieces", "Angular pieces, about 9 mm"]);
+    expect(breccia).toContainEqual(["Cement", "Grey-black cement"]);
+    expect(plain("irregular, solid, red-white-grey banded jasper, wall bands, bands fading (39%), bands 2.97 mm", "red-white-grey banded jasper, wall bands").traits).toContain("bands fading out");
+  });
   it("escapes HTML", () => {
     expect(esc(`<a href="x">'&'</a>`)).toBe("&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;");
   });

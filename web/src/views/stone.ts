@@ -55,7 +55,7 @@ function gallery(s: GalleryStone, hasVol: boolean): HTMLElement {
       </div>
       ${palette(s.palette)}
       ${facts(describe(s.summary, s.size_mm, s.type, s.traits))}
-      <div class="provenance reveal" style="animation-delay:.35s">${drawnMark()}<div><strong>Drawn by Nodule.</strong> A made stone, shown for its look and rendered with light on a desktop graphics card. It is not a photograph, and nothing in it is evidence of how a real agate formed.</div></div>
+      <div class="provenance reveal" style="animation-delay:.35s">${drawnMark()}<div><strong>Drawn by Nodule.</strong> A made stone, shown for its look and rendered with light on a desktop graphics card. It is not a photograph, and nothing in it is evidence of how a real stone formed.</div></div>
       <div class="eyebrow recipe reveal" style="animation-delay:.45s">Recipe · <span class="num">${esc(s.summary)}</span></div>
       <div class="actions reveal" style="animation-delay:.5s"><a class="btn" href="#/cabinet">← The cabinet</a><a class="btn quiet" href="#/make/${s.id}">Draw its preview here</a></div>
     </aside>`;
@@ -124,7 +124,7 @@ function made(s: MadeStone): HTMLElement {
       </div>
       ${palette(s.palette)}
       ${facts(describe(s.summary, s.size_mm, s.type, traits))}
-      <div class="provenance reveal" style="animation-delay:.35s">${drawnMark()}<div><strong>Drawn by Nodule, not found.</strong> A quick preview, grown in your browser: flat colours, no light passing through. It is not a photograph, and nothing in it is evidence of how a real agate formed.</div></div>
+      <div class="provenance reveal" style="animation-delay:.35s">${drawnMark()}<div><strong>Drawn by Nodule, not found.</strong> A quick preview, grown in your browser: flat colours, no light passing through. It is not a photograph, and nothing in it is evidence of how a real stone formed.</div></div>
       <div class="eyebrow recipe reveal" style="animation-delay:.45s">Recipe · <span class="num">${esc(s.summary)}</span></div>
       <div class="actions reveal" style="animation-delay:.5s">
         <button class="btn primary" id="keep">Keep in your drawer</button>

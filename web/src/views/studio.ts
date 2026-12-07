@@ -6,6 +6,7 @@ import {
   type Family, type MadeStone, type StoneAddress,
 } from "../data/stones";
 import { Cancelled, maker } from "../maker/client";
+import { EtaSmoother, friendly } from "../maker/progress";
 import { BOOT_LABELS, overall } from "../maker/protocol";
 import { $, onLeave, params } from "../ui/dom";
 import { drawnMark, growthDial, setDial } from "../ui/marks";
@@ -145,10 +146,13 @@ export async function studio(arg?: string): Promise<HTMLElement> {
     const a = address;
     show(a);
     const t0 = performance.now();
-    let last = { label: "", f: 0, eta: "" };
+    const last = { label: "", raw: "", f: 0 };
+    const eta = new EtaSmoother();
+    const debug = params().has("debug"); // the stage names as agatesim reports them
     const tick = (): void => {
-      const s = (performance.now() - t0) / 1000;
-      stageNo.textContent = last.eta ? `${duration(s)} · ${last.eta}` : duration(s);
+      const now = performance.now();
+      const left = timeLeft(eta.current(now));
+      stageNo.textContent = left ? `${duration((now - t0) / 1000)} · ${left}` : duration((now - t0) / 1000);
     };
     ticker = window.setInterval(tick, 500);
     tick();
@@ -158,11 +162,12 @@ export async function studio(arg?: string): Promise<HTMLElement> {
         if (f > last.f) last.f = f;
         setDial(dial, last.f);
         pct.innerHTML = `${Math.floor(last.f * 100)}<small>%</small>`;
-        const text = p.boot !== "ready" ? (p.boot ? BOOT_LABELS[p.boot] : "Starting") : p.label || "Growing the stone";
-        last.eta = p.boot === "ready" ? timeLeft(p.eta) : "";
-        if (text !== last.label) {
+        const text = p.boot !== "ready" ? (p.boot ? BOOT_LABELS[p.boot] : "Starting") : friendly(p.label || "Growing the stone");
+        if (p.boot === "ready") eta.update(p.eta, performance.now());
+        if (text !== last.label || (debug && p.label !== last.raw)) {
           last.label = text;
-          label.textContent = `${text}…`;
+          last.raw = p.label;
+          label.textContent = debug && p.label ? `${text}… [${p.label}]` : `${text}…`;
         }
       });
       const wall = (performance.now() - t0) / 1000;
@@ -214,7 +219,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
         <button class="btn quiet" id="share">Share its number</button>
         <button class="btn quiet" id="again">Draw another</button>
       </div>
-      <div class="provenance reveal" style="animation-delay:.32s">${drawnMark()}<div><strong>Drawn by Nodule, not found.</strong> A quick preview: flat colours, no light passing through. Nothing in it is evidence of how a real agate formed.</div></div>
+      <div class="provenance reveal" style="animation-delay:.32s">${drawnMark()}<div><strong>Drawn by Nodule, not found.</strong> A quick preview: flat colours, no light passing through. Nothing in it is evidence of how a real stone formed.</div></div>
       <div class="eyebrow recipe reveal" style="animation-delay:.38s">In your browser: ${duration(inWorker)} · recipe ${s.times.recipe_s ?? "–"} s · growth ${s.times.build_s ?? "–"} s · face ${s.times.face_s ?? "–"} s</div>`;
     $("#keep", result)!.addEventListener("click", async (ev) => {
       const b = ev.currentTarget as HTMLButtonElement;

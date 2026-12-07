@@ -25,7 +25,7 @@ export function about(): HTMLElement {
         <div class="chapter reveal" style="animation-delay:.29s">
           <div class="eyebrow">How sure</div>
           <h2>Every claim says how sure it is.</h2>
-          <p>Nodule labels what it says with one of three marks. A drawn stone is never evidence of how a real agate formed: it shows a look, not a history.</p>
+          <p>Nodule labels what it says with one of three marks. A drawn stone is never evidence of how a real stone formed: it shows a look, not a history.</p>
           <div class="legend eyebrow">
             <span class="grade">${grade("verified")} Verified: measured or checked</span>
             <span class="grade">${grade("plausible")} Plausible: likely, not measured</span>

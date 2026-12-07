@@ -152,6 +152,10 @@ const TRAITS: [RegExp, string][] = [
   [/^crenulated/, "crenulated bands"],
   [/^lobed/, "lobed bands"],
   [/dust/, "dust"],
+  // the paper features (ADR 0023, 2026-12-07): words only the new stones use
+  [/^bands fading/, "bands fading out"],
+  [/^flint pebbles/, "flint pebbles"],
+  [/grey-black cement/, "grey-black cement"],
 ];
 export const GROUPS: Record<string, (s: string, t: string | null) => boolean> = {
   fortification: (s, t) => t === null && !s.includes("floor") && !s.includes("thunder-egg"),
@@ -199,7 +203,8 @@ export function describe(summary: string, sizeMm: number, type: string | null = 
   const w = summary.split(", ");
   const out: [string, string][] = [["Size", `${sizeMm.toFixed(0)} mm across`]];
   const outline = OUTLINE[w[0] ?? ""];
-  if (outline) out.push(["Outline", outline]);
+  // jasper and its kin reuse the agates' outlines, but they are not cavities
+  if (outline) out.push(["Outline", type ? outline.replace(/ cavity| \(vesicle\)/g, "") : outline]);
   const centre = w.find((x) => /^(solid|quartz-lined|quartz-filled)/.test(x));
   const unbanded = summary.includes("unbanded") || (type ?? "").includes("unbanded");
   if (centre && unbanded) out.push(["Centre", "Solid, without bands"]);
@@ -208,10 +213,33 @@ export function describe(summary: string, sizeMm: number, type: string | null = 
       "Centre",
       centre.startsWith("solid") ? "Banded to the middle" : centre.startsWith("quartz-lined") ? "Crystal-lined hollow" : "Filled with quartz",
     ]);
-  const bands = w.find((x) => x.startsWith("bands "));
-  if (bands) out.push(["Bands", `about ${bands.replace("bands ", "")} apart`]);
+  const bands = w.find((x) => /^bands \d/.test(x));
+  const fading = w.find((x) => x.startsWith("bands fading"));
+  const flat = w.includes("flat bands");
+  if (bands) {
+    const mm = Number(bands.replace("bands ", "").replace(" mm", ""));
+    const apart = Number.isFinite(mm) ? `about ${mm >= 1 ? mm.toFixed(1) : mm.toFixed(2)} mm apart` : bands;
+    out.push(["Bands", `${apart}${flat ? ", flat" : ""}${fading ? ", fading out in places" : ""}`]);
+  } else if (fading) out.push(["Bands", "fading out in places"]);
+  // broken pieces: brecciated jasper and the two puddingstones (nodule.stonetype)
+  const pieces = w.find((x) => / pieces \d+ mm$/.test(x));
+  const pebbles = w.find((x) => x.startsWith("flint pebbles"));
+  const cement = w.find((x) => x.endsWith(" cement"));
+  const sand = w.find((x) => x.endsWith("sandy matrix"));
+  if (pebbles) {
+    const mm = /(\d+) mm/.exec(pebbles)?.[1];
+    const tint = sand?.startsWith("yellowish") ? "yellowish sand" : "white sand";
+    out.push(["Pieces", `Flint pebbles${mm ? ` about ${mm} mm` : ""} in ${tint}`]);
+  } else if (pieces) {
+    const [what = "", mm = ""] = pieces.split(" pieces ");
+    out.push(["Pieces", `${what[0]?.toUpperCase() ?? ""}${what.slice(1)} pieces, about ${mm}`]);
+  }
+  if (cement) out.push(["Cement", `${cement[0]?.toUpperCase() ?? ""}${cement.slice(1)}`]);
   if (type) out.push(["Stone", type.split(",")[0] ?? type]);
-  if (traits.length) out.push(["Also", traits.join(", ")]);
+  // traits the rows above already say are not repeated
+  const said = out.map(([, v]) => v.toLowerCase()).join(" ");
+  const rest = traits.filter((t) => !said.includes(t) && !(t.includes("fading") && said.includes("fading")));
+  if (rest.length) out.push(["Also", rest.join(", ")]);
   return out;
 }
 

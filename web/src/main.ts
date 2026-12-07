@@ -23,7 +23,7 @@ const ROUTES: Record<string, { view: View; nav: string; title: string }> = {
 
 function shell(): void {
   document.body.innerHTML = `
-    <a class="sr-only" href="#view">Skip to content</a>
+    <a class="skip" href="#view">Skip to content</a>
     <header class="top">
       <a class="wordmark" href="#/" aria-label="Nodule, home">${emblem(24)}Nodule</a>
       <nav class="nav" aria-label="Main">
@@ -78,6 +78,11 @@ shell();
 addEventListener("error", (e) => report({ error: `window: ${e.message}` }));
 addEventListener("unhandledrejection", (e) => report({ error: `promise: ${String(e.reason)}` }));
 addEventListener("hashchange", () => void route());
+// the skip link moves focus without touching the hash (the router owns it)
+$("a.skip")?.addEventListener("click", (e) => {
+  e.preventDefault();
+  $("#view")?.focus();
+});
 void route();
 
 // The service worker keeps the app, Pyodide and the generator for later visits and for

@@ -49,7 +49,11 @@ group("plain words", () => {
     if (Object.keys(found).length) expect(stones.length).toBeGreaterThan(10);
     for (const s of stones) {
       expect(plain(s.summary, s.type), s.id).toEqual({ name: s.name, traits: s.traits });
-      expect(groupsOf(s.summary, s.type), s.id).toEqual(s.groups);
+      // as the gallery's, but with its "puddingstone" drawer widened to every stone of
+      // broken pieces (brecciated jasper too)
+      const pieces = (s.type ?? "").includes("brecciated") || (s.type ?? "").includes("puddingstone");
+      const want = s.groups.filter((g) => g !== "puddingstone").concat(pieces ? ["breccia & conglomerate"] : []);
+      expect([...groupsOf(s.summary, s.type)].sort(), s.id).toEqual(want.sort());
     }
   });
   it("describes a stone in rows", () => {

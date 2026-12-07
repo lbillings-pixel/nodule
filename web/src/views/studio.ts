@@ -39,8 +39,8 @@ export async function studio(arg?: string): Promise<HTMLElement> {
       <span class="scale eyebrow" id="benchScale" hidden><i></i>10 mm</span>
       <div class="well">${growthDial()}<img class="made" alt=""></div>
       <div class="readout">
-        <div class="status"><span class="eyebrow" id="stageNo">Ready</span><span class="label" id="label">Choose a kind of stone, then draw.</span></div>
-        <div class="pct num" id="pct" aria-live="polite"></div>
+        <div class="status"><span class="eyebrow" id="stageNo">Ready</span><span class="label" id="label" aria-live="polite">Choose a kind of stone, then draw.</span></div>
+        <div class="pct num" id="pct" role="progressbar" aria-label="Drawing the stone" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
         <button class="btn lamp bench-go" id="benchGo">Draw</button>
       </div>
     </div>
@@ -134,8 +134,11 @@ export async function studio(arg?: string): Promise<HTMLElement> {
     error.hidden = true;
     img.removeAttribute("src");
     scale.hidden = true;
+    // keep keyboard focus on the bench's button as Draw gives way to Stop
+    const hadFocus = document.activeElement === drawBtn;
     drawBtn.hidden = true;
     cancelBtn.hidden = false;
+    if (hadFocus) cancelBtn.focus();
     benchGo.textContent = "Stop";
     setDial(dial, 0);
     plateNo.textContent = catalogueNo(formatId(a));
@@ -162,6 +165,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
         if (f > last.f) last.f = f;
         setDial(dial, last.f);
         pct.innerHTML = `${Math.floor(last.f * 100)}<small>%</small>`;
+        pct.setAttribute("aria-valuenow", String(Math.floor(last.f * 100)));
         const text = p.boot !== "ready" ? (p.boot ? BOOT_LABELS[p.boot] : "Starting") : friendly(p.label || "Growing the stone");
         if (p.boot === "ready") eta.update(p.eta, performance.now());
         const raw = debug ? `${p.label} · eta ${p.eta === undefined || p.eta === null ? "–" : Math.round(p.eta)}` : "";
@@ -188,8 +192,13 @@ export async function studio(arg?: string): Promise<HTMLElement> {
       setDial(dial, 0);
     } finally {
       clearInterval(ticker);
+      const hadFocus = document.activeElement === cancelBtn;
       drawBtn.hidden = false;
       cancelBtn.hidden = true;
+      // after a stone, focus goes to its name; after a stop or an error, back to Draw
+      const heading = $("#result h2", el);
+      if (el.dataset.state === "done" && heading && (hadFocus || document.activeElement === document.body)) heading.focus();
+      else if (hadFocus) drawBtn.focus();
       benchGo.textContent = el.dataset.state === "done" ? "Another" : "Draw";
     }
   };
@@ -211,7 +220,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
     const { name, traits } = plain(s.summary, s.type ?? null);
     result.hidden = false;
     result.innerHTML = `
-      <div class="reveal"><div class="eyebrow num">${catalogueNo(s.id)}</div><h2 style="margin-top:10px">${esc(name)}</h2></div>
+      <div class="reveal"><div class="eyebrow num">${catalogueNo(s.id)}</div><h2 style="margin-top:10px" tabindex="-1">${esc(name)}</h2></div>
       <div class="column reveal" style="--n:${s.palette.length};animation-delay:.1s">${s.palette.map((c) => `<i style="background:${c}"></i>`).join("")}</div>
       <dl class="facts reveal" style="animation-delay:.18s">${describe(s.summary, s.size_mm, s.type, traits).map(([k, v]) => `<dt class="eyebrow">${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
       <div class="go reveal" style="animation-delay:.26s">

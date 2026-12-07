@@ -1,15 +1,16 @@
 // The cabinet: every drawn stone, at true scale to one another.
 import { asset, cabinet as load } from "../data/catalogue";
-import { catalogueNo, esc } from "../data/stones";
+import { catalogueNo, esc, groupsOf } from "../data/stones";
 import { $, bindSwitch, switchHTML } from "../ui/dom";
 import { emblem } from "../ui/marks";
 
 const DRAWERS = ["all", "fortification", "waterline", "thunder egg", "crystal heart", "moss & plumes",
-  "carnelian & sard", "jasper", "puddingstone", "chalcedony"];
+  "carnelian & sard", "jasper", "breccia & conglomerate", "chalcedony"];
 
 export async function cabinet(arg?: string): Promise<HTMLElement> {
   const filter = decodeURIComponent(arg || "all");
-  const stones = await load();
+  // the drawers come from the app's own reading of each recipe (groupsOf)
+  const stones = (await load()).map((s) => ({ ...s, groups: groupsOf(s.summary, s.type ?? null) }));
   const maxMm = Math.max(...stones.map((s) => Math.max(s.w_mm, s.h_mm)), 1);
   const counts = Object.fromEntries(DRAWERS.map((d) => [d, d === "all" ? stones.length : stones.filter((s) => s.groups.includes(d)).length]));
   const shown = stones.filter((s) => filter === "all" || s.groups.includes(filter));
@@ -20,7 +21,7 @@ export async function cabinet(arg?: string): Promise<HTMLElement> {
       <div>
         <div class="eyebrow reveal">The cabinet · <span class="num">${stones.length}</span> drawn stones</div>
         <h1 class="reveal" style="animation-delay:.1s;margin-top:16px">Drawn whole,<br>sawn <em>once.</em></h1>
-        <p class="reveal" style="animation-delay:.2s">No stone here was found. Each was drawn whole by Nodule, sawn once near its middle as a lapidary might, and lit as a polished slab. Hover over one to hold it up to the light, or turn the switch to light them all. Sizes are true to one another.</p>
+        <p class="reveal" style="animation-delay:.2s">No stone here was found. Each was drawn whole by Nodule, sawn once near its middle as a lapidary might, and lit as a polished slab. Hover over one (or tab to it) to hold it up to the light, or turn the switch to light them all. Sizes are true to one another.</p>
       </div>
       <div class="reveal" style="animation-delay:.3s;display:grid;gap:12px;justify-items:end">
         ${switchHTML("clight")}

@@ -10,7 +10,8 @@ number gives the same pixels as natively).
 
 ```
 # once, and after any change to nodule's or agatesim's Python (nodule's environment):
-uv run --no-sync python web/tools/build_assets.py   # gallery -> public/assets, generator -> public/gen
+uv run --no-sync python web/tools/build_assets.py [--pyc]  # gallery -> public/assets, generator -> public/gen
+#   --pyc also compiles the generator inside Pyodide (headless Chrome, network for Pyodide)
 cd web
 npm install
 npm run dev        # http://localhost:5181
@@ -20,7 +21,13 @@ npm run typecheck && npm test && npm run build
 `public/assets` (the cabinet's images and volumes, about 61 MB) and `public/gen` are
 built locally and never committed. The gallery comes from `app/prototype/assets`
 (`app/prototype/tools/build_gallery.py`, `build_volume.py`). Pyodide 314.0.8 and its
-packages load from the jsDelivr CDN at run time.
+packages load from the jsDelivr CDN at run time (`src/maker/runtime.ts`).
+
+A service worker (`src/sw.ts`, built to `sw.js` with the build's version and app shell)
+keeps the app, Pyodide's files and the generator zip, so a return visit downloads
+almost nothing and the workbench works offline. `?nosw` leaves it out, `?source` uses
+the source generator even when a compiled one exists, `?debug` shows agatesim's raw
+stage names and time estimates on the workbench.
 
 ## Stone numbers
 
@@ -33,8 +40,12 @@ puddingstone). Random numbers use sheets from 10 000 up.
 - `tools/serve_check.py OUT [--forever]` serves `dist/` on 127.0.0.1:8790; the workbench
   opened with `#/make/<id>?go&report` posts its stone (PNG, timings, downloads) to it.
 - `node tools/cdp.mjs plan.json` drives one headless Chrome (its own profile; it kills
-  only the Chrome it started): pages at a size, waits, screenshots, console lines from
-  the page and the worker.
+  only the Chrome it started): pages at a size, waits, key presses, screenshots,
+  console lines from the page and the worker, a network tally per step (with the
+  service worker's own fetches when `sw_net` is set), extra Chrome switches (`args`;
+  a dead proxy tests offline use).
+- `node tools/pyodide_run.mjs <zip> <script.py> [out]` runs Python inside Pyodide with
+  a generator unpacked as in the worker (to time imports, or to compile).
 
 ## Measured (this PC, 2026-12-07; other work ran at the same time, so times are noisy)
 
@@ -51,3 +62,16 @@ puddingstone). Random numbers use sheets from 10 000 up.
 - Agate sheet 103 stone 5 (moss and plumes): 1 min 19 s in the app (recipe 15 s, growth
   44 s, face 10 s; the harness sweep measured 40 s with nothing else running), identical
   to the harness's picture to the pixel.
+
+### Round 2 (2026-12-07, after the paper features; same PC, same caveat)
+
+- Service worker, stone T101-02: first visit 27.5 MB over the network, first stone at
+  18.1 s; return visit 0.29 MB (three sample thumbnails refreshed in the background,
+  small JSON), 17.0 s; with the network cut (dead proxy), a stone is still made.
+- Start-up on a return visit: Pyodide 1.8 s, packages 2.4 s, Nodule's imports
+  5.1-5.6 s (in a page, without the worker: libraries 1.7 s, Nodule and agatesim 1.8 s;
+  most of the latter is scipy.optimize, sparse, integrate, linalg and spatial, which
+  agatesim imports at module level).
+- Compiled generator (`--pyc`): imports 5.07-5.10 s against 5.41-5.65 s from source
+  (3 runs each), about 0.4 s saved; 1.61 MB to download instead of 0.78 MB. Stones
+  T101-02 and A103-05 are pixel-identical to the harness with it.

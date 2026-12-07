@@ -2,7 +2,7 @@
 // size, wait, screenshot, evaluate, and print every console line and exception (the
 // page's and its workers'). Kills only the Chrome it started.
 // usage: node web/tools/cdp.mjs plan.json
-// plan: { profile, timeout_s, args?, steps: [{ url, w, h, mobile, wait_ms, shot, eval, until, net }] }
+// plan: { profile, timeout_s, args?, steps: [{ url, w, h, mobile, wait_ms, keys, shot, eval, until, net }] }
 //   until: a JS expression polled every second until truthy (or the timeout)
 //   args: extra Chrome switches (e.g. a dead proxy to test offline use)
 //   net: print the network tally since the last `net` step (page, its workers and the
@@ -101,6 +101,16 @@ try {
       console.log(`${stamp()} [nav] ${s.url}`);
     }
     if (s.wait_ms) await sleep(s.wait_ms);
+    for (const key of s.keys ?? []) {
+      // a key press: "Tab", "Shift+Tab", "Enter", " ", "ArrowRight", "Escape"
+      const shift = key.startsWith("Shift+");
+      const k = shift ? key.slice(6) : key;
+      const codes = { Tab: 9, Enter: 13, " ": 32, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
+      const base = { key: k, code: k === " " ? "Space" : k, windowsVirtualKeyCode: codes[k] ?? 0, modifiers: shift ? 8 : 0 };
+      await send("Input.dispatchKeyEvent", { type: "keyDown", ...base, ...(k === "Enter" ? { text: String.fromCharCode(13) } : k === " " ? { text: " " } : {}) }, page);
+      await send("Input.dispatchKeyEvent", { type: "keyUp", ...base }, page);
+      await sleep(120);
+    }
     if (s.until) {
       while (Date.now() < deadline) {
         const r = await send("Runtime.evaluate", { expression: s.until, returnByValue: true }, page);

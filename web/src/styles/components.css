@@ -10,10 +10,10 @@
 .top > * { pointer-events: auto; }
 .wordmark { display: inline-flex; align-items: center; gap: 11px; font-family: var(--serif); font-size: 23px; letter-spacing: 0.005em; font-variation-settings: "opsz" 36; font-weight: 400; justify-self: start; }
 .wordmark .mark { color: var(--bone-2); transition: transform 1.4s var(--ease-stone); }
-.wordmark:hover .mark { transform: rotate(120deg); }
+.wordmark:hover .mark, .wordmark:focus-visible .mark { transform: rotate(120deg); }
 .nav { display: flex; gap: 30px; justify-self: center; }
 .nav a { color: var(--ash); transition: color var(--fast); position: relative; padding: 6px 0; white-space: nowrap; }
-.nav a:hover, .nav a[aria-current="page"] { color: var(--bone); }
+.nav a:hover, .nav a:focus-visible, .nav a[aria-current="page"] { color: var(--bone); }
 .nav a[aria-current="page"]::after {
   content: ""; position: absolute; left: 50%; bottom: -3px; width: 4px; height: 4px; border-radius: 50%;
   background: var(--lamp); transform: translateX(-50%); box-shadow: 0 0 10px var(--lamp);
@@ -72,7 +72,7 @@
   display: grid; grid-template-columns: 54px 1fr auto; align-items: center; gap: 16px; text-align: left;
   padding: 10px 16px 10px 10px; border: 1px solid var(--hair); border-radius: 3px; transition: border-color var(--mid), background var(--mid);
 }
-.choice button:hover { border-color: var(--hair-2); }
+.choice button:hover, .choice button:focus-visible { border-color: var(--hair-2); }
 .choice button[aria-pressed="true"] { border-color: var(--lamp); background: var(--lamp-soft); }
 .choice .thumb { width: 54px; height: 54px; border-radius: 2px; background: radial-gradient(circle at 50% 55%, var(--room-3), var(--room-1) 72%); display: grid; place-items: center; overflow: hidden; }
 .choice .thumb img { width: 86%; height: 86%; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6)); }

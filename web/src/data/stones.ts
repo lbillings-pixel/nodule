@@ -82,7 +82,7 @@ export const FAMILIES: Record<Family, { name: string; short: string; blurb: stri
   f: {
     name: "Breccia & puddingstone",
     short: "Breccia",
-    blurb: "Stones of broken pieces: brecciated jasper and puddingstone.",
+    blurb: "Stones of broken pieces: brecciated jasper in pale or grey-black cement, and puddingstone of jasper or flint pebbles.",
   },
 };
 
@@ -165,7 +165,9 @@ export const GROUPS: Record<string, (s: string, t: string | null) => boolean> = 
   "moss & plumes": (s) => s.includes("moss") || s.includes("plumes"),
   "carnelian & sard": (_s, t) => t !== null && t.includes("carnelian"),
   jasper: (_s, t) => t !== null && t.includes("jasper"),
-  puddingstone: (_s, t) => t !== null && t.includes("puddingstone"),
+  // stones of broken pieces: brecciated jasper (a breccia) and puddingstone (a
+  // conglomerate); the app's own drawer, where the gallery's had "puddingstone"
+  "breccia & conglomerate": (_s, t) => t !== null && (t.includes("brecciated") || t.includes("puddingstone")),
   chalcedony: (_s, t) => t !== null && t.includes("chalcedony"),
 };
 

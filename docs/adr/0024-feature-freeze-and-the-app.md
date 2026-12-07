@@ -430,19 +430,32 @@ choice that couples its stones) and `finish_stone`, so `draw_sheet_stone(seed, i
   | 104-07 | 14.9 | 4.3 | 35.1 | 42.2 | 4.5 |
   | 105-09 | 8.0 | 1.9 | 17.6 | 19.3 | 1.9 |
 
-  'Tuned' is the NumPy loop rearranged (no temporaries, one flag byte a cell): no gain,
-  so dropped. 'WebAssembly' is a measurement prototype, the loop written in
+  'Tuned' is the NumPy loop rearranged (no temporaries, one flag byte a cell): 15 %
+  faster on one call, slower on the other three, so dropped. 'WebAssembly' is a measurement prototype, the loop written in
   AssemblyScript (TypeScript-like; a 2 KB module; owner allowed the download), set up
   as the Numba loop is: 8-10 times faster in the browser, about the Numba loop's one-
   thread speed. Plain JavaScript was measured at 13 ns a hash alone (it lacks 64-bit
   multiplication) against about 50 ns a whole particle step for browser NumPy: at
-  most about 3 times, so not pursued. Whole stones would gain the loop's share only:
-  in the browser, agate sheet 105 stone 8 about 82 -> 23 s and sheet 104 stone 6
-  70 -> 16 s (*estimates*); stones where tree searches lead (sheet 105 stone 9:
-  67 s of searches; sheet 104 stone 7: 47 s) stay slow. Where a built loop lives
+  most about 3 times, so not pursued. Whole stones (recipe, build and face) would gain
+  the loop's share only (*estimates*, from the 50-stone session's parts): agate sheet
+  105 stone 8 about 99 -> 40 s, sheet 104 stone 6 84 -> 29 s, but sheet 104 stone 7
+  111 -> 81 s and sheet 105 stone 9 132 -> 117 s, where tree searches lead (47 and
+  67 s; its face another 38 s). All four calls are moss on lattices of about 8.3
+  million cells; dendrite calls and calls with no particles are untested. Memory: the
+  module's memory reached 47.6 MB (held afterwards, as the Python heap is), plus
+  15-26 MB of set-up copies during a call.
+  The owner's chosen slow stones in the browser (2026-12-06 night, every search timed;
+  `chosen-web.json`): agate sheet 180 stone 4 217 s (nearest-sample searches 186 s,
+  the loop 14 s); sheet 1 stone 10 166 s (the loop 54 s, all in the face step;
+  k-nearest searches 34 s; about 60 s of its face not yet split); sheet 104 stone 4
+  51 s (k-nearest searches 39 s; no moss loop). So searches, not the loop, lead on
+  most of the slowest stones; the loop leads on sheet 104 and 105's moss stones. Where a built loop lives
   (agatesim, beside its Numba loop, or nodule's app) is the owner's choice.
   Files: `probe/dla_capture.py`, `dla_replay.py`, `dla_tuned.py`, `dla_wasm.py`,
-  `wasm/dla.ts`, `wasm/run.mjs`, results `dla-web.json`, `dla-wasm-web.json`.
+  `wasm/dla.ts`, `wasm/run.mjs`, `probe/mixbench.js` (the JavaScript hash),
+  `probe/browser_run.ps1` (one headless Chrome run), results `dla-web.json`,
+  `dla-wasm-web.json`. index.html takes `wasm=1` (loads the module) and `data=` (binary
+  files beside a probe).
 - Files: runs/browser-stones/ (`make_zip.py` builds the bundle; `stone.py` times parts;
   `native-one.json`; `result.json` now holds the one-stone run; `probe/` holds the identity
   and `contains` probe scripts; the sweep: `native_sweep.py`, `native-sweep.json`,

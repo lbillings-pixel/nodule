@@ -140,9 +140,16 @@ nothing by themselves; the options below are for the owner.
     its old fixtures keep light cements. Tests: `tests/test_paper_types.py` (with
     negative controls: the same stone unfaded shows other bands where the fade lies;
     a face with no cement is one piece).
-  - *Not yet checked:* full renders of the new looks (the previews paint flint brown,
-    grey and honey and the dark cement with colours measured on earlier renders; pale
-    rims and the sand keep the stand-in's colours).
+  - *Full renders (2026-12-07, one each, `render_stone`, GPU, 150-576 s; local only):*
+    the dark breccia and both flint puddingstones (yellowish and white sand) render as
+    their previews show them (sand speckled grain by grain, rims lighter or darker,
+    grey-black cement blue-grey). Banded jasper: in renders the fade shows in colour
+    only (white and grey-black bands end in red), while the red bands' light and dark
+    banding carries on through the faded patches: that banding is scattering, and the
+    renderer bakes only absorption from place to place (`nodule.render.layerbake`), so
+    the fade is weaker in renders than in previews (*verified* on one wall-banded and
+    one flat-banded stone). Making it fade in renders too would need the renderer to
+    bake scattering by place: for the owner to weigh.
 
 ## The owner's choices (2026-12-05)
 

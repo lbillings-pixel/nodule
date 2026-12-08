@@ -1143,8 +1143,10 @@ stones none; white fine needles alone take the finer grid, within the budget
          `voidgpu.SLAB_BOTTOM`). Stones without a hollow drawn as air, the backlit slice and
          the browser previews (hollows near-black, no milk) are unchanged. On the three
          stones the ring is gone, the hollow's mean grey rises 5-6 levels (of 255), and the
-         darker edge round 101/10's and 102/6's hollows, the same fault, goes too: the
-         hollows read more even, not deeper (seam_after.py, seam-before-after.png). The
+         darker edge round 101/10's and 102/6's hollows goes too (that it is the same seam
+         is inferred, not checked against the 5 mm contour): the
+         hollows read more even, not deeper (seam_after.py, seam-before-after.png). A whole
+         face's look took 80-190 s a render on the GPU (seam_wider.py's log). The
          shell's exit rule still darkens the far wall against a no-bottom reference
          (0.69-0.86 on the probe), smoothly. The owner's look on the fix is pending.
 13. **Scattering by place: white plumes** (track B; 2026-11-20: reading done, the owner's

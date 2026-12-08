@@ -21,7 +21,7 @@ export interface GalleryStone {
 export interface MadeStone {
   id: string;
   summary: string;
-  recipe_json: string;
+  recipe_json?: string; // the phone library leaves it out (owner, 2026-12-08)
   png: string; // base64 PNG: the quick-preview face, exactly as the harness draws it
   cutout: string; // base64 PNG with the host made transparent, and the polished sheen
   library?: boolean; // from the phone library, drawn ahead of time (maker/library.ts)

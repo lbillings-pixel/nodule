@@ -10,7 +10,9 @@ the pixel). Addresses come from a fixed generator per family, in the app's own r
 a desktop from its number.
 
 Writes OUT/<family>/<id>.webp (the cut-out with its sheen, quality 90), OUT/<family>/<id>.json
-(everything make() returns but the pictures) and OUT/<family>.json (the ids, in order).
+(everything make() returns but the pictures and the recipe text, which the app never reads
+and which made up most of the library: owner, 2026-12-08, ADR 0024; a desktop draws the
+recipe again from the stone's number) and OUT/<family>.json (the ids, in order).
 Resumes: stones already written are kept. usage:
   build_library.py OUT [--per-family N] [--procs P] [--families atf]
 """
@@ -77,6 +79,7 @@ def draw(family: str, sheet: int, index: int, out: str) -> tuple[str, float, str
     im = Image.open(io.BytesIO(base64.b64decode(r.pop("cutout"))))
     r.pop("png", None)
     r.pop("polish", None)
+    r.pop("recipe_json", None)
     (d / f"{sid}.json").write_text(json.dumps(r), "utf-8")
     # the picture last, through a temporary name: a resumed run skips a stone only when
     # its picture is whole, and its json is then there too

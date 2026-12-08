@@ -580,6 +580,16 @@ The owner's targets: under 15 s, ideally a few seconds; and no tab that holds ab
   - The net gain to a first stone is smaller than the imports' gain: `numpy.ma` then
     loads while the stone is made (about 0.3 s on the stand-in, from the profile). On
     the desktop the first stone came 0.3-0.4 s sooner for 0.47 s less of imports.
+- **The library without recipe text** (owner, 2026-12-08 morning). Each record held its
+  stone's full recipe (`recipe_json`), which the app never reads: 184 of the library's
+  236 MB. The served records now leave it out (`build_library.py` drops it; the
+  existing 3,000 records were rewritten, no picture redrawn but the 19 thunder eggs
+  that lost their plumes, ADR 0018 s.13). The library is now 59.9 MB in 6,003 files,
+  and the built app 123 MB in 6,291 files (it was about 315 MB). A desktop still draws
+  any stone's recipe from its number. The full old library, recipes and the 19 old
+  pictures included, is kept outside the app's files, in the local, untracked
+  `runs/library-full-2026-12-08/` (with the 19 redrawn stones' new recipes).
+  `MadeStone.recipe_json` is optional in the app's types.
 
 ## Consequences
 

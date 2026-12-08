@@ -34,6 +34,10 @@ NO_WALL_N2 = 1  # Void.flags: control, the n^2 left out at the wall
 # flight then meets the rule again)
 SHELL_STAY = 2
 LEGS_IGNORE_AIR = 4  # Void.flags, control for the small lamp: shadow legs pass the hollow
+# Void.flags, control for the far wall (camera.cu): a path that came through the hollow's air
+# meets the slab's bottom inside the shell too, as before the 2026-12-07 fix (a dark ring
+# where the hollow is just under the slab's depth deep)
+SLAB_BOTTOM = 8
 ANALYTIC_STEP_MM = 0.05  # march step for the analytic shapes (effective, checks only)
 
 

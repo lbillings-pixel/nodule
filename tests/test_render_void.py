@@ -332,6 +332,50 @@ def test_shell_exit_turns_once(lined) -> None:
     assert stay.shell_turns / stay.shell_exits > 1.8  # 2.29
 
 
+def test_the_far_wall_has_no_seam_at_the_slabs_depth(lined) -> None:
+    """A path that came through the hollow's air does not meet the slab's bottom while in
+    the shell (2026-12-07): the far wall just above depth D reads as the wall just below it
+    (ratio 1.01 on the probe, runs/look-leads/seam_probe.py). Control (SLAB_BOTTOM): the
+    bottom under a wall just above D drew it about half as light, a dark ring at depth D
+    (0.54; sheet 102 stone 2 at 5 mm)."""
+    from nodule.specimen import Specimen
+    from test_voidbox import recipe  # pyright: ignore[reportMissingImports]
+
+    vol, box = lined
+    plane = Specimen(volume=vol, fractures=()).plane(recipe().cut)
+    sa = scene.homogeneous()
+    h = sa.header.copy()
+    h["o"], h["u"], h["v"], h["n"] = plane.origin, plane.u, plane.v, plane.normal
+    dev = scene.upload(scene.SceneArrays(h, sa.spheres, sa.tubes, sa.fractures, sa.grid))
+    view = View(-6.0, -6.0, 0.12, 100, 100)
+    s = -6.0 + (np.arange(100) + 0.5) * 0.12
+    ss, tt = np.meshgrid(s, s)
+    nrm = np.asarray(plane.normal, float)
+    pts = plane.origin + ss[..., None] * plane.u + tt[..., None] * plane.v
+    open_ = box.air((pts - 1e-3 * nrm).reshape(-1, 3)).reshape(ss.shape)
+    depth = np.full(ss.shape, np.nan)  # the far wall under each open pixel
+    for k in range(1, 200):
+        shut = ~box.air((pts - k * 0.05 * nrm).reshape(-1, 3)).reshape(ss.shape)
+        depth[open_ & np.isnan(depth) & shut] = k * 0.05
+    d_mm = 2.0
+    above = open_ & (depth >= d_mm - 0.4) & (depth < d_mm)
+    below = open_ & (depth >= d_mm) & (depth < d_mm + 0.4)
+    assert above.sum() > 80
+    assert below.sum() > 80
+    m = Materials.of([[0.01] * 3], [[20.0] * 3], [0.9])  # milky, as a lining
+    kw: dict[str, Any] = dict(spp=128, glare=False, seed=3, depth_mm=d_mm,
+                              flags=Flag.HOMOGENEOUS | Flag.BLACK_BOTTOM,
+                              bottom_albedo=(0.15,) * 3)  # fmt: skip
+
+    def ratio(flags: int) -> float:
+        v = voidgpu.upload(voidgpu.pack_box(box, flags=flags))
+        img = render(dev, view, m, DOME, void=v, **kw).image.mean(axis=-1).reshape(ss.shape)
+        return float(np.median(img[above]) / np.median(img[below]))
+
+    assert 0.85 < ratio(0) < 1.15
+    assert ratio(voidgpu.SLAB_BOTTOM) < 0.7
+
+
 def test_gpu_air_matches_the_box(flat, lined) -> None:
     _, box = lined
     rng = np.random.default_rng(2)

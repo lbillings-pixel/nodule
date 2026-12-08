@@ -1081,7 +1081,8 @@ stones none; white fine needles alone take the finer grid, within the budget
        control flag LEGS_IGNORE_AIR); with no air the void kernel gives the plain kernel's
        image under the lamp too, sample for sample. The matte bottom stays dome-only (no
        NEE reaches it), so a lamp pass takes the black bottom.
-     - *The sparkle view (step 5, built; awaiting the owner's look).* `varietyrender
+     - *The sparkle view (step 5, built; the owner's look 2026-11-20: "all looks good", on
+       whole faces of 4/4, 1/9 and 10/8; the soft look stays the default).* `varietyrender
        --sparkle` adds, for a crystal-lined hollow drawn as air, `<stone>-sparkle.png`: the
        look plus a lamp pass on the same fill (`Rendering.lamp`, `sparkle_rgb`), exposed so
        the face without its hollow keeps the look's mean lightness; facets mirroring the lamp
@@ -1113,6 +1114,39 @@ stones none; white fine needles alone take the finer grid, within the budget
        (sRGB luminance, as `look_exposure`) and lights the hollow (control: a lamp of no
        irradiance gives the look back); the combined estimate equals phase sampling over a
        real stone's box too (control: legs let through).
+     - *The "grey patch" lead (2026-12-07; ADR 0021 part 2, written down on sheets 101 and
+       102).* Wide hollows lined with milky crystals read, shown small, as a filled grey
+       patch, not an open hollow. Appearance only (ADR 0002); the owner judges by eye.
+       - *Row A, today's renders* (runs/look-leads; sheets 100-102, 12 hollows). Read as
+         open: small clear hollows (100/6, 100/8, milk 0) and half-domes over a floor
+         (101/11, 102/12). Read as patches: wide (open 0.51-0.58), milky (0.70-0.85)
+         hollows without a floor (101/10, 102/2, 102/6, 102/10). Claude's grouping by eye.
+       - *Depth below the cut (option B)* (hollow_depth.py; 3D sampling along the face
+         normal at 0.1 mm, 1,500 open pixels a stone): patches 0.37-0.75 deep for their
+         width, the open-reading stones 0.65-1.33; each hollow is cut 0.34-0.82 of its
+         height from its bottom. Depth alone does not separate the groups (100/6 0.65 open,
+         102/6 0.75 patch); milk and a floor do. *Verified* as measures on these 8 stones.
+       - *Two levers (option C)* (hollows_c.py; 102/2, 102/6, 101/10; ~55 min): the small
+         lamp (sparkle view) and milk level 1/3. Neither changes the read much at sheet
+         size: the lamp adds sparse glints (mouth glints only; it does not test a key
+         light's shading), less milk darkens the hollow a little. Each tile auto-exposed.
+       - *A fault found: the 5 mm ring.* 102/2's hollow showed a dark ring exactly on the
+         contour where the far wall is the look's depth D (5 mm) deep (ring_check.py).
+         Cause: a path that came through the air into a far wall less than D deep still met
+         the slab's bottom at D, so a wall just above D drew thin over the bottom; one just
+         below D had the shell (option (b) above). *Fixed (2026-12-07):* a path that has
+         been in the hollow's air does not meet the bottom while in the shell, above D too;
+         a path from the face meets it as before (owner's option (b) unchanged for those).
+         Probe (seam_probe.py; the test stone, homogeneous milky stone, over a no-bottom
+         reference): just above D / just below D 0.77 / 0.76 fixed, 0.31 / 0.57 before.
+         Test `test_the_far_wall_has_no_seam_at_the_slabs_depth` (control
+         `voidgpu.SLAB_BOTTOM`). Stones without a hollow drawn as air, the backlit slice and
+         the browser previews (hollows near-black, no milk) are unchanged. On the three
+         stones the ring is gone, the hollow's mean grey rises 5-6 levels (of 255), and the
+         darker edge round 101/10's and 102/6's hollows, the same fault, goes too: the
+         hollows read more even, not deeper (seam_after.py, seam-before-after.png). The
+         shell's exit rule still darkens the far wall against a no-bottom reference
+         (0.69-0.86 on the probe), smoothly. The owner's look on the fix is pending.
 13. **Scattering by place: white plumes** (track B; 2026-11-20: reading done, the owner's
    picks, the probe judged; built the same evening, the owner's look pending).
    - *Reading* (helper report notes/n1-reading/item19-white-plumes.md; the quotes below

@@ -308,10 +308,11 @@ extern "C" __global__ void render(const Scene* Sp, const Cam* Cp, const Shift* H
     const float wn2 = (V.flags & VFLAG_NO_WALL_N2) ? 1.f : n * n;
     unsigned long long crossings = 0, guessed = 0, turned = 0, shellx = 0, exits = 0;
     bool inair = false, outside = false;
+    bool viaair = false;                                        // has been in the hollow's air
     {
         float v[2], e = 1e-4f;
         if (air_at(V, S, x + dx * e, y + dy * e, z + dz * e, v)) {   // an open pixel: no face
-            inair = true; w0 = 1.f; w[0] = w[1] = w[2] = 1.f;
+            inair = true; viaair = true; w0 = 1.f; w[0] = w[1] = w[2] = 1.f;
         }
     }
 #endif
@@ -361,8 +362,13 @@ extern "C" __global__ void render(const Scene* Sp, const Cam* Cp, const Shift* H
         }
         // below the slab only through the hollow's air: a stone path from above meets the
         // bottom at D as without a hollow; one already below (it came through the air, to the
-        // far wall) has no bottom there (owner's option (b) as refined 2026-11-19)
+        // far wall) has no bottom there (owner's option (b) as refined 2026-11-19). Nor has
+        // one that came through the air while it is in the shell, above D too: the far wall
+        // is stone all the way down, so a wall just under D deep is not drawn thin over the
+        // bottom (2026-12-07; it drew a dark ring at depth D; control VFLAG_SLAB_BOTTOM)
         if (un > 0.f && V.kind == 1 && depth >= C.D) db = INF;
+        if (un > 0.f && V.kind == 1 && viaair && !(V.flags & VFLAG_SLAB_BOTTOM)
+            && in_shell(V, x, y, z)) db = INF;
 #endif
         float s = -logf(r.next()) / C.mubar;
 #ifdef NODULE_VOID
@@ -386,7 +392,7 @@ extern "C" __global__ void render(const Scene* Sp, const Cam* Cp, const Shift* H
                 }
                 float d[3] = {dx, dy, dz}, nn[3] = {-m[0], -m[1], -m[2]};   // facing the stone
                 if (fresnel_turn(d, nn, n, 1.f, r.next())) {    // out into the air
-                    ++turned; x = xa; y = ya; z = za; inair = true;
+                    ++turned; x = xa; y = ya; z = za; inair = true; viaair = true;
                     for (int c = 0; c < 3; ++c) w[c] *= wn2;
                 } else { x = xs; y = ys; z = zs; }
                 dx = d[0]; dy = d[1]; dz = d[2];

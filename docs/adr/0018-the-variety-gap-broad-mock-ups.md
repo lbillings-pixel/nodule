@@ -992,6 +992,17 @@ changed).** On sheet 102 a thunder egg's plumes drew as round clumps at the wall
   thin star arm also caps how tall a plume grows is inferred too.)
 - *Open for the owner:* keep the clumps; no plumes in thunder eggs; or sideways plumes
   seeded near the cut's height (would need control of where agatesim seeds them).
+- **Owner's choice (2026-12-08 morning): no plumes in thunder eggs, "for now".** Built
+  the same day: a thunder egg dealt plumes gets none (`nodule.plumes.DROPPED_PLUMES`,
+  applied in `finish_stone` after the deal, unlike `NO_PLUMES`, which pebbles never
+  enter). So no other stone's draws move: on sheets 0-11, 102 and 103 (168 stones) the
+  only recipes that changed are the three plume thunder eggs (3/12, 7/6, 102/7); 7/6
+  also loses its white plumes, as white rims and plumes need an inclusion stone.
+  Test `test_thunder_eggs_dealt_plumes_get_none_and_no_other_stone_moves` (negative
+  control: with the drop undone the same sheets give three plume thunder eggs). The
+  phone library's 19 plume thunder eggs were redrawn (ADR 0024 s.11); one of them,
+  a6069074-04, made live in Chrome gave the native picture to the pixel. Sideways
+  plumes seeded near the cut stay a later option.
 - A look question only: no claim about how plumes grow in thunder eggs (ADR 0002).
 
 ### 14. Moss: probe, look sheets and the recipes (2026-11-15)

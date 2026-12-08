@@ -48,6 +48,10 @@ PlumeColour = Literal["black-brown", "orange-black", "orange-gold", "red", "gree
 PLUME_SHARE = 1 / 9
 POOL_SHARE = 1 / 4
 NO_PLUMES = ("pebble",)  # small and nearly unbanded (ADR 0018 s.7)
+# Thunder eggs dealt plumes get none (owner, 2026-12-08; ADR 0018 s.13): their flat cut
+# across the star meets upward plumes end-on, as round clumps. Dropped after the deal,
+# not left out of it as NO_PLUMES is, so no other stone's draws move.
+DROPPED_PLUMES = ("thunder-egg",)
 SPARSE_SHARE = 1 / 3  # look R among plume stones (assumption)
 SIDEWAYS_SHARE = 1 / 4
 HALO_STONES = 3 / 4

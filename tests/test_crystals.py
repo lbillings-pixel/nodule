@@ -57,7 +57,7 @@ def test_crystals_on_a_ninth_of_stones_alone_in_their_stage(sheets: list[StoneRe
     assert not any(r.outline in NO_CRYSTALS for r in found)
     assert not any(r.inclusions is not None for r in found)
     # Drawn last, from their own stream: plumes and moss as before.
-    assert sum(r.plumes is not None for r in sheets) == 13
+    assert sum(r.plumes is not None for r in sheets) == 11  # 13 dealt, 2 thunder eggs dropped
     assert sum(r.moss is not None for r in sheets) == 12 * 2
     for r in found:
         assert r.crystals is not None

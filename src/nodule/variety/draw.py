@@ -31,7 +31,7 @@ from nodule.dust import (
 from nodule.eyes import draw_eyes
 from nodule.eyes import eligible as eyes_eligible
 from nodule.moss import draw_moss, moss_plan
-from nodule.plumes import draw_plumes, plume_plan
+from nodule.plumes import DROPPED_PLUMES, draw_plumes, plume_plan
 from nodule.rind import draw_rind
 from nodule.tubes import draw_channel
 from nodule.variety.cracks import (
@@ -299,7 +299,7 @@ def finish_stone(plan: SheetPlan, i: int) -> StoneRecipe:
     )
     if bool(r.floor) != (i in plan.floors):  # the combination plan relies on it
         raise RuntimeError(f"stone {i}: floor {r.floor} disagrees with the sheet plan")
-    if i in plan.plumed:
+    if i in plan.plumed and r.outline not in DROPPED_PLUMES:
         r = r.model_copy(update={"plumes": draw_plumes(rng(plan.plume_seqs[i]))})
     if i in plan.mossy:
         moss = draw_moss(

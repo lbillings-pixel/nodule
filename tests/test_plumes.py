@@ -13,6 +13,7 @@ from agatesim.models.growth import ProceduralGrowth
 from nodule.plumes import (
     CENTRE_SHARE,
     COLOUR_SHARES,
+    DROPPED_PLUMES,
     HALO_CLEARING,
     INCLUSION_RAMP,
     NO_PLUMES,
@@ -31,8 +32,26 @@ from nodule.variety import Growth, StoneRecipe, volume_config
 
 def test_about_one_stone_in_nine_has_plumes_never_a_pebble(sheets: list[StoneRecipe]) -> None:
     plumed = [r for r in sheets if r.plumes is not None]
-    assert len(plumed) == 13  # 1 or 2 of 12 per sheet (seeds 0-11)
-    assert not any(r.outline in NO_PLUMES for r in plumed)
+    assert len(plumed) == 11  # 13 dealt (1 or 2 of 12 per sheet, seeds 0-11), 2 thunder eggs
+    assert not any(r.outline in NO_PLUMES + DROPPED_PLUMES for r in plumed)
+
+
+def test_thunder_eggs_dealt_plumes_get_none_and_no_other_stone_moves(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Owner, 2026-12-08 (ADR 0018 s.13). Negative control: with the drop undone, the
+    same sheets give thunder eggs with plumes, so the test can fail."""
+    from nodule.variety import draw as d
+
+    seeds = (3, 7, 102)  # each has a thunder egg dealt plumes
+    after = [r for s in seeds for r in d.draw_sheet(s)]
+    monkeypatch.setattr(d, "DROPPED_PLUMES", ())
+    before = [r for s in seeds for r in d.draw_sheet(s)]
+    eggs = [i for i, r in enumerate(before) if r.outline == "thunder-egg" and r.plumes]
+    assert len(eggs) == 3  # the control: dealt plumes, kept without the drop
+    assert all(after[i].plumes is None for i in eggs)
+    others = [i for i in range(len(before)) if i not in eggs]
+    assert all(after[i] == before[i] for i in others)
 
 
 def test_thinned_shares_hold_and_keep_a_subset_of_the_pool() -> None:

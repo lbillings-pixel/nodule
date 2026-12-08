@@ -1369,6 +1369,55 @@ stones none; white fine needles alone take the finer grid, within the budget
      probe holds the arithmetic. Reading that
      would raise its grade then: Querry's report (its method) and Marusak et al.'s film
      spectrum.
+15. **Crystals in a quartz-filled centre: option D, a probe** (2026-12-08; built, OFF by
+   default; default-on not yet decided).
+   - *Why.* Filled centres rendered as one even material. The overnight mock-ups
+     (runs/overnight-2026-12-08/REPORT.md s.3, painted, not rendered) offered A (as now),
+     B (crystal columns off the wall, widening inward, a seam), C (B plus milky bases to
+     clearer tips) and D (C plus the amethyst colour stronger toward the middle). The owner
+     chose "try D, the combo approach" (2026-12-08 morning).
+   - *Sources.* The catalogue says little about a hand-sized agate's quartz centre on a
+     cut face. Mostly from big geodes and veins: crystals grow inward from the last band,
+     fewer and wider toward the middle, with a mostly sharp contact. No source gives
+     crystal size or visible grain at this scale. Every number below is therefore
+     `effective` and an ASSUMPTION; the texture is *speculative* and appearance only
+     (ADR 0002: no claim about how the quartz grew).
+   - *Built* (`nodule.render.crystaltexture`; `OpticsTable.crystal_texture`, default
+     False). The crystals are agatesim's own (agatesim ADR 0037: prisms from blue-noise
+     sites on the last band, the first to arrive owning each point): the grid fill keeps
+     each node's crystal id (`Fields.grain`) and growth time. (a) Milk: the centre's milk
+     leaves the step rows for a scatter-only place row (`crystal_optics`: quartz with
+     CRYSTAL_MILK_PEAK 2.4 x the stone's milk), each node taking a share that falls from
+     a crystal's base to its tip (BASE_MILK 1.6 to TIP_MILK 0.4 x the mean) and differs
+     per crystal (x(1 +- GRAIN_SPREAD 0.35)). The shares are scaled to mean 1/2.4 over
+     the centre's nodes, so the owner's per-stone milk level (s.6 milky-lining choices)
+     is moved around, not added to. (b) Tint: a tinted centre's colour-centre absorption
+     gets a gain from TINT_BASE 0.5 at the crystals' bases to TINT_TIP 1.5 at the middle,
+     x(1 +- TINT_GRAIN 0.25) per crystal, scaled to mean 1 over the centre. Only for
+     `centre == "quartz-filled"` with no white opal and no band fade (they share the
+     place row); refused with either. Render only: `preview_rgb`, the browser and the
+     library pictures are untouched.
+   - *Checks.* tests/test_crystaltexture.py: milk and tint keep their means, base
+     milkier than tip, tint stronger inward, per-crystal spread, off by default and
+     the switch moves the centre's milk to the place row (all passing). Look sheet
+     runs/look-leads/centre-d/centre-d.png (local): 102/4 (lilac-grey amethyst centre)
+     on and off, rendered; 102/11 (white centre) on and off. Control: the switch left
+     the optics of the 16 other stones on sheet 102 unchanged (16/16). Mean milk share
+     0.417 = 1/2.4, as built. Full suite with the probe in the tree: 830 passed. Every
+     variety stone bakes its layers (`variety.layers.build`), so the tint ramp always
+     applies when the switch is on. An untinted centre without milk gets no texture.
+   - *Limits.* (1) Look and backlit slice share one grid fill, so they agree. A
+     close-up (dust stones only) fills its own grid. The shares are scaled to that grid's
+     own mean, and a crystal's base-to-tip place runs to the last quartz step that grid
+     sees, so a crystal can look slightly milkier or clearer in a close-up than in the
+     whole view. Not measured. (2) Fill times so far were measured under test load
+     (102/4 ~330 s, 102/11 ~1000 s); on against off, alone, with peak memory, is still to
+     be measured before default-on is offered.
+   - *The owner's verdict* (2026-12-08 late morning, on centre-d.png): **"looks great."**
+     Optional: lighten the build-up toward 102/4's middle by at most 15 % (TINT_TIP 1.5
+     to no lower than 1.275). The owner leaned toward leaving it as is, so it is **kept
+     as built**, and the 15 % stays open. Default-on is the owner's to decide. It would
+     need fresh renders of every quartz-filled stone without white opal or a fade.
 
 ## Consequences
 

@@ -176,7 +176,8 @@ def optics_for(r: StoneRecipe, base: OpticsTable | None = None) -> OpticsTable:
     if r.stone_type is not None:  # a type's own loading, absolute (ADR 0023), times any
         # scale `base` carries over the default table (the --phi-scale trial option)
         phi = r.stone_type.loading * (base.phi_iron_oxide / OpticsTable().phi_iron_oxide)
-    out = replace(base, hematite_red_k=HEMATITE_RED_K, phi_iron_oxide=phi)
+    # (the crystal switch is set last, once white opal or a fade has claimed the place row)
+    out = replace(base, hematite_red_k=HEMATITE_RED_K, phi_iron_oxide=phi, crystal_texture=False)
     if r.stone_type is not None and r.stone_type.kind in OPAQUE_JASPER:  # green, yellow's own
         out = replace(
             out,
@@ -191,6 +192,11 @@ def optics_for(r: StoneRecipe, base: OpticsTable | None = None) -> OpticsTable:
         out = replace(out, fade_iron=r.stone_type.iron)
     if r.white != "none":  # (with a fade too: refused, `OpticsTable`)
         out = replace(out, white=r.white, white_transport=white_transport(r.white_level))
+    # a filled centre's crystals (a probe, ADR 0019 s.6.15): only with `base` asking, and
+    # only for a quartz-filled centre whose place row is free (no white opal, no fade)
+    free = out.white == "none" and out.fade_iron is None
+    crystals = base.crystal_texture and r.centre == "quartz-filled" and free
+    out = replace(out, crystal_texture=crystals)
     if r.tint == "none":
         return out
     mua = tuple(TINT_STRENGTH * v for v in QUARTZ_TINT_MUA[r.tint])

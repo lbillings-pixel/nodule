@@ -244,6 +244,11 @@ class OpticsTable:
     # on the cabinet's t0-05; 0.7 left 20 %, 1 left 3 %): the owner's pick, 2026-12-07,
     # from renders beside previews (runs/fade-strength/, local). 0: as band_fade False.
     fade_strength: float = 0.85
+    # A quartz-filled centre's crystals (owner, 2026-12-08, option D; ADR 0019 s.6.15): a
+    # PROBE, off by default. On, the centre's milk leaves the step rows for the place row
+    # (`crystal_optics`), taken per node with the grid's crystal share, and its tint varies
+    # per node (`nodule.render.crystaltexture`). Not with white opal or a fade.
+    crystal_texture: bool = False
 
     def __post_init__(self) -> None:
         if (self.white == "none") != (self.white_transport == 0.0) or self.white_transport < 0:
@@ -258,6 +263,8 @@ class OpticsTable:
                     "a stone takes white opal or a band fade, not both: they share the "
                     "camera's place row"
                 )
+        if self.crystal_texture and (self.white != "none" or self.fade_iron is not None):
+            raise ValueError("a centre's crystal texture shares the place row: no white or fade")
 
     @property
     def fades(self) -> bool:
@@ -283,6 +290,19 @@ class OpticsTable:
             return None
         tr = float(np.mean(record.translucency[red].astype(np.float64)))
         return self.band(Phase.CHALCEDONY, Pigment.HEMATITE, self.fade_iron, tr)
+
+    def crystal_optics(self) -> Optics | None:
+        """A filled centre's milky crystal row (`crystal_texture`): quartz with the milk at
+        CRYSTAL_MILK_PEAK times the stone's, taken for its scattering alone, with each
+        node's share (`GrowthGrid.crystal`). None when off or without milk."""
+        if not self.crystal_texture or self.milk_mus <= 0:
+            return None
+        from nodule.render.crystaltexture import CRYSTAL_MILK_PEAK
+
+        o = Optics.one_lobe(self.matrix_mua, self.quartz_mus, self.quartz_g)
+        milk = CRYSTAL_MILK_PEAK * self.milk_mus
+        mus = np.asarray(o.mus, float) + milk
+        return o._replace(mus=mus, f=milk / mus, gb=np.full(3, MILK_G))
 
     def _hematite(self, phi: float, red_k: float | None = None) -> F64:
         n, k = HEMATITE_NK[self.hematite]
@@ -385,7 +405,7 @@ class OpticsTable:
         tinted &= any(v > 0 for v in self.quartz_tint_mua)
         # and quartz that takes the milk, independently (an amethyst lining takes both)
         milky = (cols[0] == Phase.QUARTZ) & (np.arange(STEPS) >= self.milk_from)
-        milky &= self.milk_mus > 0
+        milky &= self.milk_mus > 0 and not self.crystal_texture  # else the place row's
         keys = np.stack([*cols, tinted.astype(np.float64), milky.astype(np.float64)], 1)
         uniq, prof = np.unique(keys, axis=0, return_inverse=True)
         rows = [self.host, self.tube_core]
@@ -393,7 +413,7 @@ class OpticsTable:
             o = self.tinted(self.band(int(p), int(pg), float(x), float(tr)), bool(tq))
             rows.append(self.milky(o, bool(mq)))
         prof = prof.ravel()
-        if self.milk_mus > 0:  # the hollow's own entries (above MILK_G)
+        if self.milk_mus > 0 and not self.crystal_texture:  # the hollow's own (above MILK_G)
             k = keys[-1].copy()
             k[-1] = 0.0
             hit = np.flatnonzero((uniq == k).all(axis=1))
@@ -431,7 +451,7 @@ class OpticsTable:
             rows.append(Optics(np.full(3, self.matrix_mua), mus, g, np.zeros(3), np.zeros(3)))
             if along is not None:
                 along = np.r_[along, [[-1.0, 0.0, 0.0, 0.0]]]
-        faded = self.fade_optics(record)
+        faded = self.fade_optics(record) or self.crystal_optics()
         if faded is not None:  # the faded jasper's row, last (no white then); no shift
             white = len(rows)
             rows.append(faded)

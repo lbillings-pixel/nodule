@@ -126,6 +126,10 @@ class GrowthGrid:
     # Each node's fade (0..1, nw, nt, ns), the mean of its bake sub-points' fade, baked
     # when the optics ask for a banded jasper's fade (ADR 0023, `nodule.render.layerbake`)
     fade: F32 | None = None
+    # Each node's share of a filled centre's milky crystal row (0..1, nw, nt, ns), when the
+    # optics ask for the crystals' texture (`nodule.render.crystaltexture`, a probe); None
+    # otherwise or without milk
+    crystal: F32 | None = None
     # Every node is filled down to this depth (slip pad aside); below it only the nodes a
     # `keep` test chose (under a hollow drawn as air, ADR 0019 s.6.12 step 4), the rest NaN
     full_depth_mm: float = math.inf
@@ -168,6 +172,8 @@ class GrowthGrid:
             from nodule.render.layerbake import Baker  # imports this module
 
             bake = Baker.of(specimen, optics, spacing_mm, n)
+        # each node's crystal, for a filled centre's texture (a probe; off by default)
+        grain = None if optics is None or not optics.crystal_texture else np.full(n, -1, np.int32)
         bands = BandRecord.empty()
         void = np.zeros(n, bool)
         for a in range(0, n, CHUNK_POINTS):
@@ -191,11 +197,23 @@ class GrowthGrid:
             void[idx] = void_points(f, inside)
             if bake is not None:
                 bake.chunk(idx, p, raw, f, inside)
+            if grain is not None:
+                grain[idx] = np.where(inside, raw.grain, -1)
         progress.report(1.0, "filling the growth-time grid")
         lv = None if level is None else level.reshape(shape)
         absorb = None if bake is None else bake.out.reshape(3, *shape)
         cover = None if bake is None or bake.cover is None else bake.cover.reshape(shape)
         fade = None if bake is None or bake.fade is None else bake.fade.reshape(shape)
+        crystal = None
+        if grain is not None and optics is not None:
+            from nodule.render import crystaltexture as ct
+
+            g = grain.reshape(shape)
+            centre, u = ct.centre_depth(out.reshape(shape), g, bands, optics.milk_from)
+            if centre.any() and optics.milk_mus > 0:
+                crystal = ct.milk_share(centre, u, g)
+            if centre.any() and absorb is not None:
+                absorb += ct.tint_gain(centre, u, g, optics.quartz_tint_mua)
         return cls(
             plane=plane,
             s=s,
@@ -209,6 +227,7 @@ class GrowthGrid:
             full_depth_mm=depth_mm if deep else math.inf,
             cover=cover,
             fade=fade,
+            crystal=crystal,
         )
 
     def filled(self, passes: int = 3, linear: bool = True) -> F32:

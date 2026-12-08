@@ -965,6 +965,31 @@ Recipes saved before keep full clearing (`clearing` defaults to 1). Look sheet b
 and after: `runs/crystal-probe/halo_probe.py` (local). The owner: "the faint bands look
 good" (2026-11-16 evening); fixed.
 
+**Plume clumps in thunder eggs: cause and a probe (Claude, overnight 2026-12-08, under
+the owner's grant for look changes; built, judged by Claude, reverted; nothing
+changed).** On sheet 102 a thunder egg's plumes drew as round clumps at the wall (ADR
+0021, sheet-102 notes).
+- *Cause* (*verified* on that stone by stand-in cuts, `runs/look-leads/plume_axis.py`):
+  a thunder egg is cut flat across its star (tilt 0), but plumes grow upward, so the
+  face meets each one end-on. Vesicle stones are cut at 70-90 degrees, so their upward
+  plumes lie along the face. In an upright cut the same plume is a column, taller than
+  it is wide.
+- *Probe* (`plume_sideways.py`, stand-ins; `plume_renders.py`, look renders of three
+  thunder eggs): grown sideways, in the cut's plane, at a direction picked per stone
+  from the stand-ins, the plumes draw as long branched shapes, not clumps, though fewer
+  of them reach the face.
+- *Built, then reverted:* a thunder egg's plumes always grew sideways (tilt 90), their
+  direction (one of four) drawn last of the plume values. Recipes checked on sheets 0,
+  1, 101, 102, 1119028 and 1283283 (72 stones): only the three thunder-egg plume stones
+  changed, and only in direction. But rendered at their drawn directions
+  (`plume_built.py`), two of the three nearly lost their plumes (102/7, 1119028/12);
+  only 1283283/5 showed one long plume. Sideways, a plume shows only if it starts near
+  the cut's height. Upward, every plume that rises past that height crosses the cut. So
+  the direction decides by luck whether a plume stone shows plumes at all.
+- *Open for the owner:* keep the clumps; no plumes in thunder eggs; or sideways plumes
+  seeded near the cut's height (would need control of where agatesim seeds them).
+- A look question only: no claim about how plumes grow in thunder eggs (ADR 0002).
+
 ### 14. Moss: probe, look sheets and the recipes (2026-11-15)
 
 Work plan item 8. No new reading: s.13 covers it. Appearance only (ADR 0002); every

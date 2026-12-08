@@ -1402,7 +1402,9 @@ stones none; white fine needles alone take the finer grid, within the budget
      the switch moves the centre's milk to the place row (all passing). Look sheet
      runs/look-leads/centre-d/centre-d.png (local): 102/4 (lilac-grey amethyst centre)
      on and off, rendered; 102/11 (white centre) on and off. Control: the switch left
-     the optics of the 16 other stones on sheet 102 unchanged (16/16). Mean milk share
+     the optics of the 16 stones on sheets 102 and 103 without a quartz-filled centre
+     unchanged (16/16). Today's full render path (`render_stone`) changes 102/4 as the
+     sheet's probe did (on minus off: the same mean, correlation 0.996). Mean milk share
      0.417 = 1/2.4, as built. Full suite with the probe in the tree: 830 passed. Every
      variety stone bakes its layers (`variety.layers.build`), so the tint ramp always
      applies when the switch is on. An untinted centre without milk gets no texture.

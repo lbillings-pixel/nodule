@@ -1410,9 +1410,9 @@ stones none; white fine needles alone take the finer grid, within the budget
      close-up (dust stones only) fills its own grid. The shares are scaled to that grid's
      own mean, and a crystal's base-to-tip place runs to the last quartz step that grid
      sees, so a crystal can look slightly milkier or clearer in a close-up than in the
-     whole view. Not measured. (2) Fill times so far were measured under test load
-     (102/4 ~330 s, 102/11 ~1000 s); on against off, alone, with peak memory, is still to
-     be measured before default-on is offered.
+     whole view. Not measured. (2) Cost, measured alone (2026-12-08, 102/4, whole view only,
+     two runs each way): 542-545 s off, 573 s on (+5-6 %; the fill 297-299 s against
+     302 s); peak working set 1.65 GB off, 1.77 GB on (+0.12 GB).
    - *The owner's verdict* (2026-12-08 late morning, on centre-d.png): **"looks great."**
      Optional: lighten the build-up toward 102/4's middle by at most 15 % (TINT_TIP 1.5
      to no lower than 1.275). The owner leaned toward leaving it as is, so it is **kept

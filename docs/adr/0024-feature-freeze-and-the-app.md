@@ -565,7 +565,7 @@ The owner's targets: under 15 s, ideally a few seconds; and no tab that holds ab
 - **numpy's unused parts at start-up** (2026-12-07 night; the cost agatesim ADR 0098
   left to Nodule, so no agatesim change). scipy's array-API shim copies every public
   name of numpy, which imports `numpy.testing`, `f2py`, `ma`, `polynomial` and others
-  that no stone uses. `app_stone.py` hides them from numpy's name list only while the
+  that start-up does not need. `app_stone.py` hides them from numpy's name list only while the
   shim loads; numpy still imports any of them on first use.
   - *Measured* (desktop Chrome, first stone a103-02, 3 warm runs each,
     runs/phone-perf-2026-12-07/shim): imports 2.07-2.11 s instead of 2.54-2.59 s; the
@@ -577,6 +577,9 @@ The owner's targets: under 15 s, ideally a few seconds; and no tab that holds ab
     as in the profile above, its import timer on; 2 runs each): imports 9.15-9.58 s
     with it, 11.26-11.39 s with the shim loaded whole first. In the app's worker the
     throttle does not take, so the worker itself is not measured.
+  - The net gain to a first stone is smaller than the imports' gain: `numpy.ma` then
+    loads while the stone is made (about 0.3 s on the stand-in, from the profile). On
+    the desktop the first stone came 0.3-0.4 s sooner for 0.47 s less of imports.
 
 ## Consequences
 

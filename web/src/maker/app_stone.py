@@ -22,10 +22,11 @@ import numpy as np
 from agatesim import progress
 from PIL import Image
 
-# numpy's lazy parts that no stone uses. scipy's array-API shim copies every public name
-# of numpy (`from numpy import *`, then each name in dir(numpy)), which imports them all:
-# about 2 s of each start on the phone stand-in (runs/phone-perf-2026-12-07). They are
-# hidden only while the shim loads; numpy itself still imports them on first use.
+# numpy's lazy parts that start-up does not need. scipy's array-API shim copies every
+# public name of numpy (`from numpy import *`, then each name in dir(numpy)), which
+# imports them all: about 2 s of each start on the phone stand-in
+# (runs/phone-perf-2026-12-07). They are hidden only while the shim loads; numpy still
+# imports any of them on first use (numpy.ma is, while a stone is made).
 _UNUSED = frozenset({"char", "ctypeslib", "f2py", "ma", "polynomial", "rec", "strings", "testing"})
 
 

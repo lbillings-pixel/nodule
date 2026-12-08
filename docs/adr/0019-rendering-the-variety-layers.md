@@ -1146,9 +1146,13 @@ stones none; white fine needles alone take the finer grid, within the budget
          darker edge round 101/10's and 102/6's hollows goes too (that it is the same seam
          is inferred, not checked against the 5 mm contour): the
          hollows read more even, not deeper (seam_after.py, seam-before-after.png). A whole
-         face's look took 80-190 s a render on the GPU (seam_wider.py's log). The
+         face's look took 80-235 s a render on the GPU (seam_wider.py's logs). The
          shell's exit rule still darkens the far wall against a no-bottom reference
          (0.69-0.86 on the probe), smoothly. The owner's look on the fix is pending.
+         On 4/4, where the milk strength was matched (MILK_CURVE), the hollow's centre
+         over chalcedony is 0.942 after the fix against 0.935 before (+0.7 %;
+         seam_wider4.py): the match stands, nothing retuned. *Verified* as a measure on
+         that stone.
 13. **Scattering by place: white plumes** (track B; 2026-11-20: reading done, the owner's
    picks, the probe judged; built the same evening, the owner's look pending).
    - *Reading* (helper report notes/n1-reading/item19-white-plumes.md; the quotes below

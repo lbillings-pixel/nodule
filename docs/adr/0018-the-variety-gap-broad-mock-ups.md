@@ -983,9 +983,13 @@ changed).** On sheet 102 a thunder egg's plumes drew as round clumps at the wall
   1, 101, 102, 1119028 and 1283283 (72 stones): only the three thunder-egg plume stones
   changed, and only in direction. But rendered at their drawn directions
   (`plume_built.py`), two of the three nearly lost their plumes (102/7, 1119028/12);
-  only 1283283/5 showed one long plume. Sideways, a plume shows only if it starts near
-  the cut's height. Upward, every plume that rises past that height crosses the cut. So
-  the direction decides by luck whether a plume stone shows plumes at all.
+  only 1283283/5 showed one long plume. On 102/7 at that direction the plumes did grow,
+  but away from the cut's height: 298 plume pixels in the cut, 2,422 in a cut 4 mm
+  below, 2,677 in one 6 mm above (`plume_heights.py`; *verified* for this stone).
+  *Inferred* from that and the three renders: a sideways plume shows only if it lies
+  near the cut's height, while an upward one crosses the cut wherever it starts, so a
+  drawn direction leaves it to luck whether a plume stone shows plumes at all. (That a
+  thin star arm also caps how tall a plume grows is inferred too.)
 - *Open for the owner:* keep the clumps; no plumes in thunder eggs; or sideways plumes
   seeded near the cut's height (would need control of where agatesim seeds them).
 - A look question only: no claim about how plumes grow in thunder eggs (ADR 0002).

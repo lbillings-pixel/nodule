@@ -562,6 +562,19 @@ The owner's targets: under 15 s, ideally a few seconds; and no tab that holds ab
 - **agatesim ADR 0098** (owner-approved edit) defers `scipy.integrate`, `scipy.sparse`
   and the version lookup. With stand-ins, that saved about 2.4 s of a phone-speed
   start (*plausible* until measured in the browser).
+- **numpy's unused parts at start-up** (2026-12-07 night; the cost agatesim ADR 0098
+  left to Nodule, so no agatesim change). scipy's array-API shim copies every public
+  name of numpy, which imports `numpy.testing`, `f2py`, `ma`, `polynomial` and others
+  that no stone uses. `app_stone.py` hides them from numpy's name list only while the
+  shim loads; numpy still imports any of them on first use.
+  - *Measured* (desktop Chrome, first stone a103-02, 3 warm runs each,
+    runs/phone-perf-2026-12-07/shim): imports 2.07-2.11 s instead of 2.54-2.59 s; the
+    first stone 17.95-18.04 s instead of 18.33-18.50 s; the same picture.
+  - *Measured* natively: six stones (a1-10, a103-04, a103-05, a104-04, t101-02, f0-05)
+    give the same pixels with and without it. Of the hidden parts only `numpy.ma` is
+    imported later, while a stone is made.
+  - *Estimated:* on the phone stand-in, about 1.7 s (the stand-in test's 2.0 s, less
+    `numpy.ma`'s 0.3 s). Not measured: the throttled harness does not slow the worker.
 
 ## Consequences
 

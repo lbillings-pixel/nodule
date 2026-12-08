@@ -22,6 +22,36 @@ import numpy as np
 from agatesim import progress
 from PIL import Image
 
+# numpy's lazy parts that no stone uses. scipy's array-API shim copies every public name
+# of numpy (`from numpy import *`, then each name in dir(numpy)), which imports them all:
+# about 2 s of each start on the phone stand-in (runs/phone-perf-2026-12-07). They are
+# hidden only while the shim loads; numpy itself still imports them on first use.
+_UNUSED = frozenset({"char", "ctypeslib", "f2py", "ma", "polynomial", "rec", "strings", "testing"})
+
+
+def _load_scipy_shim_lean() -> None:
+    import importlib
+
+    d = vars(np)
+    old_dir, old_all = d.get("__dir__"), d.get("__all__")
+    names = old_dir() if callable(old_dir) else list(d)
+    d["__dir__"] = lambda: [n for n in names if n not in _UNUSED]
+    if old_all is not None:
+        d["__all__"] = [n for n in old_all if n not in _UNUSED]
+    try:  # a private path: if a later scipy moves it, only the saving is lost
+        importlib.import_module("scipy._lib._array_api")
+    except ImportError:
+        pass
+    finally:
+        for k, v in (("__dir__", old_dir), ("__all__", old_all)):
+            if v is None:
+                d.pop(k, None)
+            else:
+                d[k] = v
+
+
+_load_scipy_shim_lean()
+
 SHEETS = {"a": "agates", "t": "types", "f": "fragments"}
 # rough shares of the time (ADR 0024 s.9 timings; agate recipes take up to ~15 s)
 STAGES = (("recipe", 0.12), ("build", 0.68), ("face", 0.2))

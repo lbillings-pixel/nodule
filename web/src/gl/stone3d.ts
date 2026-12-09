@@ -512,18 +512,21 @@ export class StoneView {
     const c = this.canvas;
     let drag: { x: number; y: number; yaw: number; pitch: number } | null = null;
     // a drag counts (stops the spin and the threshold's opening) only once the pointer
-    // moves: on touch, sideways (where the canvas lets vertical swipes scroll the page,
-    // the browser sends a few moves before it cancels the pointer for the scroll)
+    // moves; where the canvas lets vertical swipes scroll the page (touch-action pan-y),
+    // a touch only sideways: the browser sends a few moves before it cancels the pointer
+    // for the scroll
     let moved = false;
+    let panY = false;
     c.addEventListener("pointerdown", (e) => {
       drag = { x: e.clientX, y: e.clientY, yaw: this.yaw, pitch: this.pitch };
       moved = false;
+      panY = e.pointerType === "touch" && getComputedStyle(c).touchAction.includes("pan-y");
     });
     c.addEventListener("pointermove", (e) => {
       if (!drag) return;
       if (!moved) {
         const dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y);
-        if (e.pointerType === "touch" ? dx < 10 || dx < dy : Math.hypot(dx, dy) < 4) return;
+        if (panY ? dx < 10 || dx < dy : Math.hypot(dx, dy) < 4) return;
         moved = true;
         c.setPointerCapture(e.pointerId);
         this.spin = false;

@@ -16,7 +16,9 @@
   --bone: #ece4d6;
   --bone-2: #c9bfb0;
   --ash: #8f867a;
-  --ash-2: #645d54;
+  /* the quietest text: 4.6:1 or more on --room..--room-2 (WCAG AA; audit item 9 found
+     the old #645d54 at about 3:1) */
+  --ash-2: #887f73;
   /* the lamp: the one accent, the colour of light passing through chalcedony */
   --lamp: #f0b866;
   --lamp-2: #f7d49c;

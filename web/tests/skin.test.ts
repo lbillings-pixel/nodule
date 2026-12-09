@@ -53,27 +53,52 @@ describe("rindLook", () => {
   it("(control) leaves stones that show their own outside neutral", () => {
     expect(rindLook("f0-05", "vesicle, solid, flint puddingstone, unbanded 0.05")).toEqual(NEUTRAL_RIND);
   });
-  it("gives about half the stones a patina, and spreads pits and scale", () => {
-    const looks = Array.from({ length: 2000 }, (_, i) => rindLook(`a${1000 + i}-01`, agate));
+  it("gives about half the stones a patina, and spreads textures by the references' shares", () => {
+    const looks = Array.from({ length: 3000 }, (_, i) => rindLook(`a${1000 + i}-01`, agate));
     const share = looks.filter((l) => l.patinaAmt > 0).length / looks.length;
     expect(share).toBeGreaterThan(0.45);
     expect(share).toBeLessThan(0.55);
-    expect(new Set(looks.map((l) => l.pits)).size).toBe(3);
-    expect(Math.min(...looks.map((l) => l.scale))).toBeGreaterThanOrEqual(0.6);
-    expect(Math.max(...looks.map((l) => l.scale))).toBeLessThanOrEqual(1.6);
+    const of = (t: string) => looks.filter((l) => l.texture === t).length / looks.length;
+    expect(of("granular")).toBeCloseTo(0.7, 1);
+    expect(of("smooth")).toBeCloseTo(0.15, 1);
+    expect(of("pitted")).toBeCloseTo(0.15, 1);
+    for (const l of looks) {
+      expect(l.scale).toBeGreaterThanOrEqual(0.8);
+      expect(l.scale).toBeLessThanOrEqual(2.0);
+      // heavy pits only on pitted crusts
+      expect(l.pits >= 0.75).toBe(l.texture === "pitted");
+    }
+  });
+  it("(control) keeps the earlier pits, scale and relief draws on thunder eggs and banded jasper", () => {
+    for (const s of ["thunder-egg (sinuous), solid, onyx, bands 0.54 mm", "irregular, solid, red-white-grey banded jasper, wall bands, rough 0.16 mm"]) {
+      const looks = Array.from({ length: 1000 }, (_, i) => rindLook(`a${1000 + i}-01`, s));
+      expect(looks.every((l) => l.texture === null)).toBe(true);
+      expect(new Set(looks.map((l) => l.pits))).toEqual(new Set([0.25, 0.45, 0.85]));
+      expect(Math.min(...looks.map((l) => l.scale))).toBeLessThan(0.7);
+      expect(Math.max(...looks.map((l) => l.scale))).toBeLessThanOrEqual(1.6);
+    }
   });
 });
 
 describe("rindLook outside styles", () => {
   const many = (summary: string) => Array.from({ length: 3000 }, (_, i) => rindLook(`a${1000 + i}-01`, summary));
   const share = (looks: ReturnType<typeof many>, style: string) => looks.filter((l) => l.style === style).length / looks.length;
-  it("wears thin rims more than shells, pebbles most", () => {
+  it("keeps most nodules in their crust, and wears pebbles most", () => {
     const rim = many("vesicle, quartz-lined 0.43, neutral, green rind 0.6 mm");
     const shell = many("vesicle, quartz-lined 0.43, neutral, green rind shell 1.4 mm");
+    const sediment = many("irregular, quartz-lined 0.56, neutral, tan rind 0.4 mm");
     const pebble = many("pebble, solid, neutral, bands 0.12 mm");
-    expect(share(rim, "crust")).toBeCloseTo(0.45, 1);
+    expect(share(rim, "crust")).toBeCloseTo(0.7, 1);
+    expect(share(rim, "mostly worn")).toBeCloseTo(0.14, 1);
+    expect(share(shell, "crust")).toBeCloseTo(0.85, 1);
     expect(share(shell, "mostly worn")).toBe(0);
+    expect(share(sediment, "crust")).toBeCloseTo(0.8, 1);
     expect(share(pebble, "mostly worn")).toBeCloseTo(0.6, 1);
+  });
+  it("draws a stone's texture from its number alone (control: not from its recipe's rind words)", () => {
+    const a = rindLook("a102-05", "vesicle, solid, iron, yellow-ochre rind 0.6 mm");
+    const b = rindLook("a102-05", "pebble, solid, iron, bands 0.12 mm");
+    expect(a.texture).toBe(b.texture);
   });
   it("(control) keeps a crust on every thunder egg and banded jasper", () => {
     expect(share(many("thunder-egg (sinuous), solid, onyx, bands 0.54 mm"), "crust")).toBe(1);

@@ -73,36 +73,59 @@ export interface RindLook {
   relief: number; // how rough the crust's surface (0.35 before 2026-12-10)
   speck: [number, number, number, number]; // specks of a second colour (sRGB) and their amount
   crust: [number, number, number] | null; // a crust colour where the recipe gives none
+  texture: "granular" | "smooth" | "pitted" | null; // the crust's texture (TEXTURES); null: neutral
 }
 export type RindStyle = "crust" | "partly worn" | "mostly worn";
 export const NEUTRAL_RIND: RindLook = {
   pits: 0.45, scale: 1, patina: [0, 0, 0], patinaAmt: 0, window: 0, seed: [0, 0, 0],
-  style: "crust", worn: 9, cap: 0, sparkle: 0, relief: 0.35, speck: [0, 0, 0, 0], crust: null,
+  style: "crust", worn: 9, cap: 0, sparkle: 0, relief: 0.35, speck: [0, 0, 0, 0], crust: null, texture: null,
 };
 
-/** Outside styles by share, from what a stone's recipe says of its rind, after 25 photos
- * of whole agates in the reference library (agatesim references, labelled "rough";
- * mostly Lake Superior beach stones, so lava nodules are under-represented) and the
- * private set's notes (lessons only). Seen there: thick granular rusty crusts; stones
- * worn through to their bands under a frosted sheen, with pocks; a crust cap on one
- * side; sparkly crystalline crusts; specked crusts. Effective, by eye; never evidence for
- * how a rind forms (ADR 0002). Thunder eggs keep a crust (their rhyolite ball), and so
- * does banded jasper (the owner gave it its rind back, 2026-12-10). */
+/** Outside styles by share, from what a stone's recipe says of its rind. The references
+ * (ADR 0024 s.15): 72 stones seen whole in 130 openly licensed Wikimedia Commons
+ * photos, beside the reference library's earlier 25 "rough" photos (mostly Lake Superior
+ * beach stones) and the private set's notes (lessons only). Dug nodules and geodes keep a whole skin
+ * (42 of 44 from lava, 12 of 12 from sediment, most simply broken open); stream and beach
+ * stones are mostly worn (13 of 16). A recipe does not say where a stone was found, so a
+ * rim stone mixes the two, ASSUMING two in three are dug and one in three found loose;
+ * pebbles keep their earlier shares (12 of the 16 loose stones come from two places, the
+ * Black Hills and Lake Superior). Effective, by eye from thumbnails of what people chose
+ * to photograph (not rates); never evidence for how a rind forms (ADR 0002). Thunder
+ * eggs keep a crust (their rhyolite ball), and so does banded jasper (the owner gave it
+ * its rind back, 2026-12-10). */
 const RIND_STYLES: Record<string, [number, number, number]> = {
   // shares of crust, partly worn, mostly worn
-  shell: [0.8, 0.2, 0], // a thick mottled shell: weathers slowly
-  rim: [0.45, 0.35, 0.2], // a thin rim (most volcanic stones)
-  sediment: [0.6, 0.3, 0.1], // irregular sediment nodules, tan rind or none
-  pebble: [0.1, 0.3, 0.6], // pebbles have been tumbled
+  shell: [0.85, 0.15, 0], // a thick mottled shell: weathers slowly
+  rim: [0.7, 0.16, 0.14], // a thin rim (most volcanic stones): 2/3 dug, 1/3 loose
+  sediment: [0.8, 0.15, 0.05], // irregular sediment nodules, tan rind or none
+  pebble: [0.1, 0.3, 0.6], // pebbles have been tumbled (unchanged)
   egg: [1, 0, 0], // thunder eggs and banded jasper
 };
-/** Crust colours where the recipe gives none (sRGB): rusty, grey, cream, green-black. */
+const rgb255 = (r: number, g: number, b: number): [number, number, number] => [r / 255, g / 255, b / 255];
+/** Crust colours where the recipe gives none (sRGB), by the references' shares (of 72):
+ * tan 20, brown 12, cream 10, grey 9, rust 9, dark 8, grey-green 3, white 1. */
 const CRUSTS: [number, [number, number, number]][] = [
-  [0.35, [140 / 255, 84 / 255, 50 / 255]],
-  [0.3, [112 / 255, 104 / 255, 96 / 255]],
-  [0.2, [176 / 255, 166 / 255, 146 / 255]],
-  [0.15, [58 / 255, 62 / 255, 52 / 255]],
+  [0.28, rgb255(165, 140, 105)], [0.17, rgb255(112, 86, 62)], [0.14, rgb255(186, 176, 154)], [0.125, rgb255(128, 124, 116)],
+  [0.125, rgb255(140, 84, 50)], [0.11, rgb255(62, 60, 56)], [0.04, rgb255(100, 108, 92)], [0.01, rgb255(210, 206, 196)],
 ];
+/** Crust textures by share, from the references: granular 33, smooth 7, pitted 6 of 46
+ * dug or in-place lava stones. Each sets the texture scale range (below 1 coarser),
+ * relief range and how dark the pits go. Knobby (botryoidal) crusts, seen on sediment
+ * geodes (6 of 12), are not drawn: this shader's noise makes soft blotches, not knobs
+ * (tried 2026-12-10), and knobs would need new noise (compile cost). Thunder eggs and
+ * banded jasper keep their earlier draws (no egg is among the references). */
+type Texture = "granular" | "smooth" | "pitted";
+const TEXTURES: [number, Texture][] = [[0.7, "granular"], [0.15, "smooth"], [0.15, "pitted"]];
+const TEXTURE_LOOK: Record<Texture, { scale: [number, number]; relief: [number, number]; pits: [number, number] }> = {
+  granular: { scale: [1.1, 2.0], relief: [0.3, 0.5], pits: [0.25, 0.45] },
+  smooth: { scale: [0.8, 1.1], relief: [0.15, 0.25], pits: [0.2, 0.3] },
+  pitted: { scale: [0.8, 1.3], relief: [0.3, 0.45], pits: [0.75, 0.9] },
+};
+const pickShare = <T,>(table: [number, T][], q: number): T => {
+  let j = 0;
+  while (j < table.length - 1 && q >= table[j]![0]) q -= table[j++]![0];
+  return table[j]![1];
+};
 /** Speck colours (sRGB): green-grey, white, rust. */
 const SPECKS: [number, number, number][] = [[0.45, 0.5, 0.4], [0.85, 0.83, 0.78], [0.55, 0.3, 0.15]];
 /** An "echo" rind takes a muted colour from the stone's own colour class (nodule.rind
@@ -135,8 +158,7 @@ export function rindLook(id: string, summary: string): RindLook {
     return (h >>> 0) / 4294967296;
   };
   const pitsDraw = u();
-  const pits = pitsDraw < 0.4 ? 0.25 : pitsDraw < 0.75 ? 0.45 : 0.85; // light, as before, heavy
-  const scale = 0.6 * Math.pow(1.6 / 0.6, u()); // 0.6..1.6, even in log
+  const scaleDraw = u();
   let pick = u(), k = 0;
   while (k < PATINAS.length - 1 && pick >= PATINAS[k]![0]) pick -= PATINAS[k++]![0];
   const [, colour, [lo, hi]] = PATINAS[k]!;
@@ -152,17 +174,31 @@ export function rindLook(id: string, summary: string): RindLook {
   const worn = style === "crust" ? 9 : style === "partly worn" ? 0.5 + 0.1 * w : 0.36 + 0.1 * w;
   const cap = style === "partly worn" && c < 0.5 ? 0.15 + 0.3 * u() : 0;
   const sparkle = style !== "mostly worn" && u() < 0.15 ? 0.6 + 0.6 * u() : 0;
-  const relief = 0.2 + 0.4 * u();
+  const reliefDraw = u();
   const speck: [number, number, number, number] = u() < 0.25 ? [...SPECKS[Math.floor(u() * SPECKS.length)]!, 0.5 + 0.5 * u()] : [0, 0, 0, 0];
   let crust: [number, number, number] | null = null;
   if (/\becho rind\b/.test(summary)) crust = ECHO[summary.split(", ")[2] ?? ""] ?? null;
-  else if (where !== "egg" && !/\brind\b/.test(summary)) {
-    let q = u(), j = 0;
-    while (j < CRUSTS.length - 1 && q >= CRUSTS[j]![0]) q -= CRUSTS[j++]![0];
-    crust = CRUSTS[j]![1];
+  else if (where !== "egg" && !/\brind\b/.test(summary)) crust = pickShare(CRUSTS, u());
+  // the crust's texture sets scale, relief and pits within its ranges (from the draws
+  // above); eggs keep the earlier formulas
+  // the texture's own draw, from the number alone: no other draw shifts it
+  let th = 2166136261;
+  for (const ch of `${id}#texture`) th = Math.imul(th ^ ch.charCodeAt(0), 16777619);
+  th = Math.imul(th ^ (th >>> 15), 2246822507);
+  th = Math.imul(th ^ (th >>> 13), 3266489909);
+  const textureDraw = ((th ^ (th >>> 16)) >>> 0) / 4294967296;
+  const texture = where === "egg" ? null : pickShare(TEXTURES, textureDraw);
+  let scale = 0.6 * Math.pow(1.6 / 0.6, scaleDraw); // 0.6..1.6, even in log
+  let relief = 0.2 + 0.4 * reliefDraw;
+  let pits = pitsDraw < 0.4 ? 0.25 : pitsDraw < 0.75 ? 0.45 : 0.85; // light, as before, heavy
+  if (texture) {
+    const t = TEXTURE_LOOK[texture];
+    scale = t.scale[0] * Math.pow(t.scale[1] / t.scale[0], scaleDraw); // even in log
+    relief = t.relief[0] + (t.relief[1] - t.relief[0]) * reliefDraw;
+    pits = t.pits[0] + (t.pits[1] - t.pits[0]) * pitsDraw;
   }
   const window = /\bwindow\b/.test(summary) ? 1 : 0;
-  return { pits, scale, patina: colour, patinaAmt, window, seed, style, worn, cap, sparkle, relief, speck, crust };
+  return { pits, scale, patina: colour, patinaAmt, window, seed, style, worn, cap, sparkle, relief, speck, crust, texture };
 }
 
 /** The outer skin's tint from a recipe summary (prototype's skinOf): its rind colour

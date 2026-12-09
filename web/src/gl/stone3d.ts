@@ -36,6 +36,7 @@ uniform float faceMix;      // 1 when the saw sits on the recipe's own cut
 uniform float sawGlow;      // the blade's line on the skin, while the stone is closed
 uniform sampler2D facePolish; // its polish masks: 255 polished, 128 matte, 0 neither (white when absent)
 uniform float glint;        // the studio window's strength: 0 at rest, 1 while the face moves
+uniform float pxH;          // the canvas's height in pixels
 
 // rotate v about unit axis a by angle t (Rodrigues)
 vec3 rot(vec3 v, vec3 a, float t) {
@@ -63,7 +64,11 @@ float fbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a
 
 // March one half. side = -1 keeps dot(p,n) <= cutD (half A), +1 keeps the rest (B).
 // Returns t of hit (or 1e9), kind: 1 = cut face, 2 = rind (outer surface).
-vec2 march(vec3 ro, vec3 rd, float side, out vec3 hitP) {
+// For the edges' anti-aliasing: edge is the most inside the ray came (the occupancy:
+// 0.5 on the rind it hits, the face's own on a face hit, below 0.5 on a miss), nearP
+// where a miss came closest and nearFace 1 when that was on the cut face's plane.
+vec2 march(vec3 ro, vec3 rd, float side, out vec3 hitP, out float edge, out vec3 nearP, out float nearFace) {
+  edge = 0.0; nearP = ro; nearFace = 0.0;
   vec2 tb = boxHit(ro, rd);
   if (tb.x > tb.y || tb.y < 0.0) return vec2(1e9, 0.0);
   float t = max(tb.x, 0.0);
@@ -78,19 +83,26 @@ vec2 march(vec3 ro, vec3 rd, float side, out vec3 hitP) {
   if (tKeep0 >= tKeep1) return vec2(1e9, 0.0);
   // the face first: a ray entering at the plane on solid ground hits the face there
   vec3 pp = ro + rd * tKeep0;
-  if (entersAtPlane && tKeep0 > tb.x && occ(pp) > 0.5) { hitP = pp; return vec2(tKeep0, 1.0); }
+  if (entersAtPlane && tKeep0 > tb.x) {
+    float o = occ(pp);
+    edge = o; nearP = pp; nearFace = 1.0;
+    if (o > 0.5) { hitP = pp; return vec2(tKeep0, 1.0); }
+  }
   float stepL = 0.5 / max(dims.x, max(dims.y, dims.z));
   float prev = tKeep0;
   for (int i = 0; i < 1400; i++) {
     float tt = tKeep0 + float(i) * stepL;
     if (tt > tKeep1) break;
     vec3 p = ro + rd * tt;
-    if (occ(p) > 0.5) {
+    float o = occ(p);
+    if (o > 0.5) {
       float a = prev, b = tt;
       for (int k = 0; k < 6; k++) { float m = 0.5 * (a + b); if (occ(ro + rd * m) > 0.5) b = m; else a = m; }
       hitP = ro + rd * b;
+      edge = 0.5;
       return vec2(b, 2.0);
     }
+    if (o > edge) { edge = o; nearP = p; nearFace = 0.0; }
     prev = tt;
   }
   return vec2(1e9, 0.0);
@@ -101,6 +113,18 @@ vec3 grad(vec3 p) {
   return vec3(occ(p + vec3(e.x,0,0)) - occ(p - vec3(e.x,0,0)),
               occ(p + vec3(0,e.y,0)) - occ(p - vec3(0,e.y,0)),
               occ(p + vec3(0,0,e.z)) - occ(p - vec3(0,0,e.z)));
+}
+
+// How much of a pixel a ray that missed covers: its distance from the surface (the
+// occupancy short of 0.5 over its gradient at the closest point, edge from march) over
+// the pixel's size at t. No screen derivatives (undefined in branches; also slow to compile).
+float cover(float edge, vec3 p, float t) {
+  if (edge < 0.02) return 0.0;
+  vec3 span = 5.0 / dims * 2.0 * box;
+  float g = length(grad(p) / span);
+  float d = (0.5 - edge) / max(g, 1e-3);
+  float px = 2.0 * aspect.y * t / pxH;
+  return clamp(1.0 - d / px, 0.0, 1.0);
 }
 
 vec3 srgb2lin(vec3 c) { return pow(c, vec3(2.2)); }
@@ -153,12 +177,19 @@ vec3 studio(vec3 pw, vec3 rd, vec3 nw, float pol, float mat) {
 // p, n: the face point and normal in the half's own frame, for the volume; pw, rw, nw:
 // the point, the ray and the normal in world space (half B's turned by the opening),
 // for the studio.
-vec3 shadeFace(vec3 p, vec3 n, vec3 pw, vec3 rw, vec3 nw) {
+// t: the ray's length to p, for the renders' mip level (set here, not from screen
+// derivatives, which are undefined in the branches that call this).
+vec3 shadeFace(vec3 p, vec3 n, vec3 pw, vec3 rw, vec3 nw, float t) {
   vec3 c = srgb2lin(texture(vol, tc(p)).rgb);
   vec3 tcp = tc(p);
   vec2 ruv = vec2(tcp.x * faceMap.x + faceMap.y, tcp.y * faceMap.z + faceMap.w);
-  vec3 rLook = srgb2lin(texture(faceLook, ruv).rgb);
-  vec3 rLit = srgb2lin(texture(faceLit, ruv).rgb);
+  // one pixel's footprint on the face (object units), in render texels
+  float foot = 2.0 * aspect.y * t / pxH / max(abs(dot(rw, nw)), 0.25);
+  vec2 ts = vec2(textureSize(faceLook, 0));
+  float texels = foot * max(ts.x * abs(faceMap.x) / (2.0 * box.x), ts.y * abs(faceMap.z) / (2.0 * box.y));
+  float lod = log2(max(texels, 1.0));
+  vec3 rLook = srgb2lin(textureLod(faceLook, ruv, lod).rgb);
+  vec3 rLit = srgb2lin(textureLod(faceLit, ruv, lod).rgb);
   float tr = texture(trans, tc(p)).r;
   vec3 L = normalize(vec3(-0.4, 0.8, 0.6));
   vec3 refl = c * (0.82 + 0.18 * max(dot(n, L), 0.0));
@@ -204,30 +235,46 @@ void main() {
   vec3 rd = normalize((invView * vec4(q, -1.0, 0.0)).xyz);
 
   // half A in place
-  vec3 pA; vec2 hA = march(ro, rd, -1.0, pA);
+  vec3 pA, nA; float eA, fA;
+  vec2 hA = march(ro, rd, -1.0, pA, eA, nA, fA);
   // half B: the ray in B's own frame (undo the opening rotation)
   vec3 roB = rot(ro - hingeP, hingeA, -openA) + hingeP;
   vec3 rdB = rot(rd, hingeA, -openA);
-  vec3 pB; vec2 hB = march(roB, rdB, 1.0, pB);
+  vec3 pB, nB; float eB, fB;
+  vec2 hB = march(roB, rdB, 1.0, pB, eB, nB, fB);
 
-  vec3 col;
-  float alpha = 1.0;
-  if (hA.x >= 1e8 && hB.x >= 1e8) {
-    col = vec3(0.0); alpha = 0.0;
-  } else if (hA.x <= hB.x) {
-    col = hA.y == 1.0 ? shadeFace(pA, nrm, pA, rd, nrm) : shadeRind(pA, rd);
-  } else if (hB.y == 1.0) {
-    // half B's face in world space: turned back by the opening
-    vec3 nB = rot(-nrm, hingeA, openA);
-    vec3 pBw = rot(pB - hingeP, hingeA, openA) + hingeP;
-    col = shadeFace(pB, -nrm, pBw, rd, nB);
-  } else {
-    col = shadeRind(pB, rdB);
+  // The edges' anti-aliasing (the canvas is drawn below the screen's resolution, so a
+  // hard hit-or-miss edge shows as steps): a ray that misses a half within a pixel of
+  // it covers part of the pixel, by its distance from the surface over the pixel's
+  // size there, and takes the colour of the point it passed closest.
+  bool hitA = hA.x < 1e8, hitB = hB.x < 1e8;
+  float tA = hitA ? hA.x : dot(nA - ro, rd), tB = hitB ? hB.x : dot(nB - roB, rdB);
+  float aA = hitA ? 1.0 : cover(eA, nA, tA);
+  float aB = hitB ? 1.0 : cover(eB, nB, tB);
+  vec3 qA = hitA ? pA : nA, qB = hitB ? pB : nB;
+  bool faceA = hitA ? hA.y == 1.0 : fA > 0.5;
+  bool faceB = hitB ? hB.y == 1.0 : fB > 0.5;
+
+  // the nearer half over the farther
+  bool aFirst = tA <= tB;
+  vec3 cA = vec3(0.0), cB = vec3(0.0);
+  if (aA > 0.0 && (aFirst || aB < 1.0)) cA = faceA ? shadeFace(qA, nrm, qA, rd, nrm, tA) : shadeRind(qA, rd);
+  if (aB > 0.0 && (!aFirst || aA < 1.0)) {
+    if (faceB) {
+      // half B's face in world space: turned back by the opening
+      vec3 nw = rot(-nrm, hingeA, openA);
+      vec3 pw = rot(qB - hingeP, hingeA, openA) + hingeP;
+      cB = shadeFace(qB, -nrm, pw, rd, nw, tB);
+    } else cB = shadeRind(qB, rdB);
   }
-  outColor = vec4(lin2srgb(col), alpha);
+  float a1 = aFirst ? aA : aB, a2 = (aFirst ? aB : aA) * (1.0 - a1);
+  vec3 col = (aFirst ? cA : cB) * a1 + (aFirst ? cB : cA) * a2;
+  float alpha = a1 + a2;
+  outColor = vec4(lin2srgb(alpha > 0.0 ? col / alpha : col), alpha);
 }`;
 
 import { glintStep, poseRate, type Pose } from "./glint";
+import { resStart, resStep, RES_WINDOW } from "./res";
 
 type Vec3 = [number, number, number];
 
@@ -284,6 +331,21 @@ const loadImage = (src: string): Promise<HTMLImageElement> =>
     im.src = src;
   });
 
+let gl2: boolean | null = null;
+/** Whether this browser can draw the 3D view (WebGL2; some turn it off or block it). */
+export function canDraw3d(): boolean {
+  if (gl2 === null) {
+    try {
+      const g = document.createElement("canvas").getContext("webgl2");
+      gl2 = Boolean(g);
+      g?.getExtension("WEBGL_lose_context")?.loseContext();
+    } catch {
+      gl2 = false;
+    }
+  }
+  return gl2;
+}
+
 /** A stone's volume: `${base}.json`, `.rgba.gz`, `.t.gz` and its rendered faces. */
 export async function loadVolume(base: string): Promise<Volume> {
   const r = await fetch(`${base}.json`);
@@ -306,7 +368,7 @@ export async function loadVolume(base: string): Promise<Volume> {
 }
 
 const UNIFORMS = ["vol", "trans", "box", "dims", "invView", "aspect", "nrm", "cutD", "openA", "hingeP", "hingeA", "light", "time",
-  "rindTint", "shift", "faceLook", "faceLit", "faceMap", "faceMix", "sawGlow", "facePolish", "glint"] as const;
+  "rindTint", "shift", "faceLook", "faceLit", "faceMap", "faceMix", "sawGlow", "facePolish", "glint", "pxH"] as const;
 type Uniform = (typeof UNIFORMS)[number];
 
 export class StoneView {
@@ -329,7 +391,8 @@ export class StoneView {
   touched = false;
   faceMix = 0;
   sawOn = 1;
-  quality = 0.85;
+  /** Canvas pixels per CSS pixel (res.ts): steps down while frames are slow. */
+  res = resStart(window.devicePixelRatio || 1);
   glint = 0; // the window glint's level (glint.ts)
   onframe: ((v: StoneView) => void) | null = null;
   private gl: WebGL2RenderingContext;
@@ -342,6 +405,7 @@ export class StoneView {
   private reduced = matchMedia("(prefers-reduced-motion: reduce)");
   private running = true;
   private last: number | null = null;
+  private slow = { n: 0, ms: 0 }; // the frames measured for res
   private t0 = performance.now();
   private off: (() => void)[] = [];
 
@@ -425,14 +489,17 @@ export class StoneView {
     else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array(mask ? [255, 255, 255] : [0, 0, 0]));
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    // the renders get mip levels (the face is often drawn smaller than they are; the
+    // shader picks the level); the masks' codes are never blended across levels
+    if (!mask) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mask ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
   resize(): void {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5) * this.quality;
+    const dpr = this.res;
     const r = this.canvas.getBoundingClientRect();
     this.canvas.width = Math.max(2, Math.round(r.width * dpr));
     this.canvas.height = Math.max(2, Math.round(r.height * dpr));
@@ -475,8 +542,10 @@ export class StoneView {
 
   private frame(now: number): void {
     const gl = this.gl;
-    const dt = Math.min(0.05, (now - (this.last ?? now)) / 1000);
+    const raw = now - (this.last ?? now);
+    const dt = Math.min(0.05, raw / 1000);
     this.last = now;
+    this.measure(raw);
     if (this.spin) this.yaw += dt * 0.12;
     const ease = 1 - Math.exp(-dt * 3.2);
     this.open += (this.openTarget - this.open) * ease;
@@ -486,10 +555,13 @@ export class StoneView {
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     const hingeX = this.box[0] * 1.04;
     const target: Vec3 = [this.open * hingeX, 0, 0]; // keep the opened pair centred
-    // fit the (opened) stone to narrow screens: phones in portrait
+    // fit the stone to narrow screens (phones in portrait): back off until the whole
+    // stone (about 1.05 wide) or the opened pair (about 2) fits the width; 0.8 is the
+    // pair's old fit on a phone, which the closed stone now shares (it was framed at
+    // about 125 % of the width, over the controls)
     const aspect = this.canvas.width / this.canvas.height;
-    const fit = Math.max(1, (1.05 + 0.95 * this.open) / Math.max(aspect, 0.3));
-    const dist = this.dist * (1 + 0.6 * this.open) * (aspect < 1.2 ? fit * 0.5 : 1);
+    const fit = (0.8 * (1.05 + 0.95 * this.open)) / Math.max(aspect, 0.3);
+    const dist = this.dist * Math.max(1 + 0.6 * this.open, fit);
     const eye: Vec3 = [target[0] + dist * sy * cp, target[1] + dist * sp, target[2] + dist * cy * cp];
     const f = normalize([target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]]);
     const r = normalize(cross(f, [0, 1, 0]));
@@ -526,8 +598,28 @@ export class StoneView {
     this.pose = pose;
     this.glint = glintStep(this.glint, rate, dt, this.reduced.matches || !this.hasPolish);
     gl.uniform1f(this.u.glint, this.glint);
+    gl.uniform1f(this.u.pxH, this.canvas.height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     this.onframe?.(this);
+  }
+
+  /** Steps the resolution down after RES_WINDOW slow frames, measured only while the
+   * stone is not opening or closing (never resized mid-movement). */
+  private measure(ms: number): void {
+    // a pause (a hidden tab, a long task) is not the view drawing slowly
+    if (ms <= 0 || ms > 1000 || Math.abs(this.open - this.openTarget) > 0.005) {
+      this.slow = { n: 0, ms: 0 };
+      return;
+    }
+    this.slow.n++;
+    this.slow.ms += ms;
+    if (this.slow.n < RES_WINDOW) return;
+    const next = resStep(this.res, window.devicePixelRatio || 1, this.slow.ms / this.slow.n);
+    this.slow = { n: 0, ms: 0 };
+    if (next < this.res) {
+      this.res = next;
+      this.resize();
+    }
   }
 
   destroy(): void {

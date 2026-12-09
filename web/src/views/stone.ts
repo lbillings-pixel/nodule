@@ -4,7 +4,7 @@
 import { asset, cabinet, skinOf, withVolumes } from "../data/catalogue";
 import { drawer, session } from "../data/drawer";
 import { catalogueNo, describe, esc, plain, type GalleryStone, type MadeStone } from "../data/stones";
-import { StoneView, loadVolume } from "../gl/stone3d";
+import { StoneView, canDraw3d, loadVolume } from "../gl/stone3d";
 import { $, bindSwitch, onLeave, params, switchHTML } from "../ui/dom";
 import { drawnMark } from "../ui/marks";
 import { bindRail, railHTML } from "../ui/rail";
@@ -29,7 +29,11 @@ function facts(rows: [string, string][]): string {
   return `<dl class="facts reveal" style="animation-delay:.25s">${rows.map(([k, v]) => `<dt class="eyebrow">${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
 }
 
-function gallery(s: GalleryStone, hasVol: boolean): HTMLElement {
+const NO_3D = `<span class="eyebrow" style="color:var(--ash-2)">3D cut view: this browser cannot draw it (WebGL 2 is off)</span>`;
+const NOT_DRAWN = `<span class="eyebrow" style="color:var(--ash-2)">3D cut view: could not be drawn here</span>`;
+
+function gallery(s: GalleryStone, built: boolean): HTMLElement {
+  const hasVol = built && canDraw3d();
   const el = document.createElement("section");
   el.className = "folio";
   el.dataset.light = "0";
@@ -44,7 +48,7 @@ function gallery(s: GalleryStone, hasVol: boolean): HTMLElement {
       <div class="controls">
         ${switchHTML("slight")}
         <span style="display:flex;gap:10px">
-        ${hasVol ? `<button class="btn" id="openit" hidden>Close the stone</button><button class="btn" id="cutit">Saw it again <span class="arrow">→</span></button>` : `<span class="eyebrow" style="color:var(--ash-2)">3D cut view: not built for this stone yet</span>`}
+        ${hasVol ? `<button class="btn" id="openit" hidden>Close the stone</button><button class="btn" id="cutit">Saw it again <span class="arrow">→</span></button>` : built ? NO_3D : `<span class="eyebrow" style="color:var(--ash-2)">3D cut view: not built for this stone yet</span>`}
         </span>
       </div>
     </div>
@@ -75,13 +79,21 @@ function gallery(s: GalleryStone, hasVol: boolean): HTMLElement {
         openit.hidden = true;
         return;
       }
-      el.dataset.mode = "cut";
-      cutit.textContent = "Back to the rendered face";
-      openit.hidden = false;
+      // the cut view only once it can be drawn: on a failure the face stays, with a note
       if (!sv) {
-        const vol = await loadVolume(asset(`vol/${s.id}`));
-        if (!el.isConnected) return;
-        sv = new StoneView($<HTMLCanvasElement>(".stage canvas", el)!, vol, { yaw: 0.35, pitch: 0.4, dist: 2.2, spin: false, rindTint: skinOf(vol.meta.summary) });
+        cutit.disabled = true;
+        try {
+          const vol = await loadVolume(asset(`vol/${s.id}`));
+          if (!el.isConnected) return;
+          sv = new StoneView($<HTMLCanvasElement>(".stage canvas", el)!, vol, { yaw: 0.35, pitch: 0.4, dist: 2.2, spin: false, rindTint: skinOf(vol.meta.summary) });
+        } catch (e) {
+          console.warn(e);
+          cutit.insertAdjacentHTML("afterend", NOT_DRAWN);
+          cutit.remove();
+          openit.remove();
+          return;
+        }
+        cutit.disabled = false;
         sv.lightTarget = Number(el.dataset.light);
         sv.openTarget = 1;
         bindRail(el, sv);
@@ -97,6 +109,9 @@ function gallery(s: GalleryStone, hasVol: boolean): HTMLElement {
           openit.textContent = sv.openTarget > 0.5 ? "Close the stone" : "Open the stone";
         });
       }
+      el.dataset.mode = "cut";
+      cutit.textContent = "Back to the rendered face";
+      openit.hidden = false;
     });
     if (params().get("still") === "cut") setTimeout(() => cutit.click(), 50);
   }

@@ -1,7 +1,7 @@
 // The threshold: one drawn stone in 3D, sawn open as you arrive.
 import { asset, cabinet, skinOf } from "../data/catalogue";
 import { catalogueNo, esc } from "../data/stones";
-import { StoneView, loadVolume } from "../gl/stone3d";
+import { StoneView, canDraw3d, loadVolume } from "../gl/stone3d";
 import { $, bindSwitch, onLeave, params, switchHTML } from "../ui/dom";
 import { emblem } from "../ui/marks";
 import { bindRail, railHTML } from "../ui/rail";
@@ -59,17 +59,44 @@ export async function threshold(): Promise<HTMLElement> {
       <span class="meta">Drawn, not found</span>
       <span class="meta" id="facenote" style="margin-top:4px"></span>
     </div>`;
-  void start(el, hero?.summary ?? "");
+  void start(el, hero?.summary ?? "", hero?.look);
   return el;
 }
 
-async function start(el: HTMLElement, summary: string): Promise<void> {
+/** Without the 3D view (no WebGL2, or its stone failed to load): the stone's rendered
+ * face as a still picture, and no controls for a view that is not there. */
+function still3d(el: HTMLElement, look: string | undefined): void {
+  $("#loader", el)?.classList.add("done");
+  el.classList.add("no3d");
+  if (!look) return;
+  const img = document.createElement("img");
+  img.className = "still-stone";
+  img.alt = "A drawn agate, sawn open: the rendered face of its cut";
+  img.src = asset(look);
+  $(".halo", el)?.before(img);
+}
+
+/** On narrow screens the stone stands between the controls and the title: centred in
+ * that gap and, on short phones, smaller (the gap is about 0.42 of a tall phone's
+ * height, where the stone keeps its size). Effective, by eye. */
+function placeOnPhone(el: HTMLElement, sv: StoneView): void {
+  if (innerWidth > 900) return;
+  const box = el.getBoundingClientRect();
+  const top = ($(".console", el)?.getBoundingClientRect().bottom ?? box.top) - box.top;
+  const bottom = ($(".title", el)?.getBoundingClientRect().top ?? box.bottom) - box.top;
+  const gap = Math.max(1, bottom - top);
+  sv.shift = [0, 1 - (top + bottom) / box.height];
+  sv.scale = 0.6 * Math.min(1, gap / (0.42 * box.height));
+}
+
+async function start(el: HTMLElement, summary: string, look: string | undefined): Promise<void> {
+  if (!canDraw3d()) return still3d(el, look);
   let vol;
   try {
     vol = await loadVolume(asset(`vol/${HERO}`));
   } catch (e) {
     console.warn(e);
-    $("#loader", el)?.classList.add("done");
+    still3d(el, look);
     return;
   }
   if (!el.isConnected) return;
@@ -81,9 +108,14 @@ async function start(el: HTMLElement, summary: string): Promise<void> {
     sv = new StoneView(canvas, vol, { yaw: 0, pitch: 0.42, dist: 2.3, scale: 0.6, shift: wide ? [0.38, -0.04] : [0, 0.38], rindTint: skinOf(vol.meta.summary || summary) });
   } catch (e) {
     console.warn(e);
+    still3d(el, look);
     return;
   }
   onLeave(() => sv.destroy());
+  placeOnPhone(el, sv);
+  const place = (): void => placeOnPhone(el, sv);
+  addEventListener("resize", place);
+  onLeave(() => removeEventListener("resize", place));
   const still = params().get("still");
   sv.spin = false;
   const rail = bindRail(el, sv);

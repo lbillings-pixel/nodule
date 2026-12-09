@@ -28,7 +28,9 @@ uniform vec3 hingeA;        // hinge direction (unit)
 uniform float light;        // 0 reflected light, 1 through light
 uniform float time;
 uniform vec3 rindTint;
-uniform float skinStone;    // 1: no rind (jasper, puddingstone): the outside shows the stone itself
+uniform float skinStone;    // 1: no rind: the outside shows the stone itself (catalogue.ts skinKind)
+uniform float frost;        // 1: through a frosted, water-worn skin (pebbles); 0: worn and unpolished
+uniform vec3 skinGain;      // the stand-in colours' tone matched to the render's, for an own outside
 uniform float weather;      // how worn that outside looks, 0..1 (effective)
 uniform vec2 shift;       // screen offset of the stone
 uniform sampler2D faceLook; // the Monte Carlo render of the recipe's own cut
@@ -216,10 +218,18 @@ vec3 shadeRind(vec3 p, vec3 rd) {
   // worn, finely pitted. An illustration; strength weather (effective). Blended, not
   // branched: a branch here cost 1.5 s of shader compile on a cold first load.
   vec3 vox = 2.0 * box / dims;
-  vec3 s = srgb2lin(texture(vol, tc(p + normalize(g + 1e-6) * 2.0 * vox)).rgb);
+  vec3 s = srgb2lin(texture(vol, tc(p + normalize(g + 1e-6) * 2.0 * vox)).rgb) * skinGain;
   float lum = dot(s, vec3(0.2126, 0.7152, 0.0722));
   vec3 worn = mix(s, vec3(lum), 0.3) * 0.85 + 0.06 * vec3(0.95, 0.9, 0.84);
   vec3 own = mix(s, worn, weather) * (1.0 + 0.3 * weather * (bump - 0.5)) * (1.0 - 0.35 * weather * pits);
+  // frosted (a water-worn pebble of translucent stone): its colour under a thin veil,
+  // fine-grained, hardly pitted (effective, by eye). Translucent: the colour seen is the
+  // body's, from deeper in, not the paler rim's.
+  vec3 gin = normalize(g + 1e-6) * vox;
+  vec3 deep = srgb2lin(texture(vol, tc(p + gin * 12.0)).rgb) * skinGain; // one sample, mid-depth
+  vec3 veil = mix(deep, vec3(dot(deep, vec3(0.2126, 0.7152, 0.0722))), 0.1) + 0.012 * vec3(0.96, 0.94, 0.9); // in linear light: a little lifts dark reds a lot
+  vec3 frosted = veil * (1.0 + 0.12 * (bump - 0.5)); // reuses the bump: an fbm of its own cost 0.7 s of shader compile
+  own = mix(own, frosted, frost);
   c = mix(c, own, skinStone);
   float amb = mix(0.12, 0.3, skinStone), dfk = mix(0.95, 0.75, skinStone);
   vec3 L = normalize(vec3(-0.4, 0.8, 0.6));
@@ -278,6 +288,7 @@ void main() {
 }`;
 
 import { resStart, resStep, RES_SETTLE, RES_WINDOW } from "./res";
+import type { Skin } from "../data/catalogue";
 
 type Vec3 = [number, number, number];
 
@@ -302,8 +313,8 @@ export interface ViewOptions {
   dist?: number;
   spin?: boolean;
   rindTint?: Vec3;
-  /** no rind: the outside shows the stone's own colours (bedded stones, skinShows()) */
-  ownSkin?: boolean;
+  /** the outside: illustrated rind, or the stone's own colours (catalogue.ts skinKind) */
+  skin?: Skin;
   scale?: number;
   shift?: [number, number];
 }
@@ -352,6 +363,42 @@ export function canDraw3d(): boolean {
 }
 
 /** A stone's volume: `${base}.json`, `.rgba.gz`, `.t.gz` and its rendered faces. */
+/** Per channel, the render's mean colour over the stand-in colours' mean, both in linear
+ * light, sampled together at the cut slice's solid voxels (through face_map, as the
+ * shader maps them). An own outside (skinKind "worn" or "frosted") is drawn in the
+ * stand-in colours times this, so it carries the render's tone (the stand-ins run off
+ * it, e.g. a pale grey-pink for an orange carnelian). 1 without a render. Effective. */
+export function toneGain(v: Volume): Vec3 {
+  const fm = v.meta.face_map;
+  const img = v.faces?.look;
+  if (!fm || !img || !img.naturalWidth) return [1, 1, 1];
+  const W = 256, H = Math.max(1, Math.round((256 * img.naturalHeight) / img.naturalWidth));
+  const cv = document.createElement("canvas");
+  cv.width = W;
+  cv.height = H;
+  const cx = cv.getContext("2d", { willReadFrequently: true });
+  if (!cx) return [1, 1, 1];
+  cx.drawImage(img, 0, 0, W, H);
+  const px = cx.getImageData(0, 0, W, H).data;
+  const lin = (c: number): number => (c / 255) ** 2.2;
+  const [nx, ny] = v.meta.dims;
+  const z = v.meta.cut_index;
+  const a = [0, 0, 0], b = [0, 0, 0];
+  for (let y = 0; y < ny; y += 2)
+    for (let x = 0; x < nx; x += 2) {
+      const i = ((z * ny + y) * nx + x) * 4;
+      if (v.rgba[i + 3]! < 128) continue;
+      const u = ((x + 0.5) / nx) * fm[0] + fm[1], t = ((y + 0.5) / ny) * fm[2] + fm[3];
+      if (u < 0 || u > 1 || t < 0 || t > 1) continue;
+      const j = (Math.min(H - 1, Math.floor((1 - t) * H)) * W + Math.min(W - 1, Math.floor(u * W))) * 4;
+      for (let k = 0; k < 3; k++) {
+        a[k]! += lin(px[j + k]!);
+        b[k]! += lin(v.rgba[i + k]!);
+      }
+    }
+  return [0, 1, 2].map((k) => (b[k]! > 0 ? Math.min(3, Math.max(0.33, a[k]! / b[k]!)) : 1)) as Vec3;
+}
+
 export async function loadVolume(base: string): Promise<Volume> {
   const r = await fetch(`${base}.json`);
   if (!r.ok) throw new Error(`${base}.json: ${r.status}`);
@@ -373,7 +420,7 @@ export async function loadVolume(base: string): Promise<Volume> {
 }
 
 const UNIFORMS = ["vol", "trans", "box", "dims", "invView", "aspect", "nrm", "cutD", "openA", "hingeP", "hingeA", "light", "time",
-  "rindTint", "skinStone", "weather", "shift", "faceLook", "faceLit", "faceMap", "faceMix", "sawGlow", "facePolish", "pxH"] as const;
+  "rindTint", "skinStone", "frost", "skinGain", "weather", "shift", "faceLook", "faceLit", "faceMap", "faceMix", "sawGlow", "facePolish", "pxH"] as const;
 type Uniform = (typeof UNIFORMS)[number];
 
 export class StoneView {
@@ -391,7 +438,7 @@ export class StoneView {
   lightTarget = 0;
   spin: boolean;
   rindTint: Vec3;
-  ownSkin: boolean;
+  skin: Skin;
   /** how worn an own-skin outside looks, 0..1 (effective; chosen by eye) */
   weather = 0.5;
   scale: number;
@@ -454,6 +501,7 @@ export class StoneView {
     this.tex2d(3, volume.faces?.lit);
     gl.uniform1i(this.u.facePolish, 4);
     this.tex2d(4, volume.faces?.polish ?? undefined, true);
+    gl.uniform3fv(this.u.skinGain, toneGain(volume));
 
     this.yaw = opts.yaw ?? -0.55;
     this.pitch = opts.pitch ?? 0.42;
@@ -461,7 +509,7 @@ export class StoneView {
     this.cut0 = ((volume.meta.cut_index + 0.5) / nz - 0.5) * 2 * this.box[2];
     this.spin = opts.spin ?? true;
     this.rindTint = opts.rindTint ?? [0.46, 0.4, 0.34];
-    this.ownSkin = opts.ownSkin ?? false;
+    this.skin = opts.skin ?? "rind";
     this.scale = opts.scale ?? 0.62;
     this.shift = opts.shift ?? [0, 0];
     this.bindInput();
@@ -659,7 +707,8 @@ export class StoneView {
     gl.uniform1f(this.u.light, this.light);
     gl.uniform1f(this.u.time, (now - this.t0) / 1000);
     gl.uniform3fv(this.u.rindTint, this.rindTint);
-    gl.uniform1f(this.u.skinStone, this.ownSkin ? 1 : 0);
+    gl.uniform1f(this.u.skinStone, this.skin === "rind" ? 0 : 1);
+    gl.uniform1f(this.u.frost, this.skin === "frosted" ? 1 : 0);
     gl.uniform1f(this.u.weather, this.weather);
     gl.uniform2fv(this.u.shift, this.shift);
     gl.uniform4fv(this.u.faceMap, this.faceMap);

@@ -38,12 +38,20 @@ export function withVolumes(): Promise<Set<string>> {
   return volumes;
 }
 
-/** Stones with no husk: jaspers and puddingstones (brecciated ones included) formed in
- * beds or as conglomerates, not as nodules with a rind (the owner, 2026-12-10), so
- * the 3D view shows their own colours on the outside. Agates, thunder eggs,
- * chalcedony, carnelian and sard keep an illustrated rind. */
-export function ownSkin(summary: string): boolean {
-  return !/^thunder-egg/.test(summary) && /\b(jasper|puddingstone)\b/.test(summary);
+/** The outside of a stone in the 3D view.
+ * - "worn": no husk. Jaspers and puddingstones (brecciated ones included) formed in beds
+ *   or as conglomerates, not as nodules with a rind (the owner, 2026-12-10), so their
+ *   own colours show outside, worn and unpolished. Banded jasper keeps a rind (owner).
+ * - "frosted": carnelian, sard and plain chalcedony pebbles show their colour through a
+ *   frosted, water-worn skin (owner, 2026-12-10).
+ * - "rind": everything else (agates, thunder eggs, the other chalcedony stones): the
+ *   illustrated rind. */
+export type Skin = "rind" | "worn" | "frosted";
+export function skinKind(summary: string): Skin {
+  if (/^thunder-egg/.test(summary) || /\bbanded jasper\b/.test(summary)) return "rind";
+  if (/\b(jasper|puddingstone)\b/.test(summary)) return "worn";
+  if (/^pebble\b/.test(summary) && /\b(carnelian|chalcedony)\b/.test(summary)) return "frosted";
+  return "rind";
 }
 
 /** The outer skin's tint from a recipe summary (prototype's skinOf): its rind colour

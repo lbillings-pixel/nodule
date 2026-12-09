@@ -1,25 +1,33 @@
-// The 3D view's outside: stones with no husk (jaspers, puddingstones) show their own
-// colours; nodular stones keep an illustrated rind. Negative controls: agates, a
-// thunder egg, plain chalcedony, carnelian and sard must keep the rind.
+// The 3D view's outside (catalogue.ts skinKind). Jaspers and puddingstones show their
+// own colours, worn; carnelian, sard and chalcedony pebbles show theirs through a
+// frosted skin. Negative controls: agates, a thunder egg, banded jasper (wall and flat
+// bands) and non-pebble chalcedony and carnelian keep the illustrated rind.
 import { describe, expect, it } from "vitest";
-import { ownSkin } from "../src/data/catalogue";
+import { skinKind } from "../src/data/catalogue";
 
-describe("ownSkin", () => {
+describe("skinKind", () => {
   it.each([
     ["irregular, solid, brown brecciated jasper, unbanded 0.02, angular pieces 6 mm, white cement"],
     ["prolate, solid, red puddingstone, unbanded 0.00, rough 0.06 mm, rounded and angular pieces 5 mm, grey cement"],
     ["irregular, solid, flint puddingstone, unbanded 0.05, rough 0.16 mm, flint pebbles 12 mm, yellowish sandy matrix"],
     ["prolate, solid, red jasper, unbanded 0.00, rough 0.06 mm"],
-    ["irregular, solid, red-white-grey banded jasper, wall bands, rough 0.16 mm, bands fading (39%), bands 2.97 mm"],
     ["irregular, solid, green jasper, unbanded 0.02, rough 0.17 mm"],
-  ])("shows its own stone outside: %s", (s) => expect(ownSkin(s)).toBe(true));
+  ])("worn, its own stone outside: %s", (s) => expect(skinKind(s)).toBe("worn"));
+
+  it.each([
+    ["pebble, solid, orange carnelian, unbanded 0.02"],
+    ["pebble, solid, sard carnelian, unbanded 0.02"],
+    ["pebble, solid, pale yellow carnelian, faint bands, bands 0.16 mm"],
+    ["pebble, solid, grey plain chalcedony, unbanded 0.01"],
+  ])("frosted, its own colour through the skin: %s", (s) => expect(skinKind(s)).toBe("frosted"));
 
   it.each([
     ["vesicle, solid, iron, crenulated, rough 0.17 mm, yellow-ochre rind 0.6 mm, bands 0.48 mm"],
     ["thunder-egg (sinuous), solid, onyx, rough 0.05 mm, dust lines+blobs, tube 2.8 mm, bands 0.54 mm"],
     ["prolate, quartz-lined 0.43, neutral, milk 0.79, graded 2.1 mm, crenulated, green moss C>0.2, sheath 0.7 mm"],
+    ["irregular, solid, red-white-grey banded jasper, wall bands, rough 0.16 mm, bands fading (39%), bands 2.97 mm"],
+    ["vesicle, solid, red-white banded jasper, flat bands, bands 1.2 mm"],
     ["prolate, solid, grey plain chalcedony, unbanded 0.01"],
-    ["pebble, solid, orange carnelian, unbanded 0.02"],
-    ["pebble, solid, sard carnelian, unbanded 0.02"],
-  ])("(control) keeps the illustrated rind: %s", (s) => expect(ownSkin(s)).toBe(false));
+    ["vesicle, solid, red carnelian, unbanded 0.02"],
+  ])("(control) keeps the illustrated rind: %s", (s) => expect(skinKind(s)).toBe("rind"));
 });

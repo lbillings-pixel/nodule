@@ -7,10 +7,26 @@ export const asset = (p: string): string => `${base}assets/${p}`;
 let stones: Promise<GalleryStone[]> | null = null;
 let volumes: Promise<Set<string>> | null = null;
 
+/** True when the cabinet's index could not be read (the views say so, rather than
+ * showing an empty cabinet); the next view asks again. */
+export let cabinetFailed = false;
+
 export function cabinet(): Promise<GalleryStone[]> {
   stones ??= fetch(asset("stones.json"))
-    .then((r) => (r.ok ? (r.json() as Promise<GalleryStone[]>) : []))
-    .catch(() => []);
+    .then((r) => {
+      if (!r.ok) throw new Error(`stones.json: ${r.status}`);
+      return r.json() as Promise<GalleryStone[]>;
+    })
+    .then((l) => {
+      cabinetFailed = false;
+      return l;
+    })
+    .catch((e: unknown) => {
+      console.warn(e);
+      cabinetFailed = true;
+      stones = null;
+      return [];
+    });
   return stones;
 }
 

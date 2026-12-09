@@ -390,6 +390,10 @@ export class StoneView {
   private faceMap: number[];
   private hasFace: boolean;
   private running = true;
+  /** drawing stopped: paused by the page, or the canvas is off screen (audit item 12) */
+  private asleep = false;
+  private onScreen = true;
+  private held = false;
   private last: number | null = null;
   private frames: number[] = []; // frame times measured for res
   private settle = RES_SETTLE; // frames still to skip (after a start or a resize)
@@ -446,12 +450,45 @@ export class StoneView {
     const onResize = (): void => this.resize();
     window.addEventListener("resize", onResize);
     this.off.push(() => window.removeEventListener("resize", onResize));
-    const loop = (now: number): void => {
+    this.loop = (now: number): void => {
       if (!this.running) return;
+      if (this.held || !this.onScreen) {
+        this.asleep = true; // no frames until wake()
+        this.last = null;
+        return;
+      }
       this.frame(now);
-      requestAnimationFrame(loop);
+      requestAnimationFrame(this.loop);
     };
-    requestAnimationFrame(loop);
+    requestAnimationFrame(this.loop);
+    // off screen (scrolled away, or display:none) draws nothing
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => {
+        this.onScreen = es.some((e) => e.isIntersecting);
+        this.wake();
+      });
+      io.observe(canvas);
+      this.off.push(() => io.disconnect());
+    }
+  }
+
+  private loop: (now: number) => void;
+
+  /** Hold the view still (no frames drawn) while the page hides it, e.g. behind the
+   * rendered face; false resumes. */
+  set paused(v: boolean) {
+    this.held = v;
+    this.wake();
+  }
+  get paused(): boolean {
+    return this.held;
+  }
+
+  private wake(): void {
+    if (this.asleep && this.running && !this.held && this.onScreen) {
+      this.asleep = false;
+      requestAnimationFrame(this.loop);
+    }
   }
 
   private tex(unit: number, internal: number, fmt: number, data: Uint8Array, nx: number, ny: number, nz: number): void {
@@ -525,6 +562,21 @@ export class StoneView {
     };
     c.addEventListener("pointerup", end);
     c.addEventListener("pointercancel", end);
+    // keys: arrows turn the stone, + and - bring it nearer or farther
+    if (!c.hasAttribute("tabindex")) c.tabIndex = 0;
+    c.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 0.35 : 0.12;
+      if (e.key === "ArrowLeft") this.yaw += step;
+      else if (e.key === "ArrowRight") this.yaw -= step;
+      else if (e.key === "ArrowUp") this.pitch = Math.max(-1.45, this.pitch - step);
+      else if (e.key === "ArrowDown") this.pitch = Math.min(1.45, this.pitch + step);
+      else if (e.key === "+" || e.key === "=") this.dist = Math.max(1.2, this.dist / 1.12);
+      else if (e.key === "-" || e.key === "_") this.dist = Math.min(4, this.dist * 1.12);
+      else return;
+      e.preventDefault();
+      this.spin = false;
+      this.touched = true;
+    });
     c.addEventListener(
       "wheel",
       (e) => {

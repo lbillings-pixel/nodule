@@ -1,5 +1,5 @@
 // The cabinet: every drawn stone, at true scale to one another.
-import { asset, cabinet as load } from "../data/catalogue";
+import { asset, cabinetFailed, cabinet as load } from "../data/catalogue";
 import { catalogueNo, esc, groupsOf } from "../data/stones";
 import { $, bindSwitch, switchHTML } from "../ui/dom";
 import { emblem } from "../ui/marks";
@@ -16,6 +16,17 @@ export async function cabinet(arg?: string): Promise<HTMLElement> {
   const shown = stones.filter((s) => filter === "all" || s.groups.includes(filter));
   const el = document.createElement("section");
   el.className = "page";
+  if (cabinetFailed) {
+    el.innerHTML = `
+      <div class="page-head"><div>
+        <div class="eyebrow reveal">The cabinet</div>
+        <h1 class="reveal" style="animation-delay:.1s;margin-top:16px">The cabinet<br>did not <em>open.</em></h1>
+        <p class="reveal" style="animation-delay:.2s">Its list of stones could not be fetched just now. Check your connection, then try again. You can still <a href="#/make">draw a stone</a>.</p>
+        <div class="reveal" style="animation-delay:.3s;margin-top:22px"><button class="btn primary" id="retry">Try again</button></div>
+      </div></div>`;
+    $("#retry", el)?.addEventListener("click", () => location.reload());
+    return el;
+  }
   el.innerHTML = `
     <div class="page-head">
       <div>

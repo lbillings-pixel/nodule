@@ -43,7 +43,7 @@ function gallery(s: GalleryStone, built: boolean): HTMLElement {
     <div class="stage">
       <img class="face look" src="${asset(s.look)}" alt="The cut face of ${esc(s.name)} in reflected light">
       <img class="face lit" src="${asset(s.lit)}" alt="A 3 mm slice of the same stone, lit from behind">
-      <canvas aria-label="The same stone in 3D. Drag to turn it."></canvas>
+      <canvas aria-label="The same stone in 3D. Drag, or use the arrow keys, to turn it."></canvas>
       ${hasVol ? `<div class="stage-rail">${railHTML()}</div>` : ""}
       <div class="stage-note meta" id="facenote"></div>
       <div class="controls">
@@ -78,6 +78,7 @@ function gallery(s: GalleryStone, built: boolean): HTMLElement {
         el.dataset.mode = "face";
         cutit.innerHTML = `Saw it again <span class="arrow">→</span>`;
         openit.hidden = true;
+        if (sv) sv.paused = true; // hidden behind the face: no frames (audit item 12)
         return;
       }
       // the cut view only once it can be drawn: on a failure the face stays, with a note
@@ -111,6 +112,7 @@ function gallery(s: GalleryStone, built: boolean): HTMLElement {
         });
       }
       el.dataset.mode = "cut";
+      sv.paused = false;
       cutit.textContent = "Back to the rendered face";
       openit.hidden = false;
     });

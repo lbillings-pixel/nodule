@@ -36,7 +36,7 @@ export async function threshold(): Promise<HTMLElement> {
   el.className = "threshold";
   el.dataset.light = "0";
   el.innerHTML = `
-    <canvas class="stone" aria-label="A drawn agate in 3D. Drag to turn it."></canvas>
+    <canvas class="stone" aria-label="A drawn agate in 3D. Drag, or use the arrow keys, to turn it."></canvas>
     <div class="halo"></div>
     <div class="loader" id="loader">${emblem(72)}<span class="eyebrow">Drawing the stone</span></div>
     <div class="title">
@@ -121,8 +121,11 @@ async function start(el: HTMLElement, summary: string, look: string | undefined)
   sv.spin = false;
   const rail = bindRail(el, sv);
   rail.set(0);
+  // reduced motion: the stone waits already open, and does not sway (audit item 9)
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // the opening: the saw passes through, the halves part
-  sv.cut = still ? 0 : sv.box[2] * 1.2;
+  sv.cut = still || calm ? 0 : sv.box[2] * 1.2;
+  if (calm && !still) sv.open = sv.openTarget = 1;
   if (still) {
     sv.open = sv.openTarget = still === "closed" ? 0 : 1;
     if (still === "lit") {
@@ -134,7 +137,7 @@ async function start(el: HTMLElement, summary: string, look: string | undefined)
   const t0 = performance.now();
   let chose = false; // the visitor opened or closed it with the button
   sv.onframe = () => {
-    if (still) return;
+    if (still || calm) return;
     const t = (performance.now() - t0) / 1000;
     if (t < 3.6) {
       const k = Math.min(1, Math.max(0, (t - 1.0) / 1.6));

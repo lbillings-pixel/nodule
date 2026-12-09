@@ -79,8 +79,12 @@ async function route(): Promise<void> {
   const view = $("#view")!;
   view.replaceChildren(out);
   if (!still()) window.scrollTo(0, 0);
-  if (document.activeElement && document.activeElement !== document.body) view.focus({ preventScroll: true });
+  // after the first view, focus moves to the new one (the link that had it is gone),
+  // so a keyboard or screen-reader visitor starts at the top of the page they chose
+  if (!firstRoute) view.focus({ preventScroll: true });
+  firstRoute = false;
 }
+let firstRoute = true;
 
 shell();
 addEventListener("error", (e) => report({ error: `window: ${e.message}` }));

@@ -55,11 +55,18 @@ export class Maker {
    * GB; ending the worker returns it at once; the next stone pays a restart, about 6 s). */
   idleMs = 60_000;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
-  /** A start that sends no word for this long is given up (Stalled). Effective, and
-   * generous: the longest silent part is Pyodide's own runtime, about 10 MB with no
-   * progress events, so 3 minutes allows a connection down to about 0.5 Mbit/s; a slow
-   * connection that keeps moving is never cut off. Packages each send a word. */
-  stallMs = 180_000;
+  /** A start that sends no word for this long is given up (Stalled). Effective. The
+   * worker sends a word as download bytes arrive (worker.ts wraps fetch), but Pyodide's
+   * packages arrive whole (no bytes seen until a file is complete, apparently its
+   * integrity check), so the longest silence is the largest package, scipy (13.9 MB):
+   * measured 29.4 s at 3 Mbit/s (2026-12-10, cold profile, throttled). 10 minutes
+   * allows a connection down to about 0.2 Mbit/s; anything slower is a stall. */
+  stallMs = 600_000;
+  /** the longest silence while the worker started, in seconds (for ?debug checks) */
+  maxSilenceS = 0;
+  private lastWord = 0;
+  /** when each word came while starting (seconds since the page opened; for ?debug checks) */
+  wordLog: number[] = [];
   private stallTimer: ReturnType<typeof setTimeout> | null = null;
 
   get booted(): boolean {
@@ -106,6 +113,10 @@ export class Maker {
 
   /** (Re)arm the stall watch while the worker starts; off once it is ready. */
   private watchStall(): void {
+    const now = performance.now();
+    if (this.lastWord) this.maxSilenceS = Math.max(this.maxSilenceS, (now - this.lastWord) / 1000);
+    if (this.wordLog.length < 2000) this.wordLog.push(Math.round(now) / 1000);
+    this.lastWord = now;
     if (this.stallTimer !== null) clearTimeout(this.stallTimer);
     this.stallTimer = null;
     if (!this.worker || this.stage === "ready") return;
@@ -171,6 +182,7 @@ export class Maker {
   }
 
   private stop(): void {
+    this.lastWord = 0;
     if (this.stallTimer !== null) clearTimeout(this.stallTimer);
     this.stallTimer = null;
     this.worker?.terminate();

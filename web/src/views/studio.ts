@@ -324,7 +324,7 @@ function explain(e: unknown): { plainText: string; detail: string } {
   const raw = String((e as Error)?.message ?? e);
   const detail = raw.length > 1200 ? `…${raw.slice(-1200)}` : raw;
   if (e instanceof Stalled)
-    return { plainText: "The drawing tools stopped arriving. Check your connection, then draw again: what already arrived is kept.", detail: "" };
+    return { plainText: "The drawing tools stopped arriving. Check your connection, then draw again: the files that finished arriving are kept.", detail: "" };
   if (/failed to fetch|networkerror|load failed|network error|err_internet|err_connection|could not load|failed to load/i.test(raw))
     return { plainText: "The drawing tools could not be downloaded. Check your connection, then draw again.", detail };
   if (/out of memory|memory access out of bounds|array buffer allocation failed/i.test(raw))

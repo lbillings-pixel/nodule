@@ -22,6 +22,33 @@ interface Pyodide {
 const post = (m: FromWorker): void => self.postMessage(m);
 let ready: Promise<Pyodide> | null = null;
 
+// The app's stall watch (client.ts) hears "alive" as bytes arrive, at most twice a
+// second: every download in this worker goes through fetch. Pyodide's runtime and the
+// generator stream (a word every half second while they move); its packages arrive
+// whole, so each is one word when it lands (measured; client.ts stallMs).
+let lastAlive = 0;
+const realFetch = self.fetch.bind(self);
+self.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const res = await realFetch(input, init);
+  post({ type: "alive" });
+  if (!res.body) return res;
+  const body = res.body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, out) {
+        const now = performance.now();
+        if (now - lastAlive > 500) {
+          lastAlive = now;
+          post({ type: "alive" });
+        }
+        out.enqueue(chunk);
+      },
+    }),
+  );
+  const copy = new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+  Object.defineProperty(copy, "url", { value: res.url }); // some loaders read it
+  return copy;
+};
+
 function downloads(): Download[] {
   return (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).map((e) => ({
     name: e.name,

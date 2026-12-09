@@ -617,11 +617,15 @@ fixing. The owner, 2026-12-09: fix the blockers, then all the items, and chose:
   still to record. A sheet of 9 stones (render; 3D at the render's cut; 2 mm off it, in
   the stand-in colours; closed) is in `runs/overnight-2026-12-09/e-sheet.png` (local).
   An apparent fault checked while making it, and *not* a fault: seen from above, the
-  opened halves' lower edges look cut flat. The view draws the stored cut slice
-  exactly (*verified*: the on-screen outline matches the slice's own outline in
-  height:width, 0.835 vs 0.832, and in the width of its lowest 5 %, 0.44 vs 0.43; no
-  undrawn pixel lies inside the stone). The flatter lower edge is the stone's own
-  outline, made to look flatter by the downward view (*plausible*).
+  opened halves' lower edges look cut flat. The view draws every point of the cut
+  plane that lies inside the stone (*certain* from the code: `march()` draws the face
+  wherever the ray meets the plane inside the box with occupancy over 0.5, and the
+  stone lies wholly in its box). *Verified* on A103-02: no undrawn pixel lies inside
+  the stone (pitch 0.3); the lowest 5 % of the outline spans 0.42-0.47 of its width at
+  four views, as an ellipse would (0.44), where a lost strip would give far more; the
+  stored slice is symmetric top to bottom. Why it reads flat is *plausible* only: from
+  above, the skin shows above the face and none below, and the level floor bands run
+  along the lower edge.
 - **F. A real-phone test** with the owner once the app is hosted.
 
 The blockers (2026-12-09 day) and the items (2026-12-09 night) as built, in a dozen

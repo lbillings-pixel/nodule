@@ -5,7 +5,7 @@ import {
   FAMILIES, catalogueNo, describe, duration, esc, formatId, parseId, plain, randomAddress, timeLeft,
   type Family, type MadeStone, type StoneAddress,
 } from "../data/stones";
-import { Cancelled, maker } from "../maker/client";
+import { Cancelled, Stalled, maker } from "../maker/client";
 import { inLibrary, libraryAddress, libraryStone, usesLibrary } from "../maker/library";
 
 /** A number outside the phone library: said plainly, not as an error. */
@@ -132,6 +132,10 @@ export async function studio(arg?: string): Promise<HTMLElement> {
   const newAddress = async (): Promise<StoneAddress> =>
     (lib ? await libraryAddress(family, random()) : null) ?? randomAddress(family, random(), random());
   if (lib && !pre) void newAddress().then(setAddress);
+  if (arg && !pre) {
+    hint.textContent = `“${decodeURIComponent(arg).slice(0, 40)}” is not a stone number, so here is a new one. A number looks like A48213·07.`;
+    hint.classList.add("bad");
+  }
   $("#dice", el)!.addEventListener("click", () => void newAddress().then(setAddress));
   el.querySelectorAll<HTMLButtonElement>(".choice button").forEach((b) =>
     b.addEventListener("click", () => {
@@ -205,6 +209,9 @@ export async function studio(arg?: string): Promise<HTMLElement> {
       });
       const wall = (performance.now() - t0) / 1000;
       session.set(stone.id, stone);
+      // the visitor left while a library stone was on its way: this page is gone, and
+      // the address bar now belongs to another (audit 2026-12-08, item 8)
+      if (!el.isConnected) return;
       report({ id: stone.id, png: stone.png, times: stone.times, summary: stone.summary, wall_s: wall, worker_s: seconds });
       done(stone, wall, seconds);
     } catch (e) {
@@ -216,8 +223,9 @@ export async function studio(arg?: string): Promise<HTMLElement> {
         label.textContent = e.message;
         stageNo.textContent = "";
       } else {
+        const { plainText, detail } = explain(e);
         error.hidden = false;
-        error.textContent = `Something went wrong while drawing this stone.\n${String((e as Error).message ?? e)}`;
+        error.innerHTML = `<p>${esc(plainText)}</p>${detail ? `<details><summary>Details</summary><pre>${esc(detail)}</pre></details>` : ""}`;
         label.textContent = "The stone could not be drawn.";
       }
       pct.textContent = "";
@@ -302,6 +310,19 @@ export async function studio(arg?: string): Promise<HTMLElement> {
   });
   if (params().has("go") && pre) queueMicrotask(() => void draw());
   return el;
+}
+
+/** A failure in plain words; the technical text (trimmed) for anyone who asks. */
+function explain(e: unknown): { plainText: string; detail: string } {
+  const raw = String((e as Error)?.message ?? e);
+  const detail = raw.length > 1200 ? `…${raw.slice(-1200)}` : raw;
+  if (e instanceof Stalled)
+    return { plainText: "The drawing tools stopped arriving. Check your connection, then draw again: what already arrived is kept.", detail: "" };
+  if (/failed to fetch|networkerror|load failed|network error|err_internet|err_connection|could not load|failed to load/i.test(raw))
+    return { plainText: "The drawing tools could not be downloaded. Check your connection, then draw again.", detail };
+  if (/out of memory|memory access out of bounds|array buffer allocation failed/i.test(raw))
+    return { plainText: "This device ran out of memory drawing the stone. Closing other tabs may help; a desktop draws every stone.", detail };
+  return { plainText: "Something went wrong while drawing this stone. Drawing it again may work; if not, try another number.", detail };
 }
 
 /** Local check runs only: send the result to the serving check script (tools/serve_check.py). */

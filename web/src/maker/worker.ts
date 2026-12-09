@@ -44,7 +44,7 @@ async function boot(generator: Generator): Promise<Pyodide> {
   };
   const py = await mod.loadPyodide({ indexURL: PYODIDE });
   post({ type: "stage", stage: "packages", seconds: lap() });
-  await py.loadPackage(PACKAGES, { messageCallback: () => {} });
+  await py.loadPackage(PACKAGES, { messageCallback: () => post({ type: "alive" }) });
   post({ type: "stage", stage: "source", seconds: lap() });
   // the compiled generator only if this Python reads its bytecode (else the source)
   const magic = String(py.runPython("import importlib.util; importlib.util.MAGIC_NUMBER.hex()"));

@@ -11,6 +11,14 @@ export class Cancelled extends Error {
   }
 }
 
+/** The worker's start stalled: no word from it (a stage, or a package arriving) for
+ * Maker.stallMs. Most likely a lost or very slow connection. */
+export class Stalled extends Error {
+  constructor() {
+    super("The drawing tools stopped arriving.");
+  }
+}
+
 export interface Progress {
   boot: BootStage | null;
   fraction: number | null; // through the stone itself, once booted
@@ -47,6 +55,12 @@ export class Maker {
    * GB; ending the worker returns it at once; the next stone pays a restart, about 6 s). */
   idleMs = 60_000;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
+  /** A start that sends no word for this long is given up (Stalled). Effective, and
+   * generous: the longest silent part is Pyodide's own runtime, about 10 MB with no
+   * progress events, so 3 minutes allows a connection down to about 0.5 Mbit/s; a slow
+   * connection that keeps moving is never cut off. Packages each send a word. */
+  stallMs = 180_000;
+  private stallTimer: ReturnType<typeof setTimeout> | null = null;
 
   get booted(): boolean {
     return this.stage === "ready";
@@ -68,6 +82,10 @@ export class Maker {
         // ?source keeps to the source zip (to compare start-up times)
         compiled: m.pyc && !params().has("source") ? { url: url(m.pyc.zip), magic: m.pyc.magic } : undefined,
       }));
+    // a failed fetch is not kept: the next stone asks again
+    this.generator.catch(() => {
+      this.generator = null;
+    });
     return this.generator;
   }
 
@@ -83,13 +101,26 @@ export class Maker {
     w.onmessage = (e: MessageEvent<FromWorker>) => this.receive(e.data);
     w.onerror = (e) => this.fail(new Error(e.message || "The stone maker stopped."));
     w.postMessage({ type: "boot", generator: gen });
+    this.watchStall();
+  }
+
+  /** (Re)arm the stall watch while the worker starts; off once it is ready. */
+  private watchStall(): void {
+    if (this.stallTimer !== null) clearTimeout(this.stallTimer);
+    this.stallTimer = null;
+    if (!this.worker || this.stage === "ready") return;
+    this.stallTimer = setTimeout(() => this.fail(new Stalled()), this.stallMs);
   }
 
   private receive(m: FromWorker): void {
     const p = this.pending;
     switch (m.type) {
+      case "alive":
+        this.watchStall();
+        return;
       case "stage":
         this.stage = m.stage;
+        this.watchStall();
         this.bootInfo.seconds[m.stage] = m.seconds;
         if (m.downloads) this.bootInfo.downloads = m.downloads;
         if (m.python) this.bootInfo.python = m.python;
@@ -140,6 +171,8 @@ export class Maker {
   }
 
   private stop(): void {
+    if (this.stallTimer !== null) clearTimeout(this.stallTimer);
+    this.stallTimer = null;
     this.worker?.terminate();
     this.worker = null;
     this.stage = null;

@@ -35,7 +35,9 @@ export type FromWorker =
   /** wasmBytes: the size of Pyodide's WebAssembly memory after the stone (it never
    * shrinks, so this is the worker's peak so far) */
   | { type: "done"; job: number; stone: MadeStone; seconds: number; wasmBytes?: number }
-  | { type: "error"; job: number | null; message: string };
+  | { type: "error"; job: number | null; message: string }
+  /** the worker is still starting (a package arrived): resets the app's stall watch */
+  | { type: "alive" };
 
 /** The labels shown while the worker starts (it can take a while on a first visit). */
 export const BOOT_LABELS: Record<BootStage, string> = {

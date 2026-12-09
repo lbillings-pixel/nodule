@@ -115,6 +115,7 @@ async function start(el: HTMLElement, summary: string, look: string | undefined)
   placeOnPhone(el, sv);
   const place = (): void => placeOnPhone(el, sv);
   addEventListener("resize", place);
+  void document.fonts?.ready.then(place); // the title's height changes as its fonts land
   onLeave(() => removeEventListener("resize", place));
   const still = params().get("still");
   sv.spin = false;

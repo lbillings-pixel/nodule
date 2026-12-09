@@ -5,7 +5,7 @@ requires-python = "==3.12.*"
 [[package]]
 name = "agatesim"
 version = "0.1.0"
-source = { git = "https://github.com/lbillings-pixel/agatesim?rev=bd9c57383b3085e10d21d9fb4d33694fb35e077f#bd9c57383b3085e10d21d9fb4d33694fb35e077f" }
+source = { git = "https://github.com/lbillings-pixel/agatesim?rev=c2f2190172fedf3a06f0881a01f534f15a6d329e#c2f2190172fedf3a06f0881a01f534f15a6d329e" }
 dependencies = [
     { name = "fastapi" },
     { name = "numba" },
@@ -319,8 +319,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "agatesim", git = "https://github.com/lbillings-pixel/agatesim?rev=bd9c57383b3085e10d21d9fb4d33694fb35e077f" },
-    { name = "agatesim", extras = ["gpu"], marker = "extra == 'gpu'", git = "https://github.com/lbillings-pixel/agatesim?rev=bd9c57383b3085e10d21d9fb4d33694fb35e077f" },
+    { name = "agatesim", git = "https://github.com/lbillings-pixel/agatesim?rev=c2f2190172fedf3a06f0881a01f534f15a6d329e" },
+    { name = "agatesim", extras = ["gpu"], marker = "extra == 'gpu'", git = "https://github.com/lbillings-pixel/agatesim?rev=c2f2190172fedf3a06f0881a01f534f15a6d329e" },
     { name = "numpy", specifier = ">=2.5.5" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "scipy", specifier = ">=1.18.1" },

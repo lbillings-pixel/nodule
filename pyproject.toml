@@ -22,7 +22,7 @@ gpu = [
 
 [tool.uv.sources]
 # agatesim is used as a library, pinned to a commit (ADR 0002).
-agatesim = { git = "https://github.com/lbillings-pixel/agatesim", rev = "bd9c57383b3085e10d21d9fb4d33694fb35e077f" }
+agatesim = { git = "https://github.com/lbillings-pixel/agatesim", rev = "c2f2190172fedf3a06f0881a01f534f15a6d329e" }
 
 [build-system]
 requires = ["hatchling>=1.33.0"]
@@ -57,7 +57,7 @@ select = [
     "RUF",      # ruff-specific
 ]
 # Mathematical notation in docstrings and comments is intentional.
-allowed-confusables = ["−", "–", "ρ", "σ", "θ", "φ", "·", "×", "π", "γ"]
+allowed-confusables = ["???", "???", "??", "??", "??", "??", "??", "??", "??", "??"]
 
 [tool.pyright]
 include = ["src", "tests"]

@@ -689,6 +689,20 @@ as the control). Rebuilt (owner's go; 25.5 min, mostly the F0-05 render, 615 s):
 renders, volumes and pictures are kept in `runs/shapes-2026-12-10/` (local). *Verified* after
 the rebuild: browser = native to the pixel on F0-05, T2-10 and a library stone
 (f7426470-05); a stone page reads "Outline: Rounded" for these kinds.
+*Later (owner, 2026-12-10): plain ovals.* A prolate stone of these kinds is a plain oval,
+not an almond: an ellipsoid with the almond preset's proportions (`effective`; 1 : 0.43 :
+0.43, measured 59.5 x 25.6 x 25.7 mm against the almond's 58.2 x 25 x 24.9 at 60 mm),
+drawn as a 3D cavity in nodule (`lumps.oval_solid`; agatesim has no elongated ellipsoid
+preset, so no agatesim change) on a 64-node grid (the lumps' 128 made agatesim's first
+distance pass 2.4 s, and the browser's build 6.4 s against 0.3 s for the round preset; 64
+gives 0.6 s natively, the same outline to 0.1 mm, depth 12.0 mm against 12.45), with the
+stone's own size, turn and tilt draws. Banded
+jasper and the chalcedony types keep their almonds (control in
+`tests/test_rounded_types.py`). The recipe keeps its prolate outline; the stone page
+reads "Outline: Oval". 322 of the 2,014 shown recipes change (129 puddingstone, 125
+brecciated jasper, 68 jasper), two in the cabinet (T0-03, F0-03); rebuilt with the
+owner's go (renders, polish masks, volumes, 320 library pictures; almond files in
+`runs/shapes-2026-12-10/oval-*-old`, the first 128-grid pass in `oval128-*-old`, local).
 
 ## 15. Rinds vary, and windows show (owner, 2026-12-10)
 
@@ -700,6 +714,34 @@ rust 1 in 10), each in patches. A window only where the recipe has one, so the 3
 agrees with the render; there the stone's own colour shows, frosted and darker. All
 *effective*, by eye. Neutral settings give the earlier rind to the pixel (*verified*).
 Sheet: `runs/shapes-2026-12-10/rind-sheet.png` (local).
+*Later (owner, 2026-12-10): more variety, from reference photos.* The reference set: the
+25 photos of whole agates already in the licensed reference library (agatesim
+references, labelled "rough"; mostly Lake Superior beach stones, so lava nodules are
+under-represented) and the private set's notes (lessons only). Seen there: thick,
+granular rusty crusts; stones worn through to their bands under a soft sheen, with pocks;
+a crust cap on one side; sparkly crystalline crusts; specked crusts; bubbly (botryoidal)
+outsides. As built (`rindLook`, the shader's worn-through blend; all *effective*, by
+eye), drawn after the earlier draws so those stay as they were (*verified* against the
+earlier code on the cabinet and 500 more ids):
+- **Style by what the recipe says of the rind** (shares of crust / partly worn / mostly
+  worn): a thick shell 0.8 / 0.2 / 0; a thin rim 0.45 / 0.35 / 0.2; an irregular sediment
+  stone 0.6 / 0.3 / 0.1; a pebble 0.1 / 0.3 / 0.6; thunder eggs always a crust.
+- **Worn through:** where the stain noise, leaning to one side on half the partly worn
+  stones (a crust cap), passes a threshold, the rind is gone and the agate's own colours
+  show, sampled deeper the further from the rind's edge, so its bands run as contours
+  parallel to the edge; where that reaches a hollow centre the outer layer shows. A
+  darker line at the edge, a soft sheen, pocks.
+- **Crusts:** relief 0.2-0.6 (0.35 before); sparkle on 15 % of crust-bearing stones;
+  specks (green-grey, white or rust) on a quarter. An "echo" rind now takes its muted
+  colour from the stone's colour class (`nodule.rind.ECHO`; it showed one grey before);
+  a stone whose recipe names no rind colour draws a crust colour (rusty, grey, cream,
+  green-black).
+- *Measured:* cold 3D load, longest frame on a fresh browser profile, 3.06-3.28 s
+  (mean 3.12, 7 runs) against 2.88-3.00 s (mean 2.95, 6 runs) before: +0.18 s. A second
+  volume fetch had cost +0.5 s, so a worn stone takes its one deep sample at the ground
+  depth instead (`runs/shapes-2026-12-10/ffplan.py`).
+- Not built: bubbly outsides (they would need noise of their own: 0.7-1.5 s of shader
+  compile). Sheet: `runs/shapes-2026-12-10/style-sheet.png` (local).
 
 ## Consequences
 

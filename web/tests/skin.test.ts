@@ -63,3 +63,37 @@ describe("rindLook", () => {
     expect(Math.max(...looks.map((l) => l.scale))).toBeLessThanOrEqual(1.6);
   });
 });
+
+describe("rindLook outside styles", () => {
+  const many = (summary: string) => Array.from({ length: 3000 }, (_, i) => rindLook(`a${1000 + i}-01`, summary));
+  const share = (looks: ReturnType<typeof many>, style: string) => looks.filter((l) => l.style === style).length / looks.length;
+  it("wears thin rims more than shells, pebbles most", () => {
+    const rim = many("vesicle, quartz-lined 0.43, neutral, green rind 0.6 mm");
+    const shell = many("vesicle, quartz-lined 0.43, neutral, green rind shell 1.4 mm");
+    const pebble = many("pebble, solid, neutral, bands 0.12 mm");
+    expect(share(rim, "crust")).toBeCloseTo(0.45, 1);
+    expect(share(shell, "mostly worn")).toBe(0);
+    expect(share(pebble, "mostly worn")).toBeCloseTo(0.6, 1);
+  });
+  it("(control) keeps a crust on every thunder egg", () => {
+    expect(share(many("thunder-egg (sinuous), solid, onyx, bands 0.54 mm"), "crust")).toBe(1);
+  });
+  it("wears a stone through only off the crust style, and caps only partly worn ones", () => {
+    for (const l of many("vesicle, quartz-lined 0.43, neutral, green rind 0.6 mm")) {
+      expect(l.worn === 9).toBe(l.style === "crust");
+      if (l.style !== "partly worn") expect(l.cap).toBe(0);
+    }
+  });
+  it("takes an echo rind's colour from the stone's colour class, and keeps a named rind colour", () => {
+    expect(rindLook("a1-01", "vesicle, quartz-lined 0.43, iron, echo rind 0.6 mm").crust).not.toBeNull();
+    expect(rindLook("a1-01", "vesicle, quartz-lined 0.43, iron, echo rind 0.6 mm").crust).not.toEqual(
+      rindLook("a1-01", "vesicle, quartz-lined 0.43, onyx, echo rind 0.6 mm").crust);
+    // (control) a named rind colour is the recipe's: no crust colour drawn
+    expect(rindLook("a1-01", "vesicle, quartz-lined 0.43, iron, green rind 0.6 mm").crust).toBeNull();
+  });
+  it("draws pits, scale, patina and seed whatever the style (checked against the earlier code once)", () => {
+    const a = rindLook("a102-05", "vesicle, solid, iron, yellow-ochre rind 0.6 mm");
+    const b = rindLook("a102-05", "pebble, solid, iron, bands 0.12 mm");
+    expect([a.pits, a.scale, a.patinaAmt, a.seed]).toEqual([b.pits, b.scale, b.patinaAmt, b.seed]);
+  });
+});

@@ -1,11 +1,11 @@
 // A stone's page: the cut face large, its label beside it. Cabinet stones show the
 // desktop render (reflected and through light, and a 3D cut where built); stones made
 // here show their quick preview.
-import { asset, cabinet, skinOf, withVolumes } from "../data/catalogue";
+import { asset, cabinet, ownSkin, skinOf, withVolumes } from "../data/catalogue";
 import { drawer, session } from "../data/drawer";
 import { catalogueNo, describe, esc, plain, type GalleryStone, type MadeStone } from "../data/stones";
 import { StoneView, canDraw3d, loadVolume } from "../gl/stone3d";
-import { $, bindSwitch, onLeave, params, switchHTML } from "../ui/dom";
+import { $, bindSwitch, local, onLeave, params, switchHTML } from "../ui/dom";
 import { drawnMark } from "../ui/marks";
 import { bindRail, railHTML } from "../ui/rail";
 import { savePicture } from "../ui/save";
@@ -94,7 +94,9 @@ function gallery(s: GalleryStone, built: boolean): HTMLElement {
         try {
           const vol = await loadVolume(asset(`vol/${s.id}`));
           if (!el.isConnected) return;
-          sv = new StoneView($<HTMLCanvasElement>(".stage canvas", el)!, vol, { yaw: 0.35, pitch: 0.4, dist: 2.2, spin: false, rindTint: skinOf(vol.meta.summary) });
+          sv = new StoneView($<HTMLCanvasElement>(".stage canvas", el)!, vol, { yaw: 0.35, pitch: 0.4, dist: 2.2, spin: false, rindTint: skinOf(vol.meta.summary), ownSkin: ownSkin(vol.meta.summary) });
+          const wx = local() ? Number(params().get("wx") ?? NaN) : NaN; // look checks only
+          if (Number.isFinite(wx)) sv.weather = wx;
         } catch (e) {
           console.warn(e);
           cutit.insertAdjacentHTML("afterend", NOT_DRAWN);

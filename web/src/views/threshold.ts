@@ -1,5 +1,5 @@
 // The threshold: one drawn stone in 3D, sawn open as you arrive.
-import { asset, cabinet, skinOf } from "../data/catalogue";
+import { asset, cabinet, ownSkin, skinOf } from "../data/catalogue";
 import { catalogueNo, esc } from "../data/stones";
 import { StoneView, canDraw3d, loadVolume } from "../gl/stone3d";
 import { $, bindSwitch, onLeave, params, switchHTML } from "../ui/dom";
@@ -9,11 +9,13 @@ import { bindRail, railHTML } from "../ui/rail";
 export const HERO = "a102-05"; // the stone on the threshold (it has a volume)
 
 function faceNote(sv: StoneView): string {
-  if (sv.open < 0.03) return "Whole stone · outer skin illustrated";
+  // no husk: the outside is the stone's own stand-in colours, its worn finish illustrated
+  const outside = sv.ownSkin ? "outside: its own colours, worn finish illustrated" : "outer skin illustrated";
+  if (sv.open < 0.03) return `Whole stone · ${outside}`;
   const real = sv.faceMix > 0.98;
   const parts = [real ? "Faces: the physical render of this cut" : "Faces: stand-in colours, off the rendered cut"];
   if (!real && sv.light > 0.5) parts.push("glow approximated");
-  parts.push("outer skin illustrated");
+  parts.push(outside);
   return parts.join(" · ");
 }
 
@@ -105,7 +107,7 @@ async function start(el: HTMLElement, summary: string, look: string | undefined)
   $("#loader", el)?.classList.add("done");
   let sv: StoneView;
   try {
-    sv = new StoneView(canvas, vol, { yaw: 0, pitch: 0.42, dist: 2.3, scale: 0.6, shift: wide ? [0.38, -0.04] : [0, 0.38], rindTint: skinOf(vol.meta.summary || summary) });
+    sv = new StoneView(canvas, vol, { yaw: 0, pitch: 0.42, dist: 2.3, scale: 0.6, shift: wide ? [0.38, -0.04] : [0, 0.38], rindTint: skinOf(vol.meta.summary || summary), ownSkin: ownSkin(vol.meta.summary || summary) });
   } catch (e) {
     console.warn(e);
     still3d(el, look);

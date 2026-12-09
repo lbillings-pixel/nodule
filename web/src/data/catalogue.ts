@@ -38,6 +38,14 @@ export function withVolumes(): Promise<Set<string>> {
   return volumes;
 }
 
+/** Stones with no husk: jaspers and puddingstones (brecciated ones included) formed in
+ * beds or as conglomerates, not as nodules with a rind (the owner, 2026-12-10), so
+ * the 3D view shows their own colours on the outside. Agates, thunder eggs,
+ * chalcedony, carnelian and sard keep an illustrated rind. */
+export function ownSkin(summary: string): boolean {
+  return !/^thunder-egg/.test(summary) && /\b(jasper|puddingstone)\b/.test(summary);
+}
+
 /** The outer skin's tint from a recipe summary (prototype's skinOf): its rind colour
  * where it has one; thunder eggs show their host rock; otherwise a muted grey-brown. */
 export function skinOf(summary: string): [number, number, number] {

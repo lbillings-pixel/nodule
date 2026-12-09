@@ -639,6 +639,27 @@ contrast; scoped and pruned service-worker caches with a "new version" offer; sh
 tags, a share image labelled as drawn, a web manifest; a footer reaching About and
 credits on phones; dev flags local only.
 
+## 13. Stones with no husk show themselves outside (owner, 2026-12-10)
+
+Before the first push and publish, the owner: jaspers and puddingstones are not nodules
+as such; they form in flat beds or as conglomerates and have no husk or rind, so their
+inner qualities should show on the outside in the 3D view, not a plain drab skin
+(the owner's statement of the geology, recorded as their choice, not a sourced claim).
+
+As built (local): `ownSkin()` (`web/src/data/catalogue.ts`) picks jaspers (plain,
+banded, brecciated) and puddingstones by the recipe summary; agates, thunder eggs,
+plain chalcedony, carnelian and sard keep the illustrated rind (tests with those as
+controls). For those 8 cabinet stones the closed view colours the outside from the
+volume two voxels in: the stand-in colours, worn to an unpolished finish (paler,
+duller, finely pitted; strength 0.5, *effective*, by eye) and lit as matte. The note
+reads "outside: its own colours, worn finish illustrated". *Verified:* rind stones
+unchanged to the pixel; cold first frame 2.7-3.1 s against 2.6 s before (a branched
+version cost 1.5 s of shader compile, so the shader blends instead). Look sheet:
+`runs/overnight-2026-12-09/skin-sheet.png` (local). Open for the owner: the wear
+strength; T0-05, whose wall-parallel bands put mostly its outer band outside; whether
+carnelian, sard or chalcedony pebbles should also show themselves; and the shapes, which
+are still nodule outlines (the owner's choice of 2026-12-05), not beds or broken pieces.
+
 ## Consequences
 
 - Work order (owner's choices, section 8): the app's first release in TypeScript, built

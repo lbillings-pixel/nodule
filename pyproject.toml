@@ -57,7 +57,7 @@ select = [
     "RUF",      # ruff-specific
 ]
 # Mathematical notation in docstrings and comments is intentional.
-allowed-confusables = ["???", "???", "??", "??", "??", "??", "??", "??", "??", "??"]
+allowed-confusables = ["−", "–", "ρ", "σ", "θ", "φ", "·", "×", "π", "γ"]
 
 [tool.pyright]
 include = ["src", "tests"]

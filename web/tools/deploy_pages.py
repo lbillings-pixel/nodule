@@ -104,6 +104,7 @@ def main() -> None:
     ).stdout.strip()
     gd = Path(tempfile.mkdtemp(prefix="nodule-pages-")) / "git"
     git(gd, "init", "-q", "-b", a.branch)
+    git(gd, "config", "core.autocrlf", "false")  # the built bytes, exactly
     # the repository's own author settings (its no-reply address)
     for key in ("user.name", "user.email"):
         v = subprocess.run(

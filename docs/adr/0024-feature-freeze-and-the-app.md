@@ -148,9 +148,10 @@ gaining type checks; every downloaded tool is asked first.
   Whether a classifier trained on them owes it is unsettled; listing every image's
   author and licence on a credits page is cheap and *recommended* (a risk judgement,
   not legal advice).
-- **Fonts.** The prototype uses only fonts already on Windows. A public app should ship
-  an open-licence typeface pairing (to download only with the owner's approval).
-- **The app's name and mark.** The prototype uses "Nodule" and a five-ring emblem.
+- **Fonts.** *Settled:* the app ships Newsreader and Archivo (SIL Open Font License
+  1.1, self-hosted from the fontsource packages; credited on About, section 12).
+- **The app's name and mark.** *Settled* (owner, 2026-12-09, section 12 C): "Nodule"
+  and the five-ring emblem. No name-clash search was done.
 
 ## 6. Measures before building (rules to fix before any run)
 
@@ -590,6 +591,46 @@ The owner's targets: under 15 s, ideally a few seconds; and no tab that holds ab
   pictures included, is kept outside the app's files, in the local, untracked
   `runs/library-full-2026-12-08/` (with the 19 redrawn stones' new recipes).
   `MadeStone.recipe_json` is optional in the app's types.
+
+## 12. The first release: the audit and the owner's choices (2026-12-09)
+
+A release-readiness audit of the built app (2026-12-08 night;
+`runs/release-audit-2026-12-08/REPORT.md`, local) found 3 blockers and 11 items worth
+fixing. The owner, 2026-12-09: fix the blockers, then all the items, and chose:
+
+- **A. Host: GitHub Pages**, from a deploy branch *replaced* (not appended) at each
+  release: the built files (about 123 MB, assets built locally because CI has no GPU)
+  would otherwise grow the repository with every re-render. The app works under the
+  sub-path `/nodule/` (verified). Absolute sharing URLs default to
+  `https://lbillings-pixel.github.io/nodule/` (`siteUrl()` in `web/vite.config.ts`).
+  The push is asked for first (publishing).
+- **B. Pyodide stays on jsDelivr** (self-hosting would add about 28 MB); About no longer
+  says "Nothing leaves it": it says what the first stone fetches, from where, that the
+  requests show servers the visitor's address, and that Nodule itself keeps no
+  accounts and collects nothing.
+- **C. Name and mark kept:** "Nodule" and the five-ring emblem.
+- **D. 3D views for the cabinet stones that had none.** 10 of the 14 built; the other 4
+  are thunder eggs, which `build_volume.py` does not draw in 3D (the volume holds the
+  agate star without its rock egg). Their pages now say so instead of "not built yet".
+  A thunder-egg volume with its host rock is open work.
+- **E. The owner's verdict on the 3D view against the renders** (section 6, rule 3):
+  still to record. A sheet of 9 stones (render; 3D at the render's cut; 2 mm off it, in
+  the stand-in colours; closed) is in `runs/overnight-2026-12-09/e-sheet.png` (local).
+  Found while making it (*verified*, pre-existing: the 967875a build shows it too): seen
+  from above, the opened halves' faces lose a strip along their lower edge, more the
+  steeper the view; from below they are whole. The volumes are whole (every one checked:
+  no inside voxel on its box), so the fault is in the viewer's face test; not yet fixed.
+- **F. A real-phone test** with the owner once the app is hosted.
+
+The blockers (2026-12-09 day) and the items (2026-12-09 night) as built, each its own
+commit: phones never warm the maker; 3D edges anti-aliased analytically (never
+`fwidth`: it stalled a first load 35 s), resolution steps down on slow frames; a still
+picture when WebGL fails; saved pictures carry the drawn label in their pixels (PNG);
+the generator zip holds only what a stone can reach (identical stones, half the
+download); plain-word failures with a stall watch; keyboard and focus fixes and AA
+contrast; scoped and pruned service-worker caches with a "new version" offer; sharing
+tags, a share image labelled as drawn, a web manifest; a footer reaching About and
+credits on phones; dev flags local only.
 
 ## Consequences
 

@@ -131,13 +131,16 @@ async function start(el: HTMLElement, summary: string, look: string | undefined)
     }
   }
   const t0 = performance.now();
+  let chose = false; // the visitor opened or closed it with the button
   sv.onframe = () => {
     if (still) return;
     const t = (performance.now() - t0) / 1000;
     if (t < 3.6) {
       const k = Math.min(1, Math.max(0, (t - 1.0) / 1.6));
       sv.cut = (1 - (1 - Math.pow(1 - k, 3))) * sv.box[2] * 1.2;
-      if (t > 2.7 && sv.openTarget === 0 && !sv.touched) sv.openTarget = 1;
+      // it opens unless the visitor took the button (a drag only stops the sway; the
+      // button already reads "Close the stone")
+      if (t > 2.7 && sv.openTarget === 0 && !chose) sv.openTarget = 1;
     }
     if (!sv.touched) sv.yaw = 0.3 * Math.sin(t * 0.22) * Math.min(1, t / 6);
   };
@@ -148,6 +151,7 @@ async function start(el: HTMLElement, summary: string, look: string | undefined)
   });
   const openBtn = $<HTMLButtonElement>("#open", el)!;
   openBtn.addEventListener("click", () => {
+    chose = true;
     sv.openTarget = sv.openTarget > 0.5 ? 0 : 1;
     openBtn.textContent = sv.openTarget > 0.5 ? "Close the stone" : "Open the stone";
   });

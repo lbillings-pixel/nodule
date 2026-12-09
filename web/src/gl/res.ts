@@ -13,18 +13,39 @@ export const RES_CAP = 2;
 export const RES_FLOOR_OF = (dpr: number): number => 0.85 * Math.min(dpr, 1.5);
 /** Each step down multiplies the resolution by this. */
 export const RES_STEP = 0.8;
-/** A mean frame slower than this (milliseconds; under ~36 frames a second) steps down. */
-export const RES_SLOW_MS = 28;
-/** Frames in one measurement. */
+/** A median frame slower than this (milliseconds; under 25 frames a second) steps down;
+ * above a browser's 30-frame cap (33.3 ms), so a capped browser is not taken as slow. */
+export const RES_SLOW_MS = 40;
+/** Frames in one measurement, and frames skipped after a start or a resize. */
 export const RES_WINDOW = 45;
+export const RES_SETTLE = 10;
 
-/** The starting resolution for a screen's device pixel ratio. */
+let stepped: number | null = null; // this visit's step-down, kept from view to view
+
+/** The starting resolution for a screen's device pixel ratio (a slow device's earlier
+ * step-down holds for the rest of the visit). */
 export function resStart(dpr: number): number {
-  return Math.max(RES_FLOOR_OF(dpr), Math.min(dpr || 1, RES_CAP));
+  const r = Math.max(RES_FLOOR_OF(dpr || 1), Math.min(dpr || 1, RES_CAP));
+  return stepped === null ? r : Math.min(r, stepped);
 }
 
-/** The next resolution after a measurement whose mean frame took meanMs. */
-export function resStep(res: number, dpr: number, meanMs: number): number {
-  if (!(meanMs > RES_SLOW_MS)) return res;
-  return Math.max(RES_FLOOR_OF(dpr), res * RES_STEP);
+/** The middle of a list of frame times. */
+export function median(ms: number[]): number {
+  const s = [...ms].sort((x, y) => x - y);
+  const m = s.length >> 1;
+  return s.length === 0 ? 0 : s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+}
+
+/** The next resolution after a measurement of frame times (ms): the median, so one
+ * long frame (a first draw, a busy moment) is not taken as a slow device. */
+export function resStep(res: number, dpr: number, frames: number[]): number {
+  if (!(median(frames) > RES_SLOW_MS)) return res;
+  const next = Math.max(RES_FLOOR_OF(dpr || 1), res * RES_STEP);
+  stepped = next;
+  return next;
+}
+
+/** For tests: forget this visit's step-down. */
+export function resetRes(): void {
+  stepped = null;
 }

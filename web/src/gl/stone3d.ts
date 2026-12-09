@@ -274,7 +274,7 @@ void main() {
 }`;
 
 import { glintStep, poseRate, type Pose } from "./glint";
-import { resStart, resStep, RES_WINDOW } from "./res";
+import { resStart, resStep, RES_SETTLE, RES_WINDOW } from "./res";
 
 type Vec3 = [number, number, number];
 
@@ -405,7 +405,8 @@ export class StoneView {
   private reduced = matchMedia("(prefers-reduced-motion: reduce)");
   private running = true;
   private last: number | null = null;
-  private slow = { n: 0, ms: 0 }; // the frames measured for res
+  private frames: number[] = []; // frame times measured for res
+  private settle = RES_SETTLE; // frames still to skip (after a start or a resize)
   private t0 = performance.now();
   private off: (() => void)[] = [];
 
@@ -503,25 +504,39 @@ export class StoneView {
     const r = this.canvas.getBoundingClientRect();
     this.canvas.width = Math.max(2, Math.round(r.width * dpr));
     this.canvas.height = Math.max(2, Math.round(r.height * dpr));
+    this.frames = [];
+    this.settle = RES_SETTLE;
   }
 
   private bindInput(): void {
     const c = this.canvas;
     let drag: { x: number; y: number; yaw: number; pitch: number } | null = null;
+    // a drag counts (stops the spin and the threshold's opening) only once the pointer
+    // moves: on touch, sideways (where the canvas lets vertical swipes scroll the page,
+    // the browser sends a few moves before it cancels the pointer for the scroll)
+    let moved = false;
     c.addEventListener("pointerdown", (e) => {
       drag = { x: e.clientX, y: e.clientY, yaw: this.yaw, pitch: this.pitch };
-      c.setPointerCapture(e.pointerId);
-      this.spin = false;
-      this.touched = true;
+      moved = false;
     });
     c.addEventListener("pointermove", (e) => {
       if (!drag) return;
+      if (!moved) {
+        const dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y);
+        if (e.pointerType === "touch" ? dx < 10 || dx < dy : Math.hypot(dx, dy) < 4) return;
+        moved = true;
+        c.setPointerCapture(e.pointerId);
+        this.spin = false;
+        this.touched = true;
+      }
       this.yaw = drag.yaw - (e.clientX - drag.x) * 0.0045;
       this.pitch = Math.max(-1.45, Math.min(1.45, drag.pitch + (e.clientY - drag.y) * 0.0045));
     });
-    c.addEventListener("pointerup", () => {
+    const end = (): void => {
       drag = null;
-    });
+    };
+    c.addEventListener("pointerup", end);
+    c.addEventListener("pointercancel", end);
     c.addEventListener(
       "wheel",
       (e) => {
@@ -603,19 +618,23 @@ export class StoneView {
     this.onframe?.(this);
   }
 
-  /** Steps the resolution down after RES_WINDOW slow frames, measured only while the
-   * stone is not opening or closing (never resized mid-movement). */
+  /** Steps the resolution down when a window of frames runs slow (res.ts); measured
+   * only while the stone is not opening or closing (never resized mid-movement), and
+   * not just after a start or a resize. */
   private measure(ms: number): void {
     // a pause (a hidden tab, a long task) is not the view drawing slowly
     if (ms <= 0 || ms > 1000 || Math.abs(this.open - this.openTarget) > 0.005) {
-      this.slow = { n: 0, ms: 0 };
+      this.frames = [];
       return;
     }
-    this.slow.n++;
-    this.slow.ms += ms;
-    if (this.slow.n < RES_WINDOW) return;
-    const next = resStep(this.res, window.devicePixelRatio || 1, this.slow.ms / this.slow.n);
-    this.slow = { n: 0, ms: 0 };
+    if (this.settle > 0) {
+      this.settle--;
+      return;
+    }
+    this.frames.push(ms);
+    if (this.frames.length < RES_WINDOW) return;
+    const next = resStep(this.res, window.devicePixelRatio || 1, this.frames);
+    this.frames = [];
     if (next < this.res) {
       this.res = next;
       this.resize();

@@ -26,7 +26,7 @@ export async function drawerView(): Promise<HTMLElement> {
         return `<a class="specimen reveal" style="animation-delay:${0.35 + Math.min(i, 16) * 0.05}s" href="#/stone/${s.id}?made">
           <div class="well plate"><span class="crop"></span>
             <img class="look" src="${pngUrl(s.cutout)}" alt="${esc(name)}, drawn" loading="lazy" style="--fit:${(fit * 100).toFixed(1)}%">
-            <span class="kind tag"><span class="dot" style="color:var(--lamp)"></span>Preview</span>
+            <span class="kind tag"><span class="dot" style="color:var(--lamp)"></span>Drawn · preview</span>
           </div>
           <div class="caption">
             <span class="no num">${catalogueNo(s.id, false)}</span>

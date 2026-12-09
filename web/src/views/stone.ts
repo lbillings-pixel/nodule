@@ -8,6 +8,7 @@ import { StoneView, canDraw3d, loadVolume } from "../gl/stone3d";
 import { $, bindSwitch, onLeave, params, switchHTML } from "../ui/dom";
 import { drawnMark } from "../ui/marks";
 import { bindRail, railHTML } from "../ui/rail";
+import { savePicture } from "../ui/save";
 import { shareStone, toast } from "../ui/toast";
 import { pngUrl } from "./studio";
 import { watchNote } from "./threshold";
@@ -184,10 +185,7 @@ function made(s: MadeStone): HTMLElement {
   });
   $("#share", el)!.addEventListener("click", () => void shareStone(s.id));
   $("#save", el)!.addEventListener("click", () => {
-    const a = document.createElement("a");
-    a.href = pngUrl(s.cutout);
-    a.download = `nodule-${s.id}-preview.png`;
-    a.click();
+    savePicture(s, pngUrl(s.cutout), name).catch((e: unknown) => toast(`The picture could not be saved: ${String((e as Error)?.message ?? e)}`));
   });
   return el;
 }

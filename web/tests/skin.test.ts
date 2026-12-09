@@ -75,8 +75,9 @@ describe("rindLook outside styles", () => {
     expect(share(shell, "mostly worn")).toBe(0);
     expect(share(pebble, "mostly worn")).toBeCloseTo(0.6, 1);
   });
-  it("(control) keeps a crust on every thunder egg", () => {
+  it("(control) keeps a crust on every thunder egg and banded jasper", () => {
     expect(share(many("thunder-egg (sinuous), solid, onyx, bands 0.54 mm"), "crust")).toBe(1);
+    expect(share(many("irregular, solid, red-white-grey banded jasper, wall bands, rough 0.16 mm"), "crust")).toBe(1);
   });
   it("wears a stone through only off the crust style, and caps only partly worn ones", () => {
     for (const l of many("vesicle, quartz-lined 0.43, neutral, green rind 0.6 mm")) {

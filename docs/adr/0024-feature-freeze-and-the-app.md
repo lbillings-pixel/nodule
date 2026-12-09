@@ -725,7 +725,10 @@ eye), drawn after the earlier draws so those stay as they were (*verified* again
 earlier code on the cabinet and 500 more ids):
 - **Style by what the recipe says of the rind** (shares of crust / partly worn / mostly
   worn): a thick shell 0.8 / 0.2 / 0; a thin rim 0.45 / 0.35 / 0.2; an irregular sediment
-  stone 0.6 / 0.3 / 0.1; a pebble 0.1 / 0.3 / 0.6; thunder eggs always a crust.
+  stone 0.6 / 0.3 / 0.1; a pebble 0.1 / 0.3 / 0.6; thunder eggs and banded jasper (the
+  owner gave it its rind back) always a crust.
+- A limit: a worn-through outside is an illustration; the render's cut face still shows
+  the recipe's rind ring at its edge (A102-08, mostly worn, is the plainest case).
 - **Worn through:** where the stain noise, leaning to one side on half the partly worn
   stones (a crust cap), passes a threshold, the rind is gone and the agate's own colours
   show, sampled deeper the further from the rind's edge, so its bands run as contours
@@ -736,7 +739,9 @@ earlier code on the cabinet and 500 more ids):
   colour from the stone's colour class (`nodule.rind.ECHO`; it showed one grey before);
   a stone whose recipe names no rind colour draws a crust colour (rusty, grey, cream,
   green-black).
-- *Measured:* cold 3D load, longest frame on a fresh browser profile, 3.06-3.28 s
+- *Measured:* worn and frosted stones unchanged but for blend rounding (T0-01: 0.01 % of
+  pixels, at most 2 levels; T2-10 shot idle: 0.014 %, 2 pixels by more than 3 levels,
+  at most 27). Cold 3D load, longest frame on a fresh browser profile, 3.06-3.28 s
   (mean 3.12, 7 runs) against 2.88-3.00 s (mean 2.95, 6 runs) before: +0.18 s. A second
   volume fetch had cost +0.5 s, so a worn stone takes its one deep sample at the ground
   depth instead (`runs/shapes-2026-12-10/ffplan.py`).

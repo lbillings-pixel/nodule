@@ -71,6 +71,16 @@ group("plain words", () => {
     expect(breccia).toContainEqual(["Cement", "Grey-black cement"]);
     expect(plain("irregular, solid, red-white-grey banded jasper, wall bands, bands fading (39%), bands 2.97 mm", "red-white-grey banded jasper, wall bands").traits).toContain("bands fading out");
   });
+  it("calls prolate jaspers and puddingstones ovals (owner 2026-12-10)", () => {
+    const outline = (s: string, t: string) => describe(s, 50, t).find(([k]) => k === "Outline")?.[1];
+    expect(outline("prolate, solid, red jasper, unbanded 0.00", "red jasper, unbanded 0.00")).toBe("Oval");
+    expect(outline("prolate, solid, red puddingstone, unbanded 0.00", "red puddingstone, unbanded 0.00")).toBe("Oval");
+    expect(outline("prolate, solid, yellow-brown brecciated jasper, unbanded 0.01", "yellow-brown brecciated jasper, unbanded 0.01")).toBe("Oval");
+    // (controls) banded jasper and the chalcedony types keep their almonds; an agate its cavity
+    expect(outline("prolate, solid, red-white banded jasper, flat bands", "red-white banded jasper, flat bands")).toBe("Almond-shaped");
+    expect(outline("prolate, solid, grey plain chalcedony, unbanded 0.01", "grey plain chalcedony, unbanded 0.01")).toBe("Almond-shaped");
+    expect(outline("prolate, quartz-lined 0.43, neutral, bands 0.6 mm", "")).toBe("Almond-shaped cavity");
+  });
   it("escapes HTML", () => {
     expect(esc(`<a href="x">'&'</a>`)).toBe("&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;");
   });

@@ -86,14 +86,15 @@ export const NEUTRAL_RIND: RindLook = {
  * private set's notes (lessons only). Seen there: thick granular rusty crusts; stones
  * worn through to their bands under a frosted sheen, with pocks; a crust cap on one
  * side; sparkly crystalline crusts; specked crusts. Effective, by eye; never evidence for
- * how a rind forms (ADR 0002). Thunder eggs keep a crust (their rhyolite ball). */
+ * how a rind forms (ADR 0002). Thunder eggs keep a crust (their rhyolite ball), and so
+ * does banded jasper (the owner gave it its rind back, 2026-12-10). */
 const RIND_STYLES: Record<string, [number, number, number]> = {
   // shares of crust, partly worn, mostly worn
   shell: [0.8, 0.2, 0], // a thick mottled shell: weathers slowly
   rim: [0.45, 0.35, 0.2], // a thin rim (most volcanic stones)
   sediment: [0.6, 0.3, 0.1], // irregular sediment nodules, tan rind or none
   pebble: [0.1, 0.3, 0.6], // pebbles have been tumbled
-  egg: [1, 0, 0],
+  egg: [1, 0, 0], // thunder eggs and banded jasper
 };
 /** Crust colours where the recipe gives none (sRGB): rusty, grey, cream, green-black. */
 const CRUSTS: [number, [number, number, number]][] = [
@@ -142,7 +143,7 @@ export function rindLook(id: string, summary: string): RindLook {
   const patinaAmt = hi > 0 ? lo + (hi - lo) * u() : 0;
   const seed: [number, number, number] = [u() * 50, u() * 50, u() * 50];
   // drawn after the earlier draws, so pits, scale, patina and seed stay as they were
-  const where = /^thunder-egg/.test(summary) ? "egg" : /^pebble/.test(summary) ? "pebble"
+  const where = /^thunder-egg/.test(summary) || /\bbanded jasper\b/.test(summary) ? "egg" : /^pebble/.test(summary) ? "pebble"
     : /\brind shell\b/.test(summary) ? "shell" : /^irregular/.test(summary) ? "sediment" : "rim";
   const shares = RIND_STYLES[where]!;
   const sd = u();

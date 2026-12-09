@@ -761,13 +761,13 @@ photograph, not rates in nature.
 
 | setting | stones | crust or broken open | partly worn | mostly worn |
 |---|---|---|---|---|
-| dug from lava | 44 | 42 | 1 | 1 |
-| sediment and in place | 12 | 12 | 0 | 0 |
+| lava, dug or in its rock | 46 | 44 | 1 | 1 |
+| sediment, dug or in its rock | 10 | 10 | 0 | 0 |
 | stream | 10 | 2 | 6 | 2 |
 | beach or glacial | 6 | 1 | 1 | 4 |
 
-Locality spread: 22 unknown, Black Hills 8, Lake Superior 4, Czechia, Germany, Brazil 3
-each, about 20 other places (India, Botswana, Poland, Slovakia, Scotland, Iraq, Iran,
+Locality spread: 22 unknown, Black Hills 8, Lake Superior 4, Czechia, Germany, Brazil or
+Uruguay 3 each, about 20 other places (India, Botswana, Poland, Slovakia, Scotland, Iraq, Iran,
 Norway, Mexico, Morocco, Argentina, South Africa, the Urals, Estonia, Italy, Keokuk-type
 geodes). Before, about 4 in 5 of the stones seen were Lake Superior. As built
 (`rindLook`; 3D view only; the recipe's rind colours, widths and window rate unchanged):
@@ -779,19 +779,22 @@ geodes). Before, about 4 in 5 of the stones seen were Lake Superior. As built
 - **Crust colours** where the recipe names none, by the references' shares (of 72): tan
   20, brown 12, cream 10, grey 9, rust 9, dark 8, grey-green 3, white 1 (was rusty,
   grey, cream, green-black).
-- **Crust texture** (granular 33, smooth 7, pitted 6 of 46 dug or in-place lava
-  stones): granular 0.7, smooth 0.15, pitted 0.15. Each sets the texture scale, relief
+- **Crust texture** (granular 32, smooth 7, pitted 5 of the 44 lava stones with a whole
+  skin): granular 0.7, smooth 0.15, pitted 0.15. Each sets the texture scale, relief
   and pits within its own range (heavy pits only on pitted crusts), and is drawn from the
   stone's number alone. This replaces the earlier pits, scale and relief draws, so
   those change on every rind stone but thunder eggs and banded jasper, which keep the
-  earlier draws (none are among the references). Style, cap, sparkle, specks, patina and
-  seed draws are as before.
-- **Not built: knobby (botryoidal) crusts**, seen on 6 of the 12 sediment stones. Tried:
+  earlier draws (none are among the references). Patina and seed are as before on every
+  stone (*verified*, 12,000 looks against the earlier code); where a stone keeps its style
+  (91 %), cap, sparkle and specks are too; where its style changed, they shift.
+- **Not built: knobby (botryoidal) crusts**, seen on 6 of the 10 sediment stones. Tried:
   the shader's noise at a coarse scale gives soft blotches, not knobs; knobs would need
   noise of their own (compile cost, as for the bubbly outsides above).
-- *Measured:* uniforms only, no shader change, so no new compile time. Tests: 72 web tests
-  pass, with controls: eggs keep the earlier draws; the texture does not follow the
-  recipe's rind words. Sheet: `runs/rind-refs-2026-12-10/look-sheet.jpg` (local; the 21
+- *Measured:* uniforms only, no shader change, so no new compile time. T0-05 (a thunder
+  egg) renders as before but for blend rounding (0.006 % of pixels, at most 7 levels).
+  Tests: 72 web tests pass, with controls: eggs keep the earlier draws; the texture does
+  not follow the recipe's rind words. Of the cabinet's 21 rind stones only A102-05
+  changed style (partly worn to crust); the rest changed crust colour and texture. Sheet: `runs/rind-refs-2026-12-10/look-sheet.jpg` (local; the 21
   rind stones of the cabinet, before and after).
 
 ## Consequences

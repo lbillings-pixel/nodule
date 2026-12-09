@@ -84,8 +84,8 @@ export const NEUTRAL_RIND: RindLook = {
 /** Outside styles by share, from what a stone's recipe says of its rind. The references
  * (ADR 0024 s.15): 72 stones seen whole in 130 openly licensed Wikimedia Commons
  * photos, beside the reference library's earlier 25 "rough" photos (mostly Lake Superior
- * beach stones) and the private set's notes (lessons only). Dug nodules and geodes keep a whole skin
- * (42 of 44 from lava, 12 of 12 from sediment, most simply broken open); stream and beach
+ * beach stones) and the private set's notes (lessons only). Nodules and geodes dug or in their rock keep a whole skin
+ * (44 of 46 from lava, 10 of 10 from sediment, most simply broken open); stream and beach
  * stones are mostly worn (13 of 16). A recipe does not say where a stone was found, so a
  * rim stone mixes the two, ASSUMING two in three are dug and one in three found loose;
  * pebbles keep their earlier shares (12 of the 16 loose stones come from two places, the
@@ -108,10 +108,10 @@ const CRUSTS: [number, [number, number, number]][] = [
   [0.28, rgb255(165, 140, 105)], [0.17, rgb255(112, 86, 62)], [0.14, rgb255(186, 176, 154)], [0.125, rgb255(128, 124, 116)],
   [0.125, rgb255(140, 84, 50)], [0.11, rgb255(62, 60, 56)], [0.04, rgb255(100, 108, 92)], [0.01, rgb255(210, 206, 196)],
 ];
-/** Crust textures by share, from the references: granular 33, smooth 7, pitted 6 of 46
- * dug or in-place lava stones. Each sets the texture scale range (below 1 coarser),
+/** Crust textures by share, from the references: granular 32, smooth 7, pitted 5 of the 44
+ * lava stones with a whole skin. Each sets the texture scale range (below 1 coarser),
  * relief range and how dark the pits go. Knobby (botryoidal) crusts, seen on sediment
- * geodes (6 of 12), are not drawn: this shader's noise makes soft blotches, not knobs
+ * geodes (6 of 10), are not drawn: this shader's noise makes soft blotches, not knobs
  * (tried 2026-12-10), and knobs would need new noise (compile cost). Thunder eggs and
  * banded jasper keep their earlier draws (no egg is among the references). */
 type Texture = "granular" | "smooth" | "pitted";

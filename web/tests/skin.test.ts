@@ -117,7 +117,7 @@ describe("rindLook outside styles", () => {
     // (control) a named rind colour is the recipe's: no crust colour drawn
     expect(rindLook("a1-01", "vesicle, quartz-lined 0.43, iron, green rind 0.6 mm").crust).toBeNull();
   });
-  it("draws pits, scale, patina and seed whatever the style (checked against the earlier code once)", () => {
+  it("draws pits, scale, patina and seed whatever the style", () => {
     const a = rindLook("a102-05", "vesicle, solid, iron, yellow-ochre rind 0.6 mm");
     const b = rindLook("a102-05", "pebble, solid, iron, bands 0.12 mm");
     expect([a.pits, a.scale, a.patinaAmt, a.seed]).toEqual([b.pits, b.scale, b.patinaAmt, b.seed]);

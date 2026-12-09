@@ -131,11 +131,18 @@ export async function studio(arg?: string): Promise<HTMLElement> {
   // a new number: any on a desktop; on a phone, one of the library's (any, without one)
   const newAddress = async (): Promise<StoneAddress> =>
     (lib ? await libraryAddress(family, random()) : null) ?? randomAddress(family, random(), random());
-  if (lib && !pre) void newAddress().then(setAddress);
-  if (arg && !pre) {
+  // an unknown number says so (after the library, on phones, has chosen the new one)
+  const notANumber = (): void => {
+    if (!arg || pre) return;
     hint.textContent = `“${decodeURIComponent(arg).slice(0, 40)}” is not a stone number, so here is a new one. A number looks like A48213·07.`;
     hint.classList.add("bad");
-  }
+  };
+  if (lib && !pre)
+    void newAddress().then((a) => {
+      setAddress(a);
+      notANumber();
+    });
+  else notANumber();
   $("#dice", el)!.addEventListener("click", () => void newAddress().then(setAddress));
   el.querySelectorAll<HTMLButtonElement>(".choice button").forEach((b) =>
     b.addEventListener("click", () => {

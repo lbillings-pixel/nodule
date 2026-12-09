@@ -54,8 +54,9 @@ where the face moves or rotates: in still pictures it can hide surface detail.
   (`build_gallery.py`, masks for older renders from `polish_masks.py`) get the sheen
   over the cut-out's own frame. The harness's `png` stays without it, so the browser =
   native checks are unchanged.
-- **The 3D view** moves its own sheen over the plain face, from the masks, and shows
-  the window glint only while the face moves.
+- **The 3D view** moves its own sheen over the plain face, from the masks. (It showed
+  the window glint while the face moved, until the owner removed it on 2026-12-09:
+  see below.)
 - **Cost:** 0.07-0.09 s natively on a 512-pixel face (the rough glow is blurred on an
   8x coarser grid, within 0.0003 of the full blur). No toggle is needed for cost.
 
@@ -69,3 +70,11 @@ where the face moves or rotates: in still pictures it can hide surface detail.
   into an odd shape may have little of its face under it.
 - **Limit:** off the recipe's own cut, the 3D view's volume knows no phase, so the
   cement there shines (noted in the shader).
+
+## Addendum, 2026-12-09: no window glint
+
+The owner, after the release blockers' fixes (the hero's idle sway kept the glint on
+most of the time): "Let's lose the window glint on the stones." The 3D view's studio
+now holds the softbox alone, on the home page and the stone page alike; the glint's
+level code (`web/src/gl/glint.ts`) and its test are gone. The stills never had a window,
+so no picture changes. The softbox sheen, the matte glow and the masks are unchanged.

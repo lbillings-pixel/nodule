@@ -35,7 +35,6 @@ uniform vec4 faceMap;       // volume (x, y) to render (u, v)
 uniform float faceMix;      // 1 when the saw sits on the recipe's own cut
 uniform float sawGlow;      // the blade's line on the skin, while the stone is closed
 uniform sampler2D facePolish; // its polish masks: 255 polished, 128 matte, 0 neither (white when absent)
-uniform float glint;        // the studio window's strength: 0 at rest, 1 while the face moves
 uniform float pxH;          // the canvas's height in pixels
 
 // rotate v about unit axis a by angle t (Rodrigues)
@@ -131,12 +130,12 @@ vec3 srgb2lin(vec3 c) { return pow(c, vec3(2.2)); }
 vec3 lin2srgb(vec3 c) { return pow(c, vec3(1.0 / 2.2)); }
 
 // The studio a polished face mirrors (owner, 2026-12-07; the stills' sheen is
-// nodule.polish): one large softbox and a small window with two crossing bars, both
-// flat panels in the plane z = STUDIO_Z, fixed in world space, so their reflections
-// slide over the face as the view turns. Panel coordinates are world x, y. All
-// effective (placed and sized by eye so that the stone page's resting view shows the
-// soft patch on the left face's upper left, as the stills do). The light each mirrors
-// is in linear light with chalcedony's Fresnel (~0.045 at normal incidence) folded in;
+// nodule.polish): one large softbox, a flat panel in the plane z = STUDIO_Z, fixed in
+// world space, so its reflection slides over the face as the view turns. (The small
+// barred window that glinted while the face moved is gone: owner, 2026-12-09.) Panel
+// coordinates are world x, y. All effective (placed and sized by eye so that the stone
+// page's resting view shows the soft patch on the left face's upper left, as the stills
+// do). The light it mirrors is in linear light with chalcedony's Fresnel (~0.045 at normal incidence) folded in;
 // Schlick's factor F/F0 raises it toward grazing views.
 const float STUDIO_Z = 3.0;
 const vec2 SB_C = vec2(-2.0, -1.05);     // the softbox's middle
@@ -146,18 +145,13 @@ const float SB_FEATHER = 0.6;            // its edge's fade
 const float SB_PEAK = 0.20;              // light mirrored at its middle (polish.PEAK)
 const float ROUGH_LIFT = 0.012;          // a matte face's even lift (polish.ROUGH_LIFT)
 const float ROUGH_GLOW = 0.25;           // and its broad glow under the softbox (polish.ROUGH_GLOW)
-const vec2 WIN_C = vec2(0.375, -0.854);  // the window's middle
-const vec2 WIN_HALF = vec2(0.14, 0.18);  // its half sides
-const float WIN_BAR = 0.012;             // half width of its two bars
-const float WIN_EDGE = 0.008;            // its edges' softening (crisp)
-const float WIN_PEAK = 0.9;              // light mirrored from its panes
 const float F0 = 0.045;
 
 float rbox(vec2 d, vec2 hs) { vec2 q = abs(d) - hs; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
 
 // The light a cut face at world point pw (normal nw, ray rd) mirrors from the studio:
-// polished parts the softbox and (while moving) the window; matte parts a faint even
-// lift and a broad glow, no window; parts that are neither nothing.
+// polished parts the softbox; matte parts a faint even lift and a broad glow; parts that
+// are neither nothing.
 vec3 studio(vec3 pw, vec3 rd, vec3 nw, float pol, float mat) {
   vec3 r = reflect(rd, nw);
   vec2 h = pw.xy + r.xy * ((STUDIO_Z - pw.z) / max(r.z, 1e-3));
@@ -166,11 +160,8 @@ vec3 studio(vec3 pw, vec3 rd, vec3 nw, float pol, float mat) {
   float o = rbox(vec2(dot(d, SB_AXIS), dot(d, vec2(-SB_AXIS.y, SB_AXIS.x))), SB_HALF);
   float box = pow(clamp(0.5 - o / SB_FEATHER, 0.0, 1.0), 1.5);
   float broad = clamp(0.5 - o / (3.0 * SB_FEATHER), 0.0, 1.0);
-  vec2 w = h - WIN_C;
-  float pane = (1.0 - smoothstep(-WIN_EDGE, WIN_EDGE, rbox(w, WIN_HALF)))
-             * smoothstep(WIN_BAR - WIN_EDGE, WIN_BAR + WIN_EDGE, min(abs(w.x), abs(w.y)));
   float fr = 1.0 + (1.0 / F0 - 1.0) * pow(1.0 - max(dot(-rd, nw), 0.0), 5.0);
-  float shine = pol * fr * (SB_PEAK * box + WIN_PEAK * glint * pane) + mat * ROUGH_GLOW * SB_PEAK * broad;
+  float shine = pol * fr * (SB_PEAK * box) + mat * ROUGH_GLOW * SB_PEAK * broad;
   return vec3(front * shine + mat * ROUGH_LIFT);
 }
 
@@ -273,7 +264,6 @@ void main() {
   outColor = vec4(lin2srgb(alpha > 0.0 ? col / alpha : col), alpha);
 }`;
 
-import { glintStep, poseRate, type Pose } from "./glint";
 import { resStart, resStep, RES_SETTLE, RES_WINDOW } from "./res";
 
 type Vec3 = [number, number, number];
@@ -357,7 +347,7 @@ export async function loadVolume(base: string): Promise<Volume> {
     try {
       const [look, lit] = await Promise.all([loadImage(`${base}-face-look.webp`), loadImage(`${base}-face-lit.webp`)]);
       // the polish masks (volumes built before 2026-12-07 have none: the face is then
-      // taken as polished throughout, without the window glint)
+      // taken as polished throughout)
       const polish = await loadImage(`${base}-face-polish.webp`).catch(() => null);
       faces = { look, lit, polish };
     } catch {
@@ -368,7 +358,7 @@ export async function loadVolume(base: string): Promise<Volume> {
 }
 
 const UNIFORMS = ["vol", "trans", "box", "dims", "invView", "aspect", "nrm", "cutD", "openA", "hingeP", "hingeA", "light", "time",
-  "rindTint", "shift", "faceLook", "faceLit", "faceMap", "faceMix", "sawGlow", "facePolish", "glint", "pxH"] as const;
+  "rindTint", "shift", "faceLook", "faceLit", "faceMap", "faceMix", "sawGlow", "facePolish", "pxH"] as const;
 type Uniform = (typeof UNIFORMS)[number];
 
 export class StoneView {
@@ -393,16 +383,12 @@ export class StoneView {
   sawOn = 1;
   /** Canvas pixels per CSS pixel (res.ts): steps down while frames are slow. */
   res = resStart(window.devicePixelRatio || 1);
-  glint = 0; // the window glint's level (glint.ts)
   onframe: ((v: StoneView) => void) | null = null;
   private gl: WebGL2RenderingContext;
   private u = {} as Record<Uniform, WebGLUniformLocation | null>;
   private cut0: number;
   private faceMap: number[];
   private hasFace: boolean;
-  private hasPolish: boolean;
-  private pose: Pose | null = null;
-  private reduced = matchMedia("(prefers-reduced-motion: reduce)");
   private running = true;
   private last: number | null = null;
   private frames: number[] = []; // frame times measured for res
@@ -445,7 +431,6 @@ export class StoneView {
     this.tex2d(2, volume.faces?.look);
     this.tex2d(3, volume.faces?.lit);
     gl.uniform1i(this.u.facePolish, 4);
-    this.hasPolish = Boolean(volume.faces?.polish);
     this.tex2d(4, volume.faces?.polish ?? undefined, true);
 
     this.yaw = opts.yaw ?? -0.55;
@@ -610,12 +595,6 @@ export class StoneView {
     this.faceMix = this.hasFace ? Math.max(0, 1 - offMm / (1.5 * this.meta.voxel_mm)) : 0;
     gl.uniform1f(this.u.faceMix, this.faceMix);
     gl.uniform1f(this.u.sawGlow, Math.max(0, 1 - this.open * 4) * this.sawOn);
-    // the window glint while the face moves (never with reduced motion, nor without masks)
-    const pose: Pose = { yaw: this.yaw, pitch: this.pitch, dist: this.dist, cut: this.cut, open: this.open };
-    const rate = this.pose ? poseRate(this.pose, pose, dt) : 0;
-    this.pose = pose;
-    this.glint = glintStep(this.glint, rate, dt, this.reduced.matches || !this.hasPolish);
-    gl.uniform1f(this.u.glint, this.glint);
     gl.uniform1f(this.u.pxH, this.canvas.height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     this.onframe?.(this);

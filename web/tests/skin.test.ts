@@ -31,3 +31,30 @@ describe("skinKind", () => {
     ["vesicle, solid, red carnelian, unbanded 0.02"],
   ])("(control) keeps the illustrated rind: %s", (s) => expect(skinKind(s)).toBe("rind"));
 });
+
+import { NEUTRAL_RIND, rindLook } from "../src/data/catalogue";
+
+describe("rindLook", () => {
+  const agate = "vesicle, solid, iron, crenulated, rough 0.17 mm, yellow-ochre rind 0.6 mm, bands 0.48 mm";
+  it("is fixed by the stone's number", () => {
+    expect(rindLook("a102-05", agate)).toEqual(rindLook("a102-05", agate));
+    expect(rindLook("a102-05", agate)).not.toEqual(rindLook("a102-06", agate));
+  });
+  it("draws a window only where the recipe has one", () => {
+    expect(rindLook("a103-01", "prolate, quartz-lined 0.43, echo rind 0.6 mm + window, tube 2.9 mm").window).toBe(1);
+    // (control) the same number without a window in its recipe
+    expect(rindLook("a103-01", "prolate, quartz-lined 0.43, echo rind 0.6 mm, tube 2.9 mm").window).toBe(0);
+  });
+  it("(control) leaves stones that show their own outside neutral", () => {
+    expect(rindLook("f0-05", "vesicle, solid, flint puddingstone, unbanded 0.05")).toEqual(NEUTRAL_RIND);
+  });
+  it("gives about half the stones a patina, and spreads pits and scale", () => {
+    const looks = Array.from({ length: 2000 }, (_, i) => rindLook(`a${1000 + i}-01`, agate));
+    const share = looks.filter((l) => l.patinaAmt > 0).length / looks.length;
+    expect(share).toBeGreaterThan(0.45);
+    expect(share).toBeLessThan(0.55);
+    expect(new Set(looks.map((l) => l.pits)).size).toBe(3);
+    expect(Math.min(...looks.map((l) => l.scale))).toBeGreaterThanOrEqual(0.6);
+    expect(Math.max(...looks.map((l) => l.scale))).toBeLessThanOrEqual(1.6);
+  });
+});

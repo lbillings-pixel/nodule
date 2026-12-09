@@ -1,5 +1,5 @@
 // The threshold: one drawn stone in 3D, sawn open as you arrive.
-import { asset, cabinet, skinKind, skinOf } from "../data/catalogue";
+import { asset, cabinet, rindLook, skinKind, skinOf } from "../data/catalogue";
 import { catalogueNo, esc } from "../data/stones";
 import { StoneView, canDraw3d, loadVolume } from "../gl/stone3d";
 import { $, bindSwitch, onLeave, params, switchHTML } from "../ui/dom";
@@ -111,7 +111,7 @@ async function start(el: HTMLElement, summary: string, look: string | undefined)
   $("#loader", el)?.classList.add("done");
   let sv: StoneView;
   try {
-    sv = new StoneView(canvas, vol, { yaw: 0, pitch: 0.42, dist: 2.3, scale: 0.6, shift: wide ? [0.38, -0.04] : [0, 0.38], rindTint: skinOf(vol.meta.summary || summary), skin: skinKind(vol.meta.summary || summary) });
+    sv = new StoneView(canvas, vol, { yaw: 0, pitch: 0.42, dist: 2.3, scale: 0.6, shift: wide ? [0.38, -0.04] : [0, 0.38], rindTint: skinOf(vol.meta.summary || summary), skin: skinKind(vol.meta.summary || summary), rind: rindLook(HERO, vol.meta.summary || summary) });
   } catch (e) {
     console.warn(e);
     still3d(el, look);

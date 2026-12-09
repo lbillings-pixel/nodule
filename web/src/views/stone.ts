@@ -1,7 +1,7 @@
 // A stone's page: the cut face large, its label beside it. Cabinet stones show the
 // desktop render (reflected and through light, and a 3D cut where built); stones made
 // here show their quick preview.
-import { asset, cabinet, skinKind, skinOf, withVolumes } from "../data/catalogue";
+import { NEUTRAL_RIND, asset, cabinet, rindLook, skinKind, skinOf, withVolumes } from "../data/catalogue";
 import { drawer, session } from "../data/drawer";
 import { catalogueNo, describe, esc, plain, type GalleryStone, type MadeStone } from "../data/stones";
 import { StoneView, canDraw3d, loadVolume } from "../gl/stone3d";
@@ -94,11 +94,12 @@ function gallery(s: GalleryStone, built: boolean): HTMLElement {
         try {
           const vol = await loadVolume(asset(`vol/${s.id}`));
           if (!el.isConnected) return;
-          sv = new StoneView($<HTMLCanvasElement>(".stage canvas", el)!, vol, { yaw: 0.35, pitch: 0.4, dist: 2.2, spin: false, rindTint: skinOf(vol.meta.summary), skin: skinKind(vol.meta.summary) });
+          sv = new StoneView($<HTMLCanvasElement>(".stage canvas", el)!, vol, { yaw: 0.35, pitch: 0.4, dist: 2.2, spin: false, rindTint: skinOf(vol.meta.summary), skin: skinKind(vol.meta.summary), rind: rindLook(s.id, vol.meta.summary) });
           const wx = local() ? Number(params().get("wx") ?? NaN) : NaN; // look checks only
           if (Number.isFinite(wx)) sv.weather = wx;
           const sk = local() ? params().get("skin") : null; // look checks only
           if (sk === "rind" || sk === "worn" || sk === "frosted") sv.skin = sk;
+          if (local() && params().get("rind") === "neutral") sv.rind = NEUTRAL_RIND; // look checks only
         } catch (e) {
           console.warn(e);
           cutit.insertAdjacentHTML("afterend", NOT_DRAWN);

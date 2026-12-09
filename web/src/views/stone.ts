@@ -33,6 +33,13 @@ function facts(rows: [string, string][]): string {
 const NO_3D = `<span class="eyebrow" style="color:var(--ash-2)">3D cut view: this browser cannot draw it (WebGL 2 is off)</span>`;
 const NOT_DRAWN = `<span class="eyebrow" style="color:var(--ash-2)">3D cut view: could not be drawn here</span>`;
 
+/** Why a cabinet stone has no 3D view: thunder eggs are not drawn in 3D (the 3D stone
+ * would hold the agate star without its rock egg; app/prototype/tools/build_volume.py). */
+function noVolume(summary: string): string {
+  const why = /^thunder-egg/.test(summary) ? "not drawn for thunder eggs (it would show the agate without its rock)" : "not built for this stone yet";
+  return `<span class="eyebrow" style="color:var(--ash-2)">3D cut view: ${why}</span>`;
+}
+
 function gallery(s: GalleryStone, built: boolean): HTMLElement {
   const hasVol = built && canDraw3d();
   const el = document.createElement("section");
@@ -49,7 +56,7 @@ function gallery(s: GalleryStone, built: boolean): HTMLElement {
       <div class="controls">
         ${switchHTML("slight")}
         <span style="display:flex;gap:10px">
-        ${hasVol ? `<button class="btn" id="openit" hidden>Close the stone</button><button class="btn" id="cutit">Saw it again <span class="arrow">→</span></button>` : built ? NO_3D : `<span class="eyebrow" style="color:var(--ash-2)">3D cut view: not built for this stone yet</span>`}
+        ${hasVol ? `<button class="btn" id="openit" hidden>Close the stone</button><button class="btn" id="cutit">Saw it again <span class="arrow">→</span></button>` : built ? NO_3D : noVolume(s.summary)}
         </span>
       </div>
     </div>

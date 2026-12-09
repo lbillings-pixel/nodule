@@ -668,6 +668,10 @@ chalcedony and carnelian as controls. *Verified:* rind stones unchanged to the p
 cold first frame 2.7 s against 2.6 s before (one run 3.2 s): a branch, or a noise call
 of its own, each cost 0.7-1.5 s of shader compile, so the shader blends and reuses.
 Sheet: `runs/overnight-2026-12-09/skin-sheet-2.png` (local).
+*Later (owner, 2026-12-10):* frosted for these stone types in every outline, not only
+pebbles (T0-01, T0-02 now frosted). The rule keys on the type's name, which always
+follows a shade ("deep red carnelian"), so carnelian-coloured agates (A102-08, A103-06)
+keep the rind; tests carry them as controls.
 
 ## 14. Bedded stones are rounded (owner, 2026-12-10)
 

@@ -669,6 +669,34 @@ cold first frame 2.7 s against 2.6 s before (one run 3.2 s): a branch, or a nois
 of its own, each cost 0.7-1.5 s of shader compile, so the shader blends and reuses.
 Sheet: `runs/overnight-2026-12-09/skin-sheet-2.png` (local).
 
+## 14. Bedded stones are rounded (owner, 2026-12-10)
+
+Jasper, brecciated jasper and puddingstone take rounded shapes, no lobes; banded jasper
+keeps the nodule outlines. This supersedes ADR 0023 choice 2 ("jasper in nodule
+outlines") for those kinds. As built: `ROUNDED_KINDS` (`nodule.variety.types`); a
+vesicle of these kinds is always the round preset and an irregular one is drawn as a
+round vesicle with the same draws (`solid_for(rounded=True)`), so each stone keeps its
+colours and pieces; what follows the shape (the cut, mottle scale, roughness) changes
+with it. *Verified* by comparing every recipe the app shows (the 2,000 phone-library
+type stones and the cabinet's 14) before and after: 483 changed, all of these three
+kinds; no other kind changed (control; also `tests/test_rounded_types.py`, banded jasper
+as the control). Rebuilt (owner's go; 25.5 min, mostly the F0-05 render, 615 s): the 3 cabinet stones that changed
+(T2-10, F0-11, F0-05: renders, polish masks, volumes), 480 library pictures. The old
+renders, volumes and pictures are kept in `runs/shapes-2026-12-10/` (local). *Verified* after
+the rebuild: browser = native to the pixel on F0-05, T2-10 and a library stone
+(f7426470-05); a stone page reads "Outline: Rounded" for these kinds.
+
+## 15. Rinds vary, and windows show (owner, 2026-12-10)
+
+The owner asked for windows and more pitting, patina and texture variety on a portion
+of the nodules. As built (3D view only; `rindLook()`, `web/src/data/catalogue.ts`),
+fixed by the stone's number: pits light (2 in 5), as before (7 in 20) or heavy (1 in 4);
+texture scale 0.6-1.6; a patina on about half (dark varnish 1 in 4, pale crust 3 in 20,
+rust 1 in 10), each in patches. A window only where the recipe has one, so the 3D view
+agrees with the render; there the stone's own colour shows, frosted and darker. All
+*effective*, by eye. Neutral settings give the earlier rind to the pixel (*verified*).
+Sheet: `runs/shapes-2026-12-10/rind-sheet.png` (local).
+
 ## Consequences
 
 - Work order (owner's choices, section 8): the app's first release in TypeScript, built

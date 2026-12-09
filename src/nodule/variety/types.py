@@ -43,6 +43,10 @@ OUTLINES = ("vesicle", "prolate", "irregular", "pebble")
 # Carnelian and plain chalcedony 1.0-5.5 cm [@volkert2023, p. 9] (`physical` range, one
 # deposit): pebbles keep their 12-20 mm, the others are drawn over 25-55 mm.
 SMALL_SIZE_MM = (25.0, 55.0)
+# Formed in beds or as conglomerates, not as nodules: rounded, no lobes (owner,
+# 2026-12-10; ADR 0024 s.14). Banded jasper keeps the nodule outlines. An irregular
+# stone of these kinds is drawn round and recorded as a vesicle.
+ROUNDED_KINDS: tuple[str, ...] = ("jasper", "brecciated-jasper", "puddingstone")
 
 
 def thin_crack(f: FractureLayer) -> FractureLayer:
@@ -86,8 +90,11 @@ def type_stone(index: int, seq: np.random.SeedSequence, kind: Kind, outline: str
         floor=False,
         cracked=cracked,
         mottled=mottled,
+        rounded=kind in ROUNDED_KINDS,
     )
     update: dict[str, object] = {"stone_type": look.model_dump()}
+    if kind in ROUNDED_KINDS and outline == "irregular":
+        update["outline"] = "vesicle"
     if look.bands == "faint":
         update["band_mm"] = float(np.random.default_rng(size_seq).uniform(*FAINT_BAND_MM))
     elif look.bands == "flat":  # settled layers come out thicker than the walls' bands

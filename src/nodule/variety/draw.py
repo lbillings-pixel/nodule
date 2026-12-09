@@ -610,8 +610,9 @@ def draw_stone(
     full_wobble: bool = False,
     dust: DustForms = (False, False, False),
     wide: WideCentre = None,
+    rounded: bool = False,
 ) -> StoneRecipe:
-    solid_config, arms, arm_shape = solid_for(rng, outline)  # type: ignore[arg-type]
+    solid_config, arms, arm_shape = solid_for(rng, outline, rounded=rounded)  # type: ignore[arg-type]
     solid = solid_config.build()
     r = inradius(solid)
     width = 0.0 if centre == "solid" else float(np.clip(rng.gamma(4.0, 0.05), 0.08, 0.6))

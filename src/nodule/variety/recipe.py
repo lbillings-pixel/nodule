@@ -555,17 +555,23 @@ OWN_LUMPS = True
 
 
 def solid_for(
-    rng: np.random.Generator, outline: Outline
+    rng: np.random.Generator, outline: Outline, *, rounded: bool = False
 ) -> tuple[SolidConfig, ArmStyle | LensStyle | None, ArmShape | None]:
     """The outline follows the host [@pabian1994, pp. 11, 16] (ADR 0018 s.7); a
     thunder egg's star also has an arm style and, if sinuous, an arm shape
     (`nodule.thunderegg`). Lobate vesicles and irregular nodules draw their own
-    lumps from a stream spawned off `rng`, so `rng`'s draws stay as they were."""
+    lumps from a stream spawned off `rng`, so `rng`'s draws stay as they were.
+    `rounded` (stones formed in beds or conglomerates: no lobes, owner 2026-12-10):
+    a vesicle is always the round preset and an irregular stone becomes one too, with
+    the same draws (so the stone keeps its colours and pieces; what follows the shape,
+    such as the cut, mottle scale and roughness, changes with it)."""
     yaw = float(rng.uniform(0, 360))
     match outline:
         case "vesicle":
             preset = str(rng.choice(["vesicle-round", "vesicle-lobate"]))
             size = float(rng.uniform(30, 65))
+            if rounded:
+                preset = "vesicle-round"
             if preset == "vesicle-lobate" and OWN_LUMPS:  # its own lobes (`lumps`)
                 return lumps_solid(rng, "lobate", size), None, None
             return SolidConfig(preset=preset, size_mm=size, yaw_deg=yaw), None, None
@@ -582,6 +588,8 @@ def solid_for(
             )
         case "irregular":
             size = float(rng.uniform(35, 60))
+            if rounded:
+                return SolidConfig(preset="vesicle-round", size_mm=size, yaw_deg=yaw), None, None
             if OWN_LUMPS:  # its own lumps (`lumps`)
                 return lumps_solid(rng, "irregular", size), None, None
             return SolidConfig(preset="nodule-irregular", size_mm=size, yaw_deg=yaw), None, None

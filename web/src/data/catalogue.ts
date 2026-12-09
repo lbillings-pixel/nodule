@@ -42,15 +42,17 @@ export function withVolumes(): Promise<Set<string>> {
  * - "worn": no husk. Jaspers and puddingstones (brecciated ones included) formed in beds
  *   or as conglomerates, not as nodules with a rind (the owner, 2026-12-10), so their
  *   own colours show outside, worn and unpolished. Banded jasper keeps a rind (owner).
- * - "frosted": carnelian, sard and plain chalcedony pebbles show their colour through a
- *   frosted, water-worn skin (owner, 2026-12-10).
- * - "rind": everything else (agates, thunder eggs, the other chalcedony stones): the
- *   illustrated rind. */
+ * - "frosted": carnelian, sard and plain chalcedony stones, pebbles or not, show their
+ *   colour through a frosted, water-worn skin (owner, 2026-12-10). Keyed on the stone
+ *   type's name, which always follows a shade ("deep red carnelian", "grey plain
+ *   chalcedony"); an agate's bare "carnelian" palette is not one of these.
+ * - "rind": everything else (agates, carnelian-coloured ones included, and thunder
+ *   eggs): the illustrated rind. */
 export type Skin = "rind" | "worn" | "frosted";
 export function skinKind(summary: string): Skin {
   if (/^thunder-egg/.test(summary) || /\bbanded jasper\b/.test(summary)) return "rind";
   if (/\b(jasper|puddingstone)\b/.test(summary)) return "worn";
-  if (/^pebble\b/.test(summary) && /\b(carnelian|chalcedony)\b/.test(summary)) return "frosted";
+  if (/^[^,]+, solid, [^,]+ (carnelian|plain chalcedony),/.test(summary)) return "frosted";
   return "rind";
 }
 

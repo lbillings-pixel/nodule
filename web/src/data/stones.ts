@@ -208,7 +208,10 @@ export function describe(summary: string, sizeMm: number, type: string | null = 
   const out: [string, string][] = [["Size", `${sizeMm.toFixed(0)} mm across`]];
   const outline = OUTLINE[w[0] ?? ""];
   // jasper and its kin reuse the agates' outlines, but they are not cavities
-  if (outline) out.push(["Outline", type ? outline.replace(/ cavity| \(vesicle\)/g, "") : outline]);
+  // jaspers and puddingstones drawn prolate are plain ovals, not almonds (owner 2026-12-10;
+  // nodule.variety.lumps.oval_solid); banded jasper keeps its almonds
+  const oval = w[0] === "prolate" && /\b(jasper|puddingstone)\b/.test(type ?? "") && !/\bbanded jasper\b/.test(type ?? "");
+  if (outline) out.push(["Outline", oval ? "Oval" : type ? outline.replace(/ cavity| \(vesicle\)/g, "") : outline]);
   const centre = w.find((x) => /^(solid|quartz-lined|quartz-filled)/.test(x));
   const unbanded = summary.includes("unbanded") || (type ?? "").includes("unbanded");
   if (centre && unbanded) out.push(["Centre", "Solid, without bands"]);

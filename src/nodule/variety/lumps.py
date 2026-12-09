@@ -172,6 +172,43 @@ def balls_of(solid: Solid) -> tuple[FloatArray, FloatArray] | None:
     return _BALLS.get(sampled_key(solid))
 
 
+# A plain oval for stones formed in beds or conglomerates whose outline is prolate (owner
+# 2026-12-10: "plain ovals", not almonds): an ellipsoid with the almond preset's
+# proportions (`effective`; measured 58 x 25 x 25 mm at 60 mm), drawn as a 3D cavity
+# because agatesim has no elongated ellipsoid preset. Every oval has the same level, so
+# it is drawn once; size, turn and tilt come from the stone's own draws.
+OVAL_AXES = (1.0, 0.43, 0.43)
+# The oval is smooth, so it is drawn on a coarser grid than the lumps: agatesim's first
+# distance pass costs about the inside nodes (at 60 mm: 2.4 s at 128, 0.6 s at 64, same
+# outline to 0.1 mm; its measured depth 12.0 mm against 12.45 at 128).
+OVAL_GRID = 64
+
+
+@functools.lru_cache(maxsize=1)
+def oval_cells() -> FloatArray:
+    """The oval's stored level: -g / |grad g| for g = sum((x/a)^2) - 1, the distance to
+    the wall to first order (exact enough within the stored clamp; agatesim measures
+    the true distance inside)."""
+    a = np.asarray(OVAL_AXES)
+    c = (np.arange(OVAL_GRID) + 0.5) * (2 * EXTENT / OVAL_GRID) - EXTENT
+    x, y, z = c[:, None, None], c[None, :, None], c[None, None, :]
+    g = (x / a[0]) ** 2 + (y / a[1]) ** 2 + (z / a[2]) ** 2 - 1
+    grad = 2 * np.sqrt((x / a[0] ** 2) ** 2 + (y / a[1] ** 2) ** 2 + (z / a[2] ** 2) ** 2)
+    level = (-g / np.maximum(grad, 1e-6)).astype(np.float32)
+    return stored_cells(level, OVAL_GRID)
+
+
+def oval_solid(size_mm: float, yaw_deg: float, pitch_deg: float) -> SolidConfig:
+    """A plain oval, longest side `size_mm`, turned and tilted like the presets."""
+    return SolidConfig(
+        sampled=SampledLevel.of(oval_cells()),
+        host="volcanic",  # type: ignore[arg-type]
+        size_mm=size_mm,
+        yaw_deg=yaw_deg,
+        pitch_deg=pitch_deg,
+    )
+
+
 def lumps_solid(rng: np.random.Generator, kind: str, size_mm: float) -> SolidConfig:
     """A stone's own lumpy solid (`kind` "irregular" or "lobate"), longest side
     `size_mm`, drawn from a stream spawned off `rng` (so `rng`'s own draws stay as

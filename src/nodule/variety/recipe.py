@@ -29,7 +29,7 @@ from nodule.stonetype import FRAGMENT_KINDS, BandFade, Fold, Fragments, StoneTyp
 from nodule.thunderegg import ARMS_BASE, JAGGED_SHARE, ArmShape, ArmStyle
 from nodule.thunderegg3d import LENS_SHARE, LensStyle, jagged_solid, lens_solid, sinuous_solid
 from nodule.tubes import NO_TUBES, Channel
-from nodule.variety.lumps import lumps_solid, sampled_key
+from nodule.variety.lumps import lumps_solid, oval_solid, sampled_key
 
 Centre = Literal["solid", "quartz-filled", "quartz-lined"]
 
@@ -562,9 +562,10 @@ def solid_for(
     (`nodule.thunderegg`). Lobate vesicles and irregular nodules draw their own
     lumps from a stream spawned off `rng`, so `rng`'s draws stay as they were.
     `rounded` (stones formed in beds or conglomerates: no lobes, owner 2026-12-10):
-    a vesicle is always the round preset and an irregular stone becomes one too, with
-    the same draws (so the stone keeps its colours and pieces; what follows the shape,
-    such as the cut, mottle scale and roughness, changes with it)."""
+    a vesicle is always the round preset, an irregular stone becomes one too and a
+    prolate stone a plain oval (`lumps.oval_solid`), all with the same draws (so the
+    stone keeps its colours and pieces; what follows the shape, such as the cut, mottle
+    scale and roughness, changes with it)."""
     yaw = float(rng.uniform(0, 360))
     match outline:
         case "vesicle":
@@ -576,13 +577,12 @@ def solid_for(
                 return lumps_solid(rng, "lobate", size), None, None
             return SolidConfig(preset=preset, size_mm=size, yaw_deg=yaw), None, None
         case "prolate":
+            size = float(rng.uniform(45, 70))
+            pitch = float(rng.uniform(-15, 15))
+            if rounded:  # a plain oval, not an almond (owner 2026-12-10)
+                return oval_solid(size, yaw, pitch), None, None
             return (
-                SolidConfig(
-                    preset="vesicle-almond",
-                    size_mm=float(rng.uniform(45, 70)),
-                    yaw_deg=yaw,
-                    pitch_deg=float(rng.uniform(-15, 15)),
-                ),
+                SolidConfig(preset="vesicle-almond", size_mm=size, yaw_deg=yaw, pitch_deg=pitch),
                 None,
                 None,
             )

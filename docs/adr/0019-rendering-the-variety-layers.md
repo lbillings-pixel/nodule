@@ -1418,8 +1418,17 @@ stones none; white fine needles alone take the finer grid, within the budget
    - *The owner's verdict* (2026-12-08 late morning, on centre-d.png): **"looks great."**
      Optional: lighten the build-up toward 102/4's middle by at most 15 % (TINT_TIP 1.5
      to no lower than 1.275). The owner leaned toward leaving it as is, so it is **kept
-     as built**, and the 15 % stays open. Default-on is the owner's to decide. It would
-     need fresh renders of every quartz-filled stone without white opal or a fade.
+     as built**, and the 15 % stays open.
+   - *Decided: on by default* (owner, 2026-12-08 evening). `OpticsTable.crystal_texture`
+     is now `bool | None`, default None. A table built directly reads None as off (plain
+     rows, so white-opal, fade and milk tables are unchanged). `optics_for` reads it as
+     on and sets True for a quartz-filled centre with a free place row, False otherwise;
+     `OpticsTable(crystal_texture=False)` as the base is the off control. Check: before
+     and after, `optics_for` on the 38 cabinet stones (sheets 102 and 103, the type and
+     fragment stones) differed only in this switch, only on the 8 quartz-filled ones
+     (102/4, 8, 9, 11; 103/3, 4, 6, 11). Tests: on by default for a filled centre, and
+     off for a solid or lined centre, with white opal, with a fade, with an explicit
+     False, and for a direct table. Those 8 cabinet stones are re-rendered with it.
 
 ## Consequences
 

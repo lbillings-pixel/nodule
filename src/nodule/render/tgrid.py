@@ -127,7 +127,7 @@ class GrowthGrid:
     # when the optics ask for a banded jasper's fade (ADR 0023, `nodule.render.layerbake`)
     fade: F32 | None = None
     # Each node's share of a filled centre's milky crystal row (0..1, nw, nt, ns), when the
-    # optics ask for the crystals' texture (`nodule.render.crystaltexture`, a probe); None
+    # optics ask for the crystals' texture (`nodule.render.crystaltexture`); None
     # otherwise or without milk
     crystal: F32 | None = None
     # Every node is filled down to this depth (slip pad aside); below it only the nodes a
@@ -172,7 +172,7 @@ class GrowthGrid:
             from nodule.render.layerbake import Baker  # imports this module
 
             bake = Baker.of(specimen, optics, spacing_mm, n)
-        # each node's crystal, for a filled centre's texture (a probe; off by default)
+        # each node's crystal, for a filled centre's texture (when the optics ask)
         grain = None if optics is None or not optics.crystal_texture else np.full(n, -1, np.int32)
         bands = BandRecord.empty()
         void = np.zeros(n, bool)

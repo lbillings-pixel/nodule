@@ -244,11 +244,14 @@ class OpticsTable:
     # on the cabinet's t0-05; 0.7 left 20 %, 1 left 3 %): the owner's pick, 2026-12-07,
     # from renders beside previews (runs/fade-strength/, local). 0: as band_fade False.
     fade_strength: float = 0.85
-    # A quartz-filled centre's crystals (owner, 2026-12-08, option D; ADR 0019 s.6.15): a
-    # PROBE, off by default. On, the centre's milk leaves the step rows for the place row
-    # (`crystal_optics`), taken per node with the grid's crystal share, and its tint varies
-    # per node (`nodule.render.crystaltexture`). Not with white opal or a fade.
-    crystal_texture: bool = False
+    # A quartz-filled centre's crystals (owner, 2026-12-08, option D; ADR 0019 s.6.15). On
+    # (True), the centre's milk leaves the step rows for the place row (`crystal_optics`),
+    # taken per node with the grid's crystal share, and its tint varies per node
+    # (`nodule.render.crystaltexture`). Not with white opal or a fade. None (unset) acts as
+    # off in this table, but a variety stone's `optics_for` reads it as on (the owner's
+    # default, 2026-12-08 evening) and sets True or False per stone; False on its `base`
+    # is the off control.
+    crystal_texture: bool | None = None
 
     def __post_init__(self) -> None:
         if (self.white == "none") != (self.white_transport == 0.0) or self.white_transport < 0:

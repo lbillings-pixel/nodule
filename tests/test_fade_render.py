@@ -180,6 +180,8 @@ def test_optics_ask_for_the_fade_on_fading_stones_alone(jasper) -> None:
     assert not optics_for(r, OpticsTable(band_fade=False)).fades  # the switch carries
     assert optics_for(r.model_copy(update={"band_fade": None})).fade_iron is None  # control
     assert optics_for(agate()).fade_iron is None  # control
+    filled = r.model_copy(update={"centre": "quartz-filled"})  # unvalidated: the fade
+    assert optics_for(filled).crystal_texture is False  # keeps the place row (ADR 0019 s.6.15)
 
 
 # --- the bake and the place row ---------------------------------------------------------------

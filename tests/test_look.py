@@ -123,6 +123,21 @@ def test_tinted_centres_take_their_tint_after_the_early_stage() -> None:
     assert plain.quartz_tint_mua == (0.0, 0.0, 0.0)
 
 
+def test_filled_centres_take_crystals_by_default() -> None:
+    """Option D is on for a quartz-filled centre unless the base says False (owner,
+    2026-12-08 evening; ADR 0019 s.6.15). Controls: a solid or lined centre, a filled
+    centre with white opal, and an explicit False all stay off; a plain table stays off."""
+    filled = small_recipe().model_copy(update={"centre": "quartz-filled", "centre_width": 0.3})
+    assert optics_for(filled).crystal_texture is True
+    assert optics_for(filled, OpticsTable(band_fade=False)).crystal_texture is True  # other base
+    assert optics_for(filled, OpticsTable(crystal_texture=False)).crystal_texture is False
+    lined = filled.model_copy(update={"centre": "quartz-lined"})
+    rims = filled.model_copy(update={"white": "rims", "white_level": 0.5})
+    for off in (small_recipe(), lined, rims):
+        assert optics_for(off).crystal_texture is False
+    assert not OpticsTable().crystal_texture  # a table built directly: plain rows
+
+
 def test_quartz_centres_take_their_milk_after_the_early_stage() -> None:
     """A quartz-lined hollow's lining and a quartz-filled centre take milk_mus(level)
     from the early stage's end (ADR 0019 s.6.12): level 0 the near-clear end, 1 the

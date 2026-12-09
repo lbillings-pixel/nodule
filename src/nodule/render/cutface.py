@@ -296,7 +296,7 @@ def place_row(
         fade = fade if fade.any() else None
     if optics.fades and fade is None:  # no fade here: no faded row
         optics = replace(optics, fade_iron=None)
-    if optics.crystal_texture:  # a filled centre's crystals (a probe): no white, no fade
+    if optics.crystal_texture:  # a filled centre's crystals: no white, no fade
         if grid.crystal is None:  # no centre or no milk here: the plain rows
             return None, replace(optics, crystal_texture=False), 0
         share = np.where(np.isfinite(grid.values), grid.crystal, 0.0).astype(np.float32)

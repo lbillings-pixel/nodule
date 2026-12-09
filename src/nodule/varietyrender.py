@@ -192,10 +192,10 @@ def optics_for(r: StoneRecipe, base: OpticsTable | None = None) -> OpticsTable:
         out = replace(out, fade_iron=r.stone_type.iron)
     if r.white != "none":  # (with a fade too: refused, `OpticsTable`)
         out = replace(out, white=r.white, white_transport=white_transport(r.white_level))
-    # a filled centre's crystals (a probe, ADR 0019 s.6.15): only with `base` asking, and
-    # only for a quartz-filled centre whose place row is free (no white opal, no fade)
+    # a filled centre's crystals (ADR 0019 s.6.15): on unless `base` says False, and only
+    # for a quartz-filled centre whose place row is free (no white opal, no fade)
     free = out.white == "none" and out.fade_iron is None
-    crystals = base.crystal_texture and r.centre == "quartz-filled" and free
+    crystals = base.crystal_texture is not False and r.centre == "quartz-filled" and free
     out = replace(out, crystal_texture=crystals)
     if r.tint == "none":
         return out

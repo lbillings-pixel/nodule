@@ -60,7 +60,7 @@ def test_tint_is_stronger_inward_and_the_same_on_average() -> None:
     assert not ct.tint_gain(centre, u, grain, (0.0, 0.0, 0.0)).any()
 
 
-def test_off_by_default_and_the_centre_milk_moves_to_the_place_row() -> None:
+def test_a_direct_table_is_off_and_the_switch_moves_the_centre_milk_to_the_place_row() -> None:
     rec = BandRecord.empty()
     rec.seen[:] = True
     rec.phase[:] = Phase.CHALCEDONY

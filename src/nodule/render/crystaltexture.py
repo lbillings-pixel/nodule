@@ -1,5 +1,6 @@
 """Crystals in a quartz-filled centre's look (owner, 2026-12-08: "try D, the combo
-approach"; ADR 0019 s.6.15). A PROBE, off by default (`OpticsTable.crystal_texture`).
+approach"; ADR 0019 s.6.15). On by default for quartz-filled centres since the
+owner's go-ahead, 2026-12-08 evening (`OpticsTable.crystal_texture`, set by `optics_for`).
 
 agatesim already grows the centre's quartz as crystals (agatesim ADR 0037: blue-noise
 sites on the last band, prisms with axes about the wall's normal, the first to arrive

@@ -3,8 +3,10 @@
 1. The cabinet: the prototype's gallery (app/prototype/assets: Nodule's own drawn
    stones only, built by app/prototype/tools/build_gallery.py and build_volume.py) is
    copied to web/public/assets/.
-2. The generator: nodule's and agatesim's Python source with stub package metadata
-   (as runs/browser-stones/make_zip.py) plus the app's own app_stone.py, zipped to
+2. The generator: the part of nodule's and agatesim's Python source that making a
+   stone can reach (reach(): import statements followed from app_stone.py, plus the
+   data the reached modules open) with stub package metadata (as
+   runs/browser-stones/make_zip.py) plus the app's own app_stone.py, zipped to
    web/public/gen/generator-<hash>.zip, with gen/manifest.json naming it.
 3. With --pyc, the generator compiled by Pyodide's own Python in a headless Chrome
    (tools/pyodide_run.mjs, tools/compile_gen.py; needs node, Chrome and the network
@@ -21,6 +23,7 @@ usage (nodule's environment): uv run --no-sync python web/tools/build_assets.py
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import io
 import json
@@ -75,15 +78,94 @@ def _info(name: str) -> zipfile.ZipInfo:
     return info
 
 
+# The modules the worker imports by name (src/maker/worker.ts); app_stone.py is the other root.
+ROOT_MODULES = ("nodule.variety", "nodule.sheet")
+# never shipped, even beside a kept module: dev pages and sources of compiled parts
+DEV_ONLY = {".html", ".cu", ".cuh", ".ts", ".pyc"}
+
+
+def _module_file(pkgs: dict[str, Path], mod: str) -> Path | None:
+    top, *rest = mod.split(".")
+    if top not in pkgs:
+        return None
+    p = pkgs[top].joinpath(*rest)
+    if (p / "__init__.py").is_file():
+        return p / "__init__.py"
+    return p.with_suffix(".py") if p.with_suffix(".py").is_file() else None
+
+
+def _module_name(pkgs: dict[str, Path], f: Path) -> list[str]:
+    for top, root in pkgs.items():
+        if f.is_relative_to(root):
+            return [top, *f.relative_to(root).with_suffix("").parts]
+    return [f.stem]
+
+
+def reach(pkgs: dict[str, Path], app: Path, roots: tuple[str, ...]) -> set[Path]:
+    """The files the generator can use: every nodule/agatesim module reachable by an
+    import statement anywhere in a reached module's source (inside functions and
+    try blocks too, so lazy and optional imports are kept), every parent package's
+    __init__, and the data in each package a reached module opens with
+    importlib.resources.files("..."). Neither package imports modules by computed
+    name (no import_module/__import__; checked 2026-12-09), so this is the whole
+    reach. Leaves out the photo-reading code, the local servers and the dev pages
+    (release audit 2026-12-08, item 5)."""
+    seen: set[Path] = set()
+    resource_pkgs: set[str] = set()
+    todo = [app, *(f for m in roots if (f := _module_file(pkgs, m)))]
+    while todo:
+        f = todo.pop()
+        if f in seen:
+            continue
+        seen.add(f)
+        parts = _module_name(pkgs, f)
+        here = parts[:-1]  # the package a relative import starts from
+        tree = ast.parse(f.read_text("utf-8"))
+        names: list[str] = []
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Import):
+                names += [a.name for a in n.names]
+            elif isinstance(n, ast.ImportFrom):
+                base = n.module or ""
+                if n.level:
+                    up = here[: len(here) - (n.level - 1)]
+                    base = ".".join([*up, base] if base else up)
+                names += [base, *(f"{base}.{a.name}" for a in n.names)]
+            elif (
+                isinstance(n, ast.Call)
+                and isinstance(n.func, ast.Attribute)
+                and n.func.attr == "files"
+                and n.args
+                and isinstance(n.args[0], ast.Constant)
+                and isinstance(n.args[0].value, str)
+            ):
+                resource_pkgs.add(n.args[0].value)
+        for name in names:
+            ps = name.split(".")
+            for k in range(1, len(ps) + 1):
+                mf = _module_file(pkgs, ".".join(ps[:k]))
+                if mf and mf not in seen:
+                    todo.append(mf)
+    for res in resource_pkgs:
+        init = _module_file(pkgs, res)
+        if init is None or init.name != "__init__.py":
+            continue
+        seen.update(
+            f for f in init.parent.iterdir() if f.is_file() and (f.suffix != ".py" or f == init)
+        )
+    return {f for f in seen if f.suffix not in DEV_ONLY and f != app}
+
+
 def build_generator(pyc: bool = False) -> None:
     src = os.environ.get("AGATESIM_SRC")
     agate_dir = Path(src) / "src" / "agatesim" if src else Path(agatesim.__file__).parent
     pkgs = {"nodule": REPO / "src" / "nodule", "agatesim": agate_dir}
     buf = io.BytesIO()
+    files = reach(pkgs, WEB / "src" / "maker" / "app_stone.py", ROOT_MODULES)
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for name, root in pkgs.items():
             for f in sorted(root.rglob("*")):
-                if f.is_file() and "__pycache__" not in f.parts and f.suffix != ".pyc":
+                if f in files:
                     z.writestr(_info(str(Path(name) / f.relative_to(root))), f.read_bytes())
             meta = f"Metadata-Version: 2.1\nName: {name}\nVersion: {VERSIONS[name]}\n"
             z.writestr(_info(f"{name}-{VERSIONS[name]}.dist-info/METADATA"), meta)

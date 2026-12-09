@@ -1382,8 +1382,8 @@ stones none; white fine needles alone take the finer grid, within the budget
      crystal size or visible grain at this scale. Every number below is therefore
      `effective` and an ASSUMPTION; the texture is *speculative* and appearance only
      (ADR 0002: no claim about how the quartz grew).
-   - *Built* (`nodule.render.crystaltexture`; `OpticsTable.crystal_texture`, default
-     False). The crystals are agatesim's own (agatesim ADR 0037: prisms from blue-noise
+   - *Built* (`nodule.render.crystaltexture`; `OpticsTable.crystal_texture`, off at
+     first; on by default since 2026-12-08 evening, below). The crystals are agatesim's own (agatesim ADR 0037: prisms from blue-noise
      sites on the last band, the first to arrive owning each point): the grid fill keeps
      each node's crystal id (`Fields.grain`) and growth time. (a) Milk: the centre's milk
      leaves the step rows for a scatter-only place row (`crystal_optics`: quartz with
@@ -1398,7 +1398,7 @@ stones none; white fine needles alone take the finer grid, within the budget
      place row); refused with either. Render only: `preview_rgb`, the browser and the
      library pictures are untouched.
    - *Checks.* tests/test_crystaltexture.py: milk and tint keep their means, base
-     milkier than tip, tint stronger inward, per-crystal spread, off by default and
+     milkier than tip, tint stronger inward, per-crystal spread, a direct table off and
      the switch moves the centre's milk to the place row (all passing). Look sheet
      runs/look-leads/centre-d/centre-d.png (local): 102/4 (lilac-grey amethyst centre)
      on and off, rendered; 102/11 (white centre) on and off. Control: the switch left
@@ -1428,7 +1428,19 @@ stones none; white fine needles alone take the finer grid, within the budget
      fragment stones) differed only in this switch, only on the 8 quartz-filled ones
      (102/4, 8, 9, 11; 103/3, 4, 6, 11). Tests: on by default for a filled centre, and
      off for a solid or lined centre, with white opal, with a fade, with an explicit
-     False, and for a direct table. Those 8 cabinet stones are re-rendered with it.
+     False, and for a direct table. Full suite 831 passed. Those 8 cabinet stones were
+     re-rendered with it (runs/cabinet-rerender-d-2026-12-08, local; look and backlit
+     before/after sheets there) and swapped into the cabinet. Visible on 102/4 (amethyst
+     darker inward, feathery under backlight), 102/11 and 103/6 (radiating crystals in
+     the white centres); the other five barely change (small or near-clear centres).
+   - *Cost, revised.* The +5-6 % above was measured on 102/4 (milk 0.07) only. On milky
+     filled centres it is about double: 103/3 (milk 0.72) 203 -> 392 s and 103/6 (milk
+     0.77) 247 -> 490 s, from the backlit (52 -> 115 s, 43 -> 129 s) and look passes; the
+     grid fill did not change. These compare tonight's renders, each run alone, with the
+     cabinet's earlier renders (older code, conditions not recorded), not a controlled
+     on/off run. 102/11 (milk 0.85) took 1541 s against 2912 s before, but its fill
+     was faster too (974 against 2569 s; older code), so its D cost cannot be read off.
+     Peak memory with D on was not measured on these 8.
 
 ## Consequences
 

@@ -75,12 +75,13 @@ export interface RindLook {
   crust: [number, number, number] | null; // a crust colour where the recipe gives none
   texture: "granular" | "smooth" | "pitted" | null; // the crust's texture (TEXTURES); null: neutral
   grain: [number, number, number, number]; // the crust's grain: coarse, fine, pit rims, zones (GRAIN)
+  extra: [number, number, number, number]; // worn depth limit (voxels), small windows' amount and threshold, unused
 }
 export type RindStyle = "crust" | "partly worn" | "mostly worn";
 export const NEUTRAL_RIND: RindLook = {
   pits: 0.45, scale: 1, patina: [0, 0, 0], patinaAmt: 0, window: 0, seed: [0, 0, 0],
   style: "crust", worn: 9, cap: 0, sparkle: 0, relief: 0.35, speck: [0, 0, 0, 0], crust: null, texture: null,
-  grain: [0.75, 0, 0, 0],
+  grain: [0.75, 0, 0, 0], extra: [21, 0, 0.74, 0],
 };
 
 /** Outside styles by share, from what a stone's recipe says of its rind. The references
@@ -89,16 +90,20 @@ export const NEUTRAL_RIND: RindLook = {
  * beach stones) and the private set's notes (lessons only). Nodules and geodes dug or in their rock keep a whole skin
  * (44 of 46 from lava, 10 of 10 from sediment, most simply broken open); stream and beach
  * stones are mostly worn (13 of 16). A recipe does not say where a stone was found. A rim
- * stone is worn more often than these counts suggest, by the owner's choice (2026-12-10:
- * more stones worn through like A102-05); pebbles keep their earlier shares (12 of the 16 loose stones come from two places, the
+ * stone is worn a little more often than these counts suggest, by the owner's choice
+ * (2026-12-10: 3 to 4 in 10 newly made stones worn; in the cabinet, A102-05, A102-04 and
+ * A103-02 worn through, the last two pinned in CABINET_STYLES); pebbles keep their earlier shares (12 of the 16 loose stones come from two places, the
  * Black Hills and Lake Superior). Effective, by eye from thumbnails of what people chose
  * to photograph (not rates); never evidence for how a rind forms (ADR 0002). Thunder
  * eggs keep a crust (their rhyolite ball), and so does banded jasper (the owner gave it
  * its rind back, 2026-12-10). */
+/** Two cabinet stones the owner chose to see worn through (2026-12-10), beside A102-05,
+ * which the shares below wear as they are. */
+const CABINET_STYLES: Record<string, RindStyle> = { "a102-04": "partly worn", "a103-02": "partly worn" };
 const RIND_STYLES: Record<string, [number, number, number]> = {
   // shares of crust, partly worn, mostly worn
   shell: [0.85, 0.15, 0], // a thick mottled shell: weathers slowly
-  rim: [0.4, 0.4, 0.2], // a thin rim (most volcanic stones): the owner's choice
+  rim: [0.65, 0.2, 0.15], // a thin rim (most volcanic stones): the owner's choice
   sediment: [0.8, 0.15, 0.05], // irregular sediment nodules, tan rind or none
   pebble: [0.1, 0.3, 0.6], // pebbles have been tumbled (unchanged)
   egg: [1, 0, 0], // thunder eggs and banded jasper
@@ -205,7 +210,7 @@ export function rindLook(id: string, summary: string): RindLook {
     : /\brind shell\b/.test(summary) ? "shell" : /^irregular/.test(summary) ? "sediment" : "rim";
   const shares = RIND_STYLES[where]!;
   const sd = u();
-  const style: RindStyle = sd < shares[0] ? "crust" : sd < shares[0] + shares[1] ? "partly worn" : "mostly worn";
+  const style: RindStyle = CABINET_STYLES[id] ?? (sd < shares[0] ? "crust" : sd < shares[0] + shares[1] ? "partly worn" : "mostly worn");
   const w = u(), c = u();
   const worn = style === "crust" ? 9 : style === "partly worn" ? 0.5 + 0.1 * w : 0.36 + 0.1 * w;
   const cap = style === "partly worn" && c < 0.5 ? 0.15 + 0.3 * u() : 0;
@@ -243,7 +248,15 @@ export function rindLook(id: string, summary: string): RindLook {
     const zones = g() < 0.5 ? 0.35 + 0.4 * g() : 0;
     grain = [coarse, fine, rims, zones];
   }
-  return { pits, scale, patina: colour, patinaAmt, window, seed, style, worn, cap, sparkle, relief, speck, crust, texture, grain };
+  // a thin stone with a centre, partly worn, is worn only through its outer bands and in
+  // smaller patches (the owner: a centre seldom shows on an unpolished stone); small
+  // windows (chips) on 1 in 5, from their own stream (eggs none)
+  const thin = /^prolate/.test(summary) && /quartz-(filled|lined)|hollow/.test(summary) && style === "partly worn";
+  const depth = thin ? 10 : 21;
+  const ch = stream(`${id}#chips`);
+  const chips = where !== "egg" && ch() < 0.2 && !/\bwindow\b/.test(summary) ? 1 : 0; // not beside a recipe window
+  const extra: [number, number, number, number] = [depth, chips, 0.66 + 0.04 * ch(), 0];
+  return { pits, scale, patina: colour, patinaAmt, window, seed, style, worn: thin ? worn + 0.12 : worn, cap: thin ? cap / 2 : cap, sparkle, relief, speck, crust, texture, grain, extra };
 }
 
 /** The outer skin's tint from a recipe summary (prototype's skinOf): its rind colour

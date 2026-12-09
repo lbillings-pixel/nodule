@@ -87,6 +87,24 @@ describe("rindLook", () => {
     const named = Array.from({ length: 1000 }, (_, i) => rindLook(`a${5000 + i}-01`, "vesicle, solid, neutral, green rind 0.6 mm"));
     expect(named.every((l) => l.crust === null)).toBe(true);
   });
+  it("keeps the owner's worn cabinet stones worn", () => {
+    const rim = "vesicle, quartz-lined 0.42, neutral, amethyst, echo rind 0.6 mm, bands 0.30 mm";
+    for (const id of ["a102-04", "a103-02"]) expect(rindLook(id, rim).style).toBe("partly worn");
+    expect(rindLook("a102-05", "vesicle, solid, iron, crenulated, rough 0.17 mm, yellow-ochre rind 0.6 mm, bands 0.48 mm").style).toBe("partly worn");
+  });
+  it("wears a thin stone with a centre only through its outer bands, in smaller patches (control: a round one)", () => {
+    const thin = rindLook("a102-04", "prolate, quartz-filled 0.40, neutral, amethyst, brown rind 0.9 mm, bands 0.35 mm");
+    const round = rindLook("a102-04", "vesicle, quartz-filled 0.40, neutral, amethyst, brown rind 0.9 mm, bands 0.35 mm");
+    expect(thin.extra[0]).toBe(10);
+    expect(round.extra[0]).toBe(21);
+    expect(thin.worn).toBeCloseTo(round.worn + 0.12, 9);
+  });
+  it("chips small windows in about 1 in 5 stones, never thunder eggs or stones with a recipe window (controls)", () => {
+    const n = (s: string) => Array.from({ length: 3000 }, (_, i) => rindLook(`a${1000 + i}-01`, s)).filter((l) => l.extra[1] > 0).length / 3000;
+    expect(n(agate)).toBeCloseTo(0.2, 1);
+    expect(n("thunder-egg (sinuous), solid, onyx, bands 0.54 mm")).toBe(0);
+    expect(n("vesicle, solid, iron, echo rind 0.6 mm + window, bands 0.4 mm")).toBe(0);
+  });
   it("varies the crust's grain by stone: rims on some, zones on about half, never rims on smooth crusts", () => {
     const looks = Array.from({ length: 3000 }, (_, i) => rindLook(`a${1000 + i}-01`, agate));
     const rims = looks.filter((l) => l.grain[2] > 0).length / looks.length;
@@ -103,13 +121,13 @@ describe("rindLook", () => {
 describe("rindLook outside styles", () => {
   const many = (summary: string) => Array.from({ length: 3000 }, (_, i) => rindLook(`a${1000 + i}-01`, summary));
   const share = (looks: ReturnType<typeof many>, style: string) => looks.filter((l) => l.style === style).length / looks.length;
-  it("keeps shells and sediment nodules in their crust, wears rims often and pebbles most", () => {
+  it("keeps most nodules in their crust (3 to 4 in 10 worn), and wears pebbles most", () => {
     const rim = many("vesicle, quartz-lined 0.43, neutral, green rind 0.6 mm");
     const shell = many("vesicle, quartz-lined 0.43, neutral, green rind shell 1.4 mm");
     const sediment = many("irregular, quartz-lined 0.56, neutral, tan rind 0.4 mm");
     const pebble = many("pebble, solid, neutral, bands 0.12 mm");
-    expect(share(rim, "crust")).toBeCloseTo(0.4, 1);
-    expect(share(rim, "mostly worn")).toBeCloseTo(0.2, 1);
+    expect(share(rim, "crust")).toBeCloseTo(0.65, 1);
+    expect(share(rim, "mostly worn")).toBeCloseTo(0.15, 1);
     expect(share(shell, "crust")).toBeCloseTo(0.85, 1);
     expect(share(shell, "mostly worn")).toBe(0);
     expect(share(sediment, "crust")).toBeCloseTo(0.8, 1);

@@ -808,11 +808,23 @@ blue-black stains. Local contrast (the 10th to 90th percentile spread of log lum
 over a blur of 1/60 of the stone) is 0.32-0.85 in the photos (relief shadows included)
 against 0.08-0.16 in the earlier renders of crusts. As built (`rindLook` and the
 shader's crust; all *effective*):
-- **Rim shares 0.4 / 0.4 / 0.2** (crust / partly / mostly worn), the owner's choice over
-  the Commons counts above (the two-in-three assumption is dropped). This applies to every
-  thin-rimmed stone made, not only the cabinet: 6 in 10 are worn. In the cabinet A102-05
-  is partly worn again, and A102-04 and A103-02 are too; A102-04 is thin, so its worn
-  patches reach its purple centre.
+- **Rim shares 0.65 / 0.2 / 0.15** (crust / partly / mostly worn): the owner's choice,
+  3 to 4 in 10 newly made thin-rimmed stones worn (0.4 / 0.4 / 0.2, 6 in 10, was tried
+  and set aside; the two-in-three assumption is dropped). In the cabinet A102-05 is
+  partly worn again under these shares, and A102-04 and A103-02 are pinned partly worn
+  (`CABINET_STYLES`, the owner's choice).
+- **A centre seldom shows** on an unpolished stone (the owner). A thin (prolate) stone
+  with a centre, partly worn, is ground only 10 voxels deep (its outer bands; it was up
+  to 21) and in smaller patches (threshold +0.12, cap halved): A102-04 showed a large
+  patch of its amethyst centre. Tried and set aside: the same limit on every stone with a
+  centre; flat worn faces then cut thin bands at a grazing angle and drew dense
+  fingerprint rings, and mostly worn stones lost their colours.
+- **Small windows (chips)** on 1 in 5 rind stones (own stream; never thunder eggs, nor
+  beside a recipe window, where their edges drew white squiggles): a few small spots
+  where the crust is chipped, the stone's own colour showing, frosted and dark, under a
+  pale broken edge; from the bump's high tail where the stain is high (no noise of its
+  own). 3D view only, like the crust: the render's recipe windows (1 in 12-15, the owner's
+  earlier choice) are unchanged. Effective, by eye (the owner's photos, lessons only).
 - **Colours:** one in seven stones that draw a crust colour takes one of the owner's
   photos' colours (olive half the time, ochre yellow or dark olive-grey a quarter each),
   from a stream of its own, so the others keep the colour drawn before. No cabinet stone
@@ -829,12 +841,14 @@ shader's crust; all *effective*):
   banded jasper, and for every stone without a husk.
 - *Measured:* local contrast of the crusts now 0.14-0.41 (smooth crusts lowest; 0.08-0.16
   before). T0-01 (worn), T2-10 (frosted) and T0-05 (thunder egg) render as before but for
-  blend rounding (at most 0.05 % of pixels). Cold 3D load, longest frame on a fresh
-  browser profile, alternating builds, 7 runs each: 3.20-3.29 s (mean 3.24) against
-  3.04-3.11 s (mean 3.05) before the grain: +0.19 s, of which the fine noise is about
-  0.13 s. Tests: 74 web tests pass, with controls (eggs keep the neutral grain; smooth
-  crusts have no rings; a named rind draws no colour). Sheets (local, renders only):
-  `runs/rind-refs-2026-12-10/look-sheet-2.jpg`, `look-close.jpg`.
+  blend rounding (at most 0.04 % of pixels). Cold 3D load, longest frame on a fresh
+  browser profile, alternating builds, 7 runs each: 3.27-3.35 s (mean 3.31) against
+  3.02-3.17 s (mean 3.09) before the grain: +0.22 s, of which the fine noise is about
+  0.13 s and the windows about 0.03 s. Tests: 77 web tests pass, with controls (eggs keep
+  the neutral grain and get no windows; smooth crusts have no rings; a named rind draws
+  no colour; a round stone with a centre keeps the full depth; no windows beside a
+  recipe window). Sheets (local, renders only): `runs/rind-refs-2026-12-10/look-sheet-3.jpg`,
+  `look-close-3.jpg`.
 
 ## Consequences
 

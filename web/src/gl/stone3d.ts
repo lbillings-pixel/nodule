@@ -37,6 +37,7 @@ uniform vec3 rindSeed;      // where on the noise its pattern sits (per stone)
 uniform vec3 patina;        // the patina's colour (sRGB)
 uniform vec4 rindStyle;     // worn-through threshold (9: none), cap, sparkle, relief (catalogue.ts rindLook)
 uniform vec4 rindGrain;     // the crust's grain (catalogue.ts rindLook): coarse, fine, pit rims, zones (neutral 0.75, 0, 0, 0)
+uniform vec4 rindExtra;     // how deep a worn patch may reach (voxels; neutral 21), small windows' amount (0 none) and threshold
 uniform vec4 speck;         // specks of a second colour (sRGB) and their amount      // how worn that outside looks, 0..1 (effective)
 uniform vec2 shift;       // screen offset of the stone
 uniform sampler2D faceLook; // the Monte Carlo render of the recipe's own cut
@@ -260,8 +261,10 @@ vec3 shadeRind(vec3 p, vec3 rd) {
   vec3 capDir = normalize(sin(rindSeed * 1.7) + 1e-3);
   float lean = stain + rindStyle.y * dot(n0, capDir) - rindStyle.x; // above 0: worn through
   float wear = smoothstep(-0.025, 0.025, lean);
-  float ground = 3.0 + 4.0 * bump + 14.0 * clamp(lean * 7.0, 0.0, 1.0); // deeper reached the quartz centres (dark stand-ins)
-  vec4 dt = texture(vol, tc(p + gin * mix(12.0, ground, step(rindStyle.x, 8.0))));
+  // a stone with a centre is ground only to its outer bands (rindExtra.x, the owner's
+  // word: a centre seldom shows on an unpolished stone)
+  float ground = min(3.0 + 4.0 * bump + 14.0 * clamp(lean * 7.0, 0.0, 1.0), rindExtra.x); // deeper reached the quartz centres (dark stand-ins)
+  vec4 dt = texture(vol, tc(p + gin * mix(min(12.0, rindExtra.x), ground, step(rindStyle.x, 8.0))));
   vec3 deep = srgb2lin(dt.rgb) * skinGain; // one sample, mid-depth (or ground)
   vec3 veil = mix(deep, vec3(dot(deep, vec3(0.2126, 0.7152, 0.0722))), 0.1) + 0.012 * vec3(0.96, 0.94, 0.9); // in linear light: a little lifts dark reds a lot
   vec3 frosted = veil * (1.0 + 0.12 * (bump - 0.5)); // reuses the bump: an fbm of its own cost 0.7 s of shader compile
@@ -270,12 +273,20 @@ vec3 shadeRind(vec3 p, vec3 rd) {
   // stone's own colour shows, frosted and darker (translucent: light goes in), in
   // patches from the stain's noise again
   c = mix(c, frosted * 0.6, rindVar.w * smoothstep(0.58, 0.62, stain));
+  // small windows (chips): on some stones the crust is chipped in a few small spots, the
+  // stone's own colour showing, frosted, under a pale broken edge; from the bump's high
+  // tail where the stain is high (no noise of its own). Effective, by eye (the owner's
+  // own photos, lessons only).
+  float chipAt = rindExtra.y * smoothstep(0.56, 0.6, stain);
+  float chip = chipAt * smoothstep(rindExtra.z, rindExtra.z + 0.015, bump);
+  float chipEdge = chipAt * smoothstep(rindExtra.z - 0.06, rindExtra.z - 0.01, bump) * (1.0 - chip);
+  c = mix(c * (1.0 + 0.6 * chipEdge), frosted * 0.55, chip);
   // the worn face: where the ground sample reaches a hollow centre, the outer layer shows
   vec3 band = mix(s, deep, smoothstep(0.3, 0.7, dt.a));
   vec3 worn2 = band * (1.0 + 0.15 * (bump - 0.5)) * (1.0 - 0.3 * pits);
   c = mix(c, worn2, wear) * (1.0 - 0.9 * wear * (1.0 - wear));
   c = mix(c, own, skinStone);
-  float bare = max(skinStone, wear);
+  float bare = max(skinStone, max(wear, chip));
   float amb = mix(0.12, 0.3, bare), dfk = mix(0.95, 0.75, bare);
   vec3 L = normalize(vec3(-0.4, 0.8, 0.6));
   float dif = max(dot(n, L), 0.0);
@@ -472,7 +483,7 @@ export async function loadVolume(base: string): Promise<Volume> {
 }
 
 const UNIFORMS = ["vol", "trans", "box", "dims", "invView", "aspect", "nrm", "cutD", "openA", "hingeP", "hingeA", "light", "time",
-  "rindTint", "skinStone", "frost", "skinGain", "rindVar", "rindSeed", "patina", "rindStyle", "rindGrain", "speck", "weather", "shift", "faceLook", "faceLit", "faceMap", "faceMix", "sawGlow", "facePolish", "pxH"] as const;
+  "rindTint", "skinStone", "frost", "skinGain", "rindVar", "rindSeed", "patina", "rindStyle", "rindGrain", "rindExtra", "speck", "weather", "shift", "faceLook", "faceLit", "faceMap", "faceMix", "sawGlow", "facePolish", "pxH"] as const;
 type Uniform = (typeof UNIFORMS)[number];
 
 export class StoneView {
@@ -770,6 +781,7 @@ export class StoneView {
     gl.uniform4f(this.u.rindStyle, rl.worn, rl.cap, rl.sparkle, rl.relief);
     gl.uniform4fv(this.u.speck, rl.speck);
     gl.uniform4fv(this.u.rindGrain, rl.grain);
+    gl.uniform4fv(this.u.rindExtra, rl.extra);
     gl.uniform1f(this.u.weather, this.weather);
     gl.uniform2fv(this.u.shift, this.shift);
     gl.uniform4fv(this.u.faceMap, this.faceMap);

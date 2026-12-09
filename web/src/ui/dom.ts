@@ -14,6 +14,13 @@ export function params(): URLSearchParams {
   return merged;
 }
 
+/** This PC (a local check), where the dev flags below work. */
+export const local = (): boolean => /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+
+/** ?debug: the maker on the page and raw stage names, for measuring; on this PC only
+ * (audit item 14: it exposed internals on a public host). */
+export const debug = (): boolean => local() && params().has("debug");
+
 /** ?still: every animation at rest (screenshots and reduced motion checks). */
 export const still = (): boolean => params().has("still");
 

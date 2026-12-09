@@ -16,7 +16,7 @@ class NotInLibrary extends Error {
 }
 import { EtaSmoother, friendly } from "../maker/progress";
 import { BOOT_LABELS, overall } from "../maker/protocol";
-import { $, onLeave, params } from "../ui/dom";
+import { $, debug, onLeave, params } from "../ui/dom";
 import { drawnMark, growthDial, setDial } from "../ui/marks";
 import { shareStone, toast } from "../ui/toast";
 
@@ -183,7 +183,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
     const t0 = performance.now();
     const last = { label: "", raw: "", f: 0 };
     const eta = new EtaSmoother();
-    const debug = params().has("debug"); // the stage names as agatesim reports them
+    const showRaw = debug(); // the stage names as agatesim reports them (this PC only)
     const tick = (): void => {
       const now = performance.now();
       const left = timeLeft(eta.current(now));
@@ -200,11 +200,11 @@ export async function studio(arg?: string): Promise<HTMLElement> {
         pct.setAttribute("aria-valuenow", String(Math.floor(last.f * 100)));
         const text = p.boot !== "ready" ? (p.boot ? BOOT_LABELS[p.boot] : "Starting") : friendly(p.label || "Growing the stone");
         if (p.boot === "ready") eta.update(p.eta, performance.now());
-        const raw = debug ? `${p.label} · eta ${p.eta === undefined || p.eta === null ? "–" : Math.round(p.eta)}` : "";
+        const raw = showRaw ? `${p.label} · eta ${p.eta === undefined || p.eta === null ? "–" : Math.round(p.eta)}` : "";
         if (text !== last.label || raw !== last.raw) {
           last.label = text;
           last.raw = raw;
-          label.textContent = debug ? `${text}… [${raw}]` : `${text}…`;
+          label.textContent = showRaw ? `${text}… [${raw}]` : `${text}…`;
         }
       });
       const wall = (performance.now() - t0) / 1000;

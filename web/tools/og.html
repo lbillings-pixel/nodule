@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- The share image and the app icons, drawn with the app's own fonts and emblem and
+     screenshot by headless Chrome (tools/build_og.mjs). Served from web/ so the fonts
+     and the cabinet's pictures resolve. ?kind=og (1200x630) | icon (square, any size)
+     | maskable (square, the emblem inside the safe circle). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Newsreader"; src: url("../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2") format("woff2"); font-weight: 200 800; font-style: normal; }
+  @font-face { font-family: "Newsreader"; src: url("../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-italic.woff2") format("woff2"); font-weight: 200 800; font-style: italic; }
+  @font-face { font-family: "Archivo"; src: url("../node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+  html, body { margin: 0; background: #0b0a09; color: #ece4d6; }
+  .og { position: relative; width: 1200px; height: 630px; overflow: hidden; background: radial-gradient(ellipse 60% 75% at 74% 52%, rgba(240, 184, 102, 0.13), transparent 70%), #0b0a09; }
+  .og img.stone { position: absolute; right: 56px; top: 50%; height: 430px; transform: translateY(-50%); filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.6)); }
+  .og .text { position: absolute; left: 76px; top: 92px; width: 560px; }
+  .eyebrow { font-family: "Archivo", sans-serif; font-weight: 500; font-size: 17px; letter-spacing: 0.2em; text-transform: uppercase; color: #a39a8d; }
+  .word { display: flex; align-items: center; gap: 16px; font-family: "Newsreader", serif; font-size: 44px; font-variation-settings: "opsz" 48; }
+  h1 { margin: 54px 0 0; font-family: "Newsreader", serif; font-weight: 400; font-size: 104px; line-height: 0.9; letter-spacing: -0.035em; font-variation-settings: "opsz" 72; }
+  h1 em { color: #f0b866; font-style: italic; }
+  .drawn { position: absolute; left: 76px; bottom: 70px; }
+  .square { display: grid; place-items: center; background: #0b0a09; }
+  svg { overflow: visible; }
+  svg path { fill: none; stroke: #c9bfb0; }
+  svg circle { fill: #f0b866; }
+</style>
+</head>
+<body>
+<script>
+  // the emblem, as ui/marks.ts draws it
+  function emblem(size, sw = 1.1) {
+    let rings = "";
+    for (let k = 0; k < 5; k++) {
+      const r = 10.5 - k * 2.05, pts = [];
+      for (let i = 0; i <= 96; i++) {
+        const a = (i / 96) * Math.PI * 2;
+        const wob = 1 + (0.13 - k * 0.018) * Math.cos(3 * a + 0.6) + 0.05 * Math.sin(2 * a + 1.3);
+        pts.push(`${(12 + r * wob * Math.cos(a)).toFixed(2)},${(12 + r * wob * Math.sin(a) * 0.92).toFixed(2)}`);
+      }
+      rings += `<path d="M${pts.join("L")}Z" stroke-width="${sw}" opacity="${(1 - k * 0.12).toFixed(2)}"/>`;
+    }
+    return `<svg viewBox="0 0 24 24" width="${size}" height="${size}">${rings}<circle cx="12.4" cy="12.3" r="0.95"/></svg>`;
+  }
+  const q = new URLSearchParams(location.search);
+  const kind = q.get("kind") ?? "og";
+  const size = Number(q.get("size") ?? 512);
+  if (kind === "og") {
+    document.body.innerHTML = `<div class="og">
+      <img class="stone" src="../public/assets/img/a102-05-look.webp" alt="">
+      <div class="text">
+        <div class="word">${emblem(46)}Nodule</div>
+        <h1>The light<br>inside <em>stone.</em></h1>
+      </div>
+      <div class="drawn eyebrow">Drawn agates, not found</div>
+    </div>`;
+  } else {
+    // icons: the emblem on the room's dark; maskable keeps it inside the safe circle (80 %)
+    const k = kind === "maskable" ? 0.62 : 0.82;
+    document.body.innerHTML = `<div class="square" style="width:${size}px;height:${size}px">${emblem(Math.round(size * k), 0.7)}</div>`;
+  }
+  document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {})))).then(() => (document.body.dataset.ready = "1"));
+</script>
+</body>
+</html>

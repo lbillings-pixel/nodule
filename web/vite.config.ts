@@ -28,10 +28,19 @@ function serviceWorker(): Plugin {
   };
 }
 
+/** Where the app is published (ADR 0024, owner's choice A, 2026-12-09: GitHub Pages),
+ * for the absolute URLs that sharing previews need: %SITE_URL% in index.html. A build
+ * for another host sets NODULE_SITE_URL (ending with a slash). */
+function siteUrl(): Plugin {
+  const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+  const url = env.NODULE_SITE_URL ?? "https://lbillings-pixel.github.io/nodule/";
+  return { name: "nodule-site-url", transformIndexHtml: (html) => html.replaceAll("%SITE_URL%", url) };
+}
+
 export default defineConfig({
   base: "./",
   worker: { format: "es" },
-  plugins: [serviceWorker()],
+  plugins: [siteUrl(), serviceWorker()],
   build: {
     target: "es2022",
     assetsDir: "app",

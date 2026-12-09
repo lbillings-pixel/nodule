@@ -797,6 +797,45 @@ geodes). Before, about 4 in 5 of the stones seen were Lake Superior. As built
   changed style (partly worn to crust); the rest changed crust colour and texture. Sheet: `runs/rind-refs-2026-12-10/look-sheet.jpg` (local; the 21
   rind stones of the cabinet, before and after).
 
+*Later (owner, 2026-12-10): A102-05 looked better worn; wear two or three more cabinet
+stones like it. The owner's own photos of nodule outsides (private; lessons only) are
+weighed a bit higher than the other references, without superseding them, with close
+attention to surface texture and its variation.* Lessons, by eye and by measurement
+against a white ground: crust colours run to olive, ochre yellow and dark olive-grey; a
+fine light-and-dark grain everywhere, like sandpaper, with only soft broad variation;
+pale rings round some pits; one part of a stone rougher or darker than another;
+blue-black stains. Local contrast (the 10th to 90th percentile spread of log luminance
+over a blur of 1/60 of the stone) is 0.32-0.85 in the photos (relief shadows included)
+against 0.08-0.16 in the earlier renders of crusts. As built (`rindLook` and the
+shader's crust; all *effective*):
+- **Rim shares 0.4 / 0.4 / 0.2** (crust / partly / mostly worn), the owner's choice over
+  the Commons counts above (the two-in-three assumption is dropped). This applies to every
+  thin-rimmed stone made, not only the cabinet: 6 in 10 are worn. In the cabinet A102-05
+  is partly worn again, and A102-04 and A103-02 are too; A102-04 is thin, so its worn
+  patches reach its purple centre.
+- **Colours:** one in seven stones that draw a crust colour takes one of the owner's
+  photos' colours (olive half the time, ochre yellow or dark olive-grey a quarter each),
+  from a stream of its own, so the others keep the colour drawn before. No cabinet stone
+  draws one (their rinds are named or echo the stone). A blue-black stain joins the
+  patinas (half of the dark varnish's share; shares otherwise unchanged).
+- **Textures:** granular 0.62, smooth 0.13, pitted 0.25 (more pitted, after the owner's
+  photos); pitted crusts' pits 0.6-0.75 deep (were 0.75-0.9: black dots at full size).
+- **Grain** (shader `rindGrain`, from its own stream of the stone's number, so no other
+  draw shifts): a coarse grain (the bump) kept soft, and a fine grain from one octave of
+  value noise of its own, finer than any noise before; the bump-scale grain alone read
+  as marbling, not sand (tried). Pale rings inside the larger pits on about 3 in 10
+  stones (never smooth ones); zones from the stain noise on about half, which soften
+  pits and grain in part of a stone, never deepen them. Neutral for thunder eggs and
+  banded jasper, and for every stone without a husk.
+- *Measured:* local contrast of the crusts now 0.14-0.41 (smooth crusts lowest; 0.08-0.16
+  before). T0-01 (worn), T2-10 (frosted) and T0-05 (thunder egg) render as before but for
+  blend rounding (at most 0.05 % of pixels). Cold 3D load, longest frame on a fresh
+  browser profile, alternating builds, 7 runs each: 3.20-3.29 s (mean 3.24) against
+  3.04-3.11 s (mean 3.05) before the grain: +0.19 s, of which the fine noise is about
+  0.13 s. Tests: 74 web tests pass, with controls (eggs keep the neutral grain; smooth
+  crusts have no rings; a named rind draws no colour). Sheets (local, renders only):
+  `runs/rind-refs-2026-12-10/look-sheet-2.jpg`, `look-close.jpg`.
+
 ## Consequences
 
 - Work order (owner's choices, section 8): the app's first release in TypeScript, built

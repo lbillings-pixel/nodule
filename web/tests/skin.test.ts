@@ -59,14 +59,14 @@ describe("rindLook", () => {
     expect(share).toBeGreaterThan(0.45);
     expect(share).toBeLessThan(0.55);
     const of = (t: string) => looks.filter((l) => l.texture === t).length / looks.length;
-    expect(of("granular")).toBeCloseTo(0.7, 1);
-    expect(of("smooth")).toBeCloseTo(0.15, 1);
-    expect(of("pitted")).toBeCloseTo(0.15, 1);
+    expect(of("granular")).toBeCloseTo(0.62, 1);
+    expect(of("smooth")).toBeCloseTo(0.13, 1);
+    expect(of("pitted")).toBeCloseTo(0.25, 1);
     for (const l of looks) {
       expect(l.scale).toBeGreaterThanOrEqual(0.8);
       expect(l.scale).toBeLessThanOrEqual(2.0);
       // heavy pits only on pitted crusts
-      expect(l.pits >= 0.75).toBe(l.texture === "pitted");
+      expect(l.pits >= 0.6).toBe(l.texture === "pitted");
     }
   });
   it("(control) keeps the earlier pits, scale and relief draws on thunder eggs and banded jasper", () => {
@@ -76,20 +76,40 @@ describe("rindLook", () => {
       expect(new Set(looks.map((l) => l.pits))).toEqual(new Set([0.25, 0.45, 0.85]));
       expect(Math.min(...looks.map((l) => l.scale))).toBeLessThan(0.7);
       expect(Math.max(...looks.map((l) => l.scale))).toBeLessThanOrEqual(1.6);
+      // and the earlier, neutral crust grain
+      expect(looks.every((l) => l.grain.join() === "0.75,0,0,0")).toBe(true);
     }
+  });
+  it("gives about 1 in 7 drawn crusts one of the owner's photo colours, and never a named rind (control)", () => {
+    const drawn = Array.from({ length: 4000 }, (_, i) => rindLook(`a${5000 + i}-01`, "vesicle, solid, neutral, bands 0.4 mm"));
+    const own = (l: (typeof drawn)[number]) => !!l.crust && [96 / 255, 150 / 255, 73 / 255].some((r) => Math.abs(l.crust![0] - r) < 1e-9);
+    expect(drawn.filter(own).length / drawn.length).toBeCloseTo(0.14, 1);
+    const named = Array.from({ length: 1000 }, (_, i) => rindLook(`a${5000 + i}-01`, "vesicle, solid, neutral, green rind 0.6 mm"));
+    expect(named.every((l) => l.crust === null)).toBe(true);
+  });
+  it("varies the crust's grain by stone: rims on some, zones on about half, never rims on smooth crusts", () => {
+    const looks = Array.from({ length: 3000 }, (_, i) => rindLook(`a${1000 + i}-01`, agate));
+    const rims = looks.filter((l) => l.grain[2] > 0).length / looks.length;
+    const zones = looks.filter((l) => l.grain[3] > 0).length / looks.length;
+    expect(rims).toBeGreaterThan(0.2);
+    expect(rims).toBeLessThan(0.35);
+    expect(zones).toBeCloseTo(0.5, 1);
+    // (control) a smooth crust has no pit rims
+    expect(looks.filter((l) => l.texture === "smooth").every((l) => l.grain[2] === 0)).toBe(true);
+    for (const l of looks) expect(l.grain[0]).toBeGreaterThan(0.75); // all grainier than the earlier crust
   });
 });
 
 describe("rindLook outside styles", () => {
   const many = (summary: string) => Array.from({ length: 3000 }, (_, i) => rindLook(`a${1000 + i}-01`, summary));
   const share = (looks: ReturnType<typeof many>, style: string) => looks.filter((l) => l.style === style).length / looks.length;
-  it("keeps most nodules in their crust, and wears pebbles most", () => {
+  it("keeps shells and sediment nodules in their crust, wears rims often and pebbles most", () => {
     const rim = many("vesicle, quartz-lined 0.43, neutral, green rind 0.6 mm");
     const shell = many("vesicle, quartz-lined 0.43, neutral, green rind shell 1.4 mm");
     const sediment = many("irregular, quartz-lined 0.56, neutral, tan rind 0.4 mm");
     const pebble = many("pebble, solid, neutral, bands 0.12 mm");
-    expect(share(rim, "crust")).toBeCloseTo(0.7, 1);
-    expect(share(rim, "mostly worn")).toBeCloseTo(0.14, 1);
+    expect(share(rim, "crust")).toBeCloseTo(0.4, 1);
+    expect(share(rim, "mostly worn")).toBeCloseTo(0.2, 1);
     expect(share(shell, "crust")).toBeCloseTo(0.85, 1);
     expect(share(shell, "mostly worn")).toBe(0);
     expect(share(sediment, "crust")).toBeCloseTo(0.8, 1);

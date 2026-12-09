@@ -36,6 +36,7 @@ uniform vec4 rindVar;       // a rind's own look (catalogue.ts rindLook): pits, 
 uniform vec3 rindSeed;      // where on the noise its pattern sits (per stone)
 uniform vec3 patina;        // the patina's colour (sRGB)
 uniform vec4 rindStyle;     // worn-through threshold (9: none), cap, sparkle, relief (catalogue.ts rindLook)
+uniform vec4 rindGrain;     // the crust's grain (catalogue.ts rindLook): coarse, fine, pit rims, zones (neutral 0.75, 0, 0, 0)
 uniform vec4 speck;         // specks of a second colour (sRGB) and their amount      // how worn that outside looks, 0..1 (effective)
 uniform vec2 shift;       // screen offset of the stone
 uniform sampler2D faceLook; // the Monte Carlo render of the recipe's own cut
@@ -220,7 +221,17 @@ vec3 shadeRind(vec3 p, vec3 rd) {
   float pits = smoothstep(0.62, 0.78, pn);
   float stain = fbm(p * 7.0 + rindSeed + 5.0);
   vec3 tint = srgb2lin(rindTint);
-  vec3 c = tint * (0.55 + 0.75 * bump) * mix(vec3(1.0), vec3(1.12, 0.96, 0.82), stain) * (1.0 - rindVar.x * pits);
+  // the crust's grain, after the owner's own photos (lessons only): a strong light and
+  // dark grain at two scales (the bump's and the pit noise's), pale rims round the pits,
+  // and zones where the stain noise makes one part of a stone rougher than another. No
+  // noise of its own. Neutral (0.75, 0, 0, 0) gives the earlier crust. Effective, by eye.
+  float zone = 1.0 + rindGrain.w * (2.0 * smoothstep(0.35, 0.65, stain) - 1.0);
+  // a pale ring inside the larger pits, round a dark centre (the pits' high tail: small,
+  // roundish blobs); zones only soften pits, never deepen them
+  float ring = smoothstep(0.66, 0.7, pn) * (1.0 - smoothstep(0.72, 0.76, pn));
+  float fine = vnoise(q * 500.0 + 2.7); // the finest grain: one octave (an fbm of its own cost 0.7 s of compile)
+  vec3 c = tint * max(0.925 + rindGrain.x * zone * (bump - 0.5), 0.2) * (1.0 + rindGrain.y * zone * (fine - 0.5))
+    * mix(vec3(1.0), vec3(1.12, 0.96, 0.82), stain) * (1.0 - rindVar.x * min(zone, 1.0) * pits * (1.0 - rindGrain.z * ring)) * (1.0 + rindGrain.z * ring);
   // a patina in patches (a dark varnish, a pale crust or rust), from the stain's own
   // noise: no noise of its own (each costs compile time). Effective, by eye.
   c = mix(c, srgb2lin(patina) * (0.7 + 0.6 * bump), rindVar.z * smoothstep(0.35, 0.6, stain));
@@ -461,7 +472,7 @@ export async function loadVolume(base: string): Promise<Volume> {
 }
 
 const UNIFORMS = ["vol", "trans", "box", "dims", "invView", "aspect", "nrm", "cutD", "openA", "hingeP", "hingeA", "light", "time",
-  "rindTint", "skinStone", "frost", "skinGain", "rindVar", "rindSeed", "patina", "rindStyle", "speck", "weather", "shift", "faceLook", "faceLit", "faceMap", "faceMix", "sawGlow", "facePolish", "pxH"] as const;
+  "rindTint", "skinStone", "frost", "skinGain", "rindVar", "rindSeed", "patina", "rindStyle", "rindGrain", "speck", "weather", "shift", "faceLook", "faceLit", "faceMap", "faceMix", "sawGlow", "facePolish", "pxH"] as const;
 type Uniform = (typeof UNIFORMS)[number];
 
 export class StoneView {
@@ -758,6 +769,7 @@ export class StoneView {
     gl.uniform3fv(this.u.patina, rl.patina);
     gl.uniform4f(this.u.rindStyle, rl.worn, rl.cap, rl.sparkle, rl.relief);
     gl.uniform4fv(this.u.speck, rl.speck);
+    gl.uniform4fv(this.u.rindGrain, rl.grain);
     gl.uniform1f(this.u.weather, this.weather);
     gl.uniform2fv(this.u.shift, this.shift);
     gl.uniform4fv(this.u.faceMap, this.faceMap);

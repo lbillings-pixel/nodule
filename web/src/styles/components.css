@@ -162,3 +162,7 @@
 /* ---------- toast ---------- */
 .toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; z-index: 40; padding: 12px 18px 11px; border-radius: 99px; background: var(--room-3); border: 1px solid var(--hair-2); color: var(--bone); transition: opacity var(--mid), transform var(--mid) var(--ease-out); pointer-events: none; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- a new version is ready (main.ts watchUpdates) ---------- */
+.update { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 32px); padding: 10px 12px 10px 20px; border-radius: 99px; background: var(--room-3); border: 1px solid var(--hair-2); color: var(--bone); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); font-size: var(--t-small); }
+.update .btn { padding: 8px 14px 7px; }

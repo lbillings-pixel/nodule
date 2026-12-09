@@ -3,7 +3,7 @@ import "./styles/index.css";
 import { drawer } from "./data/drawer";
 import { maker } from "./maker/client";
 import { usesLibrary } from "./maker/library";
-import { $, leave, params, still } from "./ui/dom";
+import { $, debug, leave, still } from "./ui/dom";
 import { drawnMark, emblem } from "./ui/marks";
 import { about } from "./views/about";
 import { cabinet } from "./views/cabinet";
@@ -91,7 +91,7 @@ addEventListener("error", (e) => report({ error: `window: ${e.message}` }));
 addEventListener("unhandledrejection", (e) => report({ error: `promise: ${String(e.reason)}` }));
 addEventListener("hashchange", () => void route());
 // ?debug: the stone maker on the page, for measuring (e.g. its memory) from devtools
-if (params().has("debug")) (globalThis as { noduleMaker?: unknown }).noduleMaker = maker;
+if (debug()) (globalThis as { noduleMaker?: unknown }).noduleMaker = maker;
 // the skip link moves focus without touching the hash (the router owns it)
 $("a.skip")?.addEventListener("click", (e) => {
   e.preventDefault();
@@ -103,4 +103,46 @@ void route();
 // use offline (src/sw.ts). Only in a build: the dev server serves modules unbundled.
 // ?nosw leaves it out, to measure a visit without it.
 if (import.meta.env.PROD && "serviceWorker" in navigator && !new URLSearchParams(location.search).has("nosw"))
-  navigator.serviceWorker.register("./sw.js").catch((e: unknown) => report({ error: `service worker: ${String(e)}` }));
+  navigator.serviceWorker
+    .register("./sw.js")
+    .then(watchUpdates)
+    .catch((e: unknown) => report({ error: `service worker: ${String(e)}` }));
+
+/** A new version, once its worker has installed, waits (it never takes over mid-visit):
+ * the page offers it, and on "Reload" asks it to take over, then reloads. Every other
+ * open tab is told and reloads when it is not drawing a stone (audit item 10). */
+function watchUpdates(reg: ServiceWorkerRegistration): void {
+  const sw = navigator.serviceWorker;
+  const hadController = Boolean(sw.controller); // a first visit has nothing to update
+  const offer = (w: ServiceWorker): void => {
+    if (!hadController || $(".update")) return;
+    const bar = document.createElement("div");
+    bar.className = "update";
+    bar.setAttribute("role", "status");
+    bar.innerHTML = `<span>A new version of Nodule is ready.</span><button class="btn quiet" id="upLater">Later</button><button class="btn primary" id="upNow">Reload</button>`;
+    document.body.append(bar);
+    $("#upNow", bar)!.addEventListener("click", () => w.postMessage({ type: "skip-waiting" }));
+    $("#upLater", bar)!.addEventListener("click", () => bar.remove());
+  };
+  if (reg.waiting) offer(reg.waiting);
+  reg.addEventListener("updatefound", () => {
+    const w = reg.installing;
+    w?.addEventListener("statechange", () => {
+      if (w.state === "installed") offer(w);
+    });
+  });
+  let reloading = false;
+  sw.addEventListener("controllerchange", () => {
+    if (!hadController || reloading) return;
+    const go = (): void => {
+      if (maker.busy) return void setTimeout(go, 2000); // never mid-stone
+      reloading = true;
+      location.reload();
+    };
+    go();
+  });
+  // look for a new version when the visitor comes back to the tab
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") void reg.update().catch(() => {});
+  });
+}

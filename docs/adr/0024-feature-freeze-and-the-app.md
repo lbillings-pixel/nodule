@@ -616,18 +616,21 @@ fixing. The owner, 2026-12-09: fix the blockers, then all the items, and chose:
 - **E. The owner's verdict on the 3D view against the renders** (section 6, rule 3):
   still to record. A sheet of 9 stones (render; 3D at the render's cut; 2 mm off it, in
   the stand-in colours; closed) is in `runs/overnight-2026-12-09/e-sheet.png` (local).
-  Found while making it (*verified*, pre-existing: the 967875a build shows it too): seen
-  from above, the opened halves' faces lose a strip along their lower edge, more the
-  steeper the view; from below they are whole. The volumes are whole (every one checked:
-  no inside voxel on its box), so the fault is in the viewer's face test; not yet fixed.
+  An apparent fault checked while making it, and *not* a fault: seen from above, the
+  opened halves' lower edges look cut flat. The view draws the stored cut slice
+  exactly (*verified*: the on-screen outline matches the slice's own outline in
+  height:width, 0.835 vs 0.832, and in the width of its lowest 5 %, 0.44 vs 0.43; no
+  undrawn pixel lies inside the stone). The flatter lower edge is the stone's own
+  outline, made to look flatter by the downward view (*plausible*).
 - **F. A real-phone test** with the owner once the app is hosted.
 
-The blockers (2026-12-09 day) and the items (2026-12-09 night) as built, each its own
-commit: phones never warm the maker; 3D edges anti-aliased analytically (never
+The blockers (2026-12-09 day) and the items (2026-12-09 night) as built, in a dozen
+local commits (some carry several items): phones never warm the maker; 3D edges anti-aliased analytically (never
 `fwidth`: it stalled a first load 35 s), resolution steps down on slow frames; a still
 picture when WebGL fails; saved pictures carry the drawn label in their pixels (PNG);
 the generator zip holds only what a stone can reach (identical stones, half the
-download); plain-word failures with a stall watch; keyboard and focus fixes and AA
+download); plain-word failures with a stall watch (10 minutes with no bytes arriving; the
+longest silence measured on a 3 Mbit/s cold start was 29 s, one whole package); keyboard and focus fixes and AA
 contrast; scoped and pruned service-worker caches with a "new version" offer; sharing
 tags, a share image labelled as drawn, a web manifest; a footer reaching About and
 credits on phones; dev flags local only.

@@ -88,8 +88,9 @@ def main() -> None:
     ap.add_argument("--branch", default="gh-pages")
     ap.add_argument("--remote", default="origin")
     a = ap.parse_args()
+    if DIST.is_dir():
+        (DIST / ".nojekyll").write_bytes(b"")
     n, total = check(DIST)
-    (DIST / ".nojekyll").write_bytes(b"")
     url = subprocess.run(
         ["git", "-C", str(REPO), "remote", "get-url", a.remote],
         check=True,
@@ -112,8 +113,11 @@ def main() -> None:
         ).stdout.strip()
         if v:
             git(gd, "config", key, v)
-    git(gd, "add", "-A")
+    git(gd, "add", "-A", "--force")  # a global gitignore must not drop built files
     git(gd, "commit", "-q", "-m", f"Nodule web app, built from {head}")
+    tracked = len(git(gd, "ls-tree", "-r", "--name-only", "HEAD", capture=True).splitlines())
+    if tracked != n:
+        sys.exit(f"the commit holds {tracked} files but dist has {n}: not published")
     print(f"{n} files, {total / 1e6:.1f} MB, from nodule {head}; commit in {gd}", file=sys.stderr)
     if not a.push:
         print(f"dry run: would force-push branch {a.branch} to {url}", file=sys.stderr)

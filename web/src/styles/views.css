@@ -122,7 +122,11 @@
 .studio .result { display: grid; gap: 22px; }
 .studio .result h2 { font-size: var(--t-h2); line-height: 1; }
 .studio .note { font-size: var(--t-small); color: var(--ash); line-height: 1.55; }
-.studio .error { color: var(--warn); font-size: var(--t-small); border-left: 1px solid var(--warn); padding-left: 14px; white-space: pre-wrap; max-height: 160px; overflow: auto; }
+.studio .error { color: var(--warn); font-size: var(--t-small); border-left: 1px solid var(--warn); padding-left: 14px; }
+.studio .error p { margin: 0; }
+.studio .error details { margin-top: 8px; color: var(--ash); }
+.studio .error summary { cursor: pointer; }
+.studio .error pre { white-space: pre-wrap; max-height: 160px; overflow: auto; font-size: 12px; margin: 8px 0 0; }
 
 /* ---------- drawer ---------- */
 .empty { display: grid; justify-items: start; gap: 22px; padding: 60px 0; border-top: 1px solid var(--hair); }
@@ -136,6 +140,16 @@
 .about .legend { display: grid; gap: 10px; margin-top: 6px; }
 .about .legend .grade { color: var(--bone-2); }
 .about aside { position: sticky; top: 110px; }
+
+.about .credits { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; color: var(--bone-2); max-width: 58ch; }
+.about .credits strong { color: var(--bone); font-weight: 500; }
+
+/* ---------- the footer: every view ---------- */
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 28px var(--gutter) calc(28px + env(safe-area-inset-bottom)); border-top: 1px solid var(--hair); color: var(--ash); }
+.foot .eyebrow { display: inline-flex; align-items: center; gap: 10px; }
+.foot nav { display: flex; gap: 22px; }
+.foot a { color: var(--bone-2); text-decoration: none; }
+.foot a:hover, .foot a:focus-visible { color: var(--lamp); }
 
 /* ---------- narrow screens ---------- */
 @media (max-width: 900px) {

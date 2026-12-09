@@ -30,6 +30,8 @@ export const drawer = {
   keep: (s: MadeStone): Promise<IDBValidKey> => tx("readwrite", (st) => st.put({ ...s, made_at: s.made_at ?? Date.now() })),
   get: (id: string): Promise<MadeStone | undefined> => tx("readonly", (st) => st.get(id) as IDBRequest<MadeStone | undefined>),
   remove: (id: string): Promise<undefined> => tx("readwrite", (st) => st.delete(id)),
+  /** How many stones are kept (without reading their pictures). */
+  count: (): Promise<number> => tx("readonly", (st) => st.count()),
   async list(): Promise<MadeStone[]> {
     const all = await tx("readonly", (st) => st.getAll() as IDBRequest<MadeStone[]>);
     return all.sort((a, b) => (b.made_at ?? 0) - (a.made_at ?? 0));

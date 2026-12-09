@@ -1,7 +1,7 @@
 // About: what Nodule is, and how to read what it shows (ADR 0002's grammar of certainty).
 import { drawnMark, emblem, grade } from "../ui/marks";
 
-export function about(): HTMLElement {
+export function about(arg?: string): HTMLElement {
   const el = document.createElement("section");
   el.className = "page";
   el.innerHTML = `
@@ -34,11 +34,21 @@ export function about(): HTMLElement {
         </div>
         <div class="chapter reveal" style="animation-delay:.36s">
           <div class="eyebrow">Your device</div>
-          <h2>Nothing leaves it.</h2>
-          <p>Stones are drawn on your own device. The first one fetches the drawing tools once (Python, numerical libraries and Nodule's recipes); after that they come from your browser's cache. Stones you keep stay in your browser's storage.</p>
+          <h2>Your stones stay with you.</h2>
+          <p>Stones are drawn on your own device, and the ones you keep stay in your browser's storage: no stone you make is sent anywhere. To draw, the first stone fetches the tools once: Python and its numerical libraries from the jsDelivr network, Nodule's recipes from this site. Like any download, those requests show the servers your address. After that the tools come from your browser's cache. On phones, stones come ready-drawn from a library on this site. Nodule itself keeps no accounts and collects nothing.</p>
+        </div>
+        <div class="chapter reveal" id="credits" style="animation-delay:.4s">
+          <div class="eyebrow">Credits</div>
+          <h2>Made with open work.</h2>
+          <ul class="credits">
+            <li><strong>Type.</strong> Newsreader, by Production Type, and Archivo, by Omnibus-Type: both under the SIL Open Font License 1.1, served from this site.</li>
+            <li><strong>Drawing in the browser.</strong> Pyodide (Mozilla Public License 2.0), with NumPy and SciPy (BSD licences), Pillow (MIT-CMU), pydantic and tomli-w (MIT), from the jsDelivr network.</li>
+            <li><strong>The stones.</strong> Nodule's recipes, built on agatesim, a sister project by the same maker that grows agate bands.</li>
+          </ul>
         </div>
         <div class="chapter reveal provenance" style="animation-delay:.42s;border:0;border-top:1px solid var(--hair);padding-left:0">${drawnMark()}<div>Every picture in Nodule carries this mark's promise: <strong>drawn by Nodule</strong>, a made stone, shown for its look.</div></div>
       </div>
     </div>`;
+  if (arg === "credits") requestAnimationFrame(() => el.querySelector("#credits")?.scrollIntoView({ block: "start" }));
   return el;
 }

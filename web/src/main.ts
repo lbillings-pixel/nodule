@@ -35,7 +35,11 @@ function shell(): void {
       </nav>
       <div class="right"><span class="drawn eyebrow">${drawnMark()}Drawn, not found</span></div>
     </header>
-    <main id="view" tabindex="-1"></main>`;
+    <main id="view" tabindex="-1"></main>
+    <footer class="foot">
+      <span class="eyebrow">${drawnMark()}Nodule · drawn, not found</span>
+      <nav aria-label="More"><a class="eyebrow" href="#/about">About</a><a class="eyebrow" href="#/about/credits">Credits</a></nav>
+    </footer>`;
   if (still()) document.documentElement.classList.add("still");
   addEventListener("scroll", () => $(".top")?.classList.toggle("scrolled", scrollY > 40), { passive: true });
   document.addEventListener("drawer-changed", () => void count());
@@ -48,7 +52,7 @@ function shell(): void {
 }
 
 async function count(): Promise<void> {
-  const n = (await drawer.list().catch(() => [])).length;
+  const n = await drawer.count().catch(() => 0);
   const b = $("#drawerCount");
   if (!b) return;
   b.hidden = n === 0;

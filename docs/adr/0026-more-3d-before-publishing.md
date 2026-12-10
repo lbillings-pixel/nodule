@@ -336,6 +336,12 @@ after it):
   `askFirst` in `web/src/maker/progress.ts`, tested with controls: a surprise with 130 s
   left, and any rest over 3 min, still ask). *Verified* in the browser: t101-02 builds
   without the ask (64.6 s), its volume hashes unchanged.
+- **Published 2026-12-10 (owner's go):** main pushed (089590f); the site built from it
+  force-pushed to `gh-pages` (c3eabf4); GitHub Pages serves that branch's root with HTTPS
+  at https://lbillings-pixel.github.io/nodule/ (Pages turned itself on with the branch;
+  first build 37 s). *Verified* on the live site in headless Chrome: the eight pages at
+  desktop and phone sizes; a cabinet stone's stored 3D view opens; t101-02 drawn and its
+  3D view built (about 66 s) without the ask. Next: the real-phone test (ADR 0024 s.12 F).
 - *Verified* the same walk at the sub-path `/nodule/` with the service worker on (as
   Pages serves it): same volume hashes (70.1 s). Also there: a cabinet stone's stored 3D
   view opens (a102-02), and the eight pages of the 12-09 walk load at desktop and phone

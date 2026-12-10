@@ -182,6 +182,7 @@ export class Maker {
     const p = this.pending;
     this.pending = null;
     if (restart) this.stop();
+    else this.armIdle(); // a stone that failed leaves the worker idle: it still ends in time
     p?.reject(e);
   }
 

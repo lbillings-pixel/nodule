@@ -1,8 +1,8 @@
 # 26. More 3D before publishing: a 3D view for drawn stones, a full preview at any cut, the thunder egg's rock
 
-- Status: **accepted** (owner, session after 2026-12-10: "go with Claude's recommendations",
-  with one exception, s.6). Part A being built (2026-12-10 on).
-- Date: 2026-12-10
+- Status: **accepted** (owner, 2026-12-09: "go with Claude's recommendations", with one
+  exception, s.6). Part A built 2026-12-09 (8be054e and after); B, C, D to come.
+- Date: 2026-12-09
 - Builds on: [ADR 0024](0024-feature-freeze-and-the-app.md) (the app; s.7 the prototype's 3D
   cut view, s.9 making stones in the browser, s.11 phones and memory, s.12 the release audit,
   s.13-15 the stone's outside), [ADR 0025](0025-the-polished-sheen.md) (the sheen)
@@ -75,14 +75,19 @@ maker (ADR 0024 s.11), so they have no 3D view either.
      minutes: it stops and says this computer is too slow for this stone's 3D view (the
      desktop program will draw it, ADR 0024 P3).
   5. While it builds: progress and time left (per-slice time times slices left, steadied
-     by the app's EtaSmoother), and a Cancel button (cancel ends the worker, as for stones).
+     by the app's EtaSmoother), and a Stop button (it ends the worker, as for stones).
+     The recipe and the growth report through `agatesim.progress`, as for any stone; the
+     slices report straight to the page (an exception to the project's rule): the time
+     left must come from the seconds per slice so far, which the trial slices began, not
+     from agatesim's share-of-time estimate, which would count the visitor's pause at the
+     question as work.
 - **Transfer and storage.** The voxels leave the worker as raw buffers (transferred, not
   copied, about 34 MB for a large stone). The page gzips them (CompressionStream) for
   storage in a separate IndexedDB store, keyed by the stone's number, with a format version
   and the generator's hash; a kept stone's volume is kept with it and removed with it. A
   full device (quota) is reported in plain words; the 3D view then works for the visit only.
 - **Measured in the browser** (headless Chrome with the graphics card, this PC, one run
-  each, 2026-12-10; the stone drawn first, then its 3D view built):
+  each, 2026-12-09; the stone drawn first, then its 3D view built):
 
   | stone | button's estimate | built in | asked first? | worker heap |
   |---|---|---|---|---|
@@ -90,8 +95,10 @@ maker (ADR 0024 s.11), so they have no 3D view either.
   | a102-10 moss | 55 s | 60.5 s | no | 570 MB |
   | a102-02 hollow | 293 s | 219-220 s | yes ("about 5 minutes") | 557 MB |
 
-  a102-01's voxels in the browser are the desktop tool's, byte for byte (SHA-256 of the
-  unpacked rgba and t); a102-02 gave the same hashes on two runs. The time left, sampled
+  Verified: the voxels in the browser are the desktop tool's, byte for byte, for all three
+  stones (SHA-256 of the unpacked rgba and t; the desktop tool run after the move to
+  `nodule.volume3d`); a102-02 gave the same hashes on two browser runs. The tool's face
+  map (the render folder's path) agrees with the shipped a102-01 asset to 1e-14. The time left, sampled
   every 30 s on a102-02, read "about 3 min" with 2.7 min to go and "about 45 s" with 41 s
   to go (a fresh smoother for the slices: the one from the growth would let the estimate
   climb only slowly, and first read "40 s left" with 3 minutes to go). Kept stones' volumes

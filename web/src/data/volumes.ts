@@ -4,8 +4,16 @@ import type { Volume } from "../gl/stone3d";
 import type { BuiltVolume } from "../maker/client";
 import { drawer, type StoredVolume } from "./drawer";
 
-/** Volumes built this visit (kept stones' too, so a page need not unpack them again). */
-const built = new Map<string, BuiltVolume>();
+/** Volumes held this visit: built here, or unpacked from the device (so a stone taken out
+ * of the drawer and kept again keeps its 3D view). The last few only: each is 10-35 MB. */
+const built = new Map<string, Pick<BuiltVolume, "meta" | "rgba" | "t">>();
+const HELD = 3;
+
+function holdOne(v: Pick<BuiltVolume, "meta" | "rgba" | "t">): void {
+  built.delete(v.meta.id);
+  built.set(v.meta.id, v);
+  for (const k of built.keys()) if (built.size > HELD) built.delete(k);
+}
 
 async function gzip(b: Uint8Array): Promise<Blob> {
   return new Response(new Blob([b as BlobPart]).stream().pipeThrough(new CompressionStream("gzip"))).blob();
@@ -22,15 +30,14 @@ export function asVolume(v: Pick<BuiltVolume, "meta" | "rgba" | "t">): Volume {
 
 /** A built volume, for this visit. */
 export function hold(v: BuiltVolume): void {
-  built.set(v.meta.id, v);
+  holdOne(v);
 }
 
-/** Store a held volume with its kept stone. Throws on a full device (QuotaExceededError). */
-export async function store(id: string, generator: string): Promise<boolean> {
-  const v = built.get(id);
-  if (!v) return false;
+/** Store a stone's volume (the one its page shows) with the kept stone. Throws on a full
+ * device (QuotaExceededError). */
+export async function store(id: string, v: Volume, generator: string): Promise<boolean> {
   const [rgba, t] = await Promise.all([gzip(v.rgba), gzip(v.t)]);
-  const rec: StoredVolume = { id, format: 1, generator, meta: v.meta, rgba, t };
+  const rec: StoredVolume = { id, format: 1, generator, meta: { id, ...v.meta }, rgba, t };
   await drawer.keepVolume(rec);
   return true;
 }
@@ -42,6 +49,7 @@ export async function find(id: string): Promise<Volume | null> {
   const s = await drawer.getVolume(id).catch(() => undefined);
   if (!s || s.format !== 1) return null;
   const [rgba, t] = await Promise.all([gunzip(s.rgba), gunzip(s.t)]);
+  holdOne({ meta: s.meta, rgba, t });
   return asVolume({ meta: s.meta, rgba, t });
 }
 

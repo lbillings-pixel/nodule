@@ -157,8 +157,10 @@ const ASK_ABOVE_S = 180;
 const REFUSE_ABOVE_S = 1200;
 
 /** The 3D view of a drawn stone: shown from its stored volume, or offered to build. */
-function bind3d(el: HTMLElement, s: MadeStone): void {
+/** Returns the volume the page shows, once it has one (for keeping it with the stone). */
+function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
   const d3 = $("#d3", el)!;
+  let shown: Volume | null = null;
   let sv: StoneView | null = null;
   let building = false;
   let ticker = 0;
@@ -169,6 +171,7 @@ function bind3d(el: HTMLElement, s: MadeStone): void {
   });
 
   const show = (vol: Volume): void => {
+    shown = vol;
     d3.innerHTML = `<button class="btn" id="openit" hidden>Close the stone</button><button class="btn" id="cutit">See it in 3D <span class="arrow">→</span></button>`;
     const cutit = $<HTMLButtonElement>("#cutit", el)!;
     const openit = $<HTMLButtonElement>("#openit", el)!;
@@ -282,8 +285,9 @@ function bind3d(el: HTMLElement, s: MadeStone): void {
       }
       if (!el.isConnected) return;
       hold(v);
-      if (await drawer.get(s.id)) await storeVolume(s.id);
-      show(asVolume(v));
+      const vol = asVolume(v);
+      if (await drawer.get(s.id)) await storeVolume(s.id, vol);
+      show(vol);
       $<HTMLButtonElement>("#cutit", el)?.click();
     } catch (e) {
       if (!el.isConnected) return;
@@ -305,12 +309,13 @@ function bind3d(el: HTMLElement, s: MadeStone): void {
     if (v) show(v);
     else offer();
   });
+  return () => shown;
 }
 
 /** Keep a held 3D view with its kept stone; a full device is said in plain words. */
-async function storeVolume(id: string): Promise<void> {
+async function storeVolume(id: string, v: Volume): Promise<void> {
   try {
-    await store(id, await maker.generatorId());
+    await store(id, v, await maker.generatorId());
   } catch (e) {
     if (isQuota(e)) toast("This device is out of room for the 3D view: it stays for this visit only");
     else console.warn(e);
@@ -361,7 +366,7 @@ function made(s: MadeStone): HTMLElement {
     const k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
     $("#scale i", el)!.style.width = `${((10 / s.mm_per_px) * k).toFixed(1)}px`;
   };
-  if (!not3d) bind3d(el, s);
+  const shownVolume = not3d ? () => null : bind3d(el, s);
   const keep = $<HTMLButtonElement>("#keep", el)!;
   void drawer.get(s.id).then((x) => {
     if (x) {
@@ -383,7 +388,8 @@ function made(s: MadeStone): HTMLElement {
       keep.dataset.kept = "1";
       keep.classList.remove("primary");
       toast(`${catalogueNo(s.id)} kept in your drawer`);
-      await storeVolume(s.id); // its 3D view, if built this visit, is kept with it
+      const v = shownVolume(); // its 3D view, if the page has one, is kept with it
+      if (v) await storeVolume(s.id, v);
     }
     document.dispatchEvent(new CustomEvent("drawer-changed"));
   });

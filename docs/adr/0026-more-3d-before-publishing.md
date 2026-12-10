@@ -356,6 +356,12 @@ after it):
   7.3 MB, app and generator 2.1 MB. ADR 0024 s.12's "about 123 MB" is an older figure;
   what grew since was not traced. GitHub Pages is not yet switched on for the
   repository and no `gh-pages` branch exists: both are made at the publish.
+- **Real-phone test (ADR 0024 s.12 F), 2026-12-10:** the owner walked the live site on an
+  iPhone 14 in Safari with a 10-step checklist (first load, cabinet, a stone's page, its 3D
+  view by touch, the cut rail, the phone library and its note, keep and reload, landscape,
+  the menu): no issues seen; "the site looks great". Owner-reported, not measured: frame
+  rate and heat on the phone were not timed. Android is untested. After the publish, the
+  full Python suite passed on 3ae5ff1 (846 tests, 29.3 min). Part F done; next part D.
 
 ## 5. Part D: the thunder egg's host rock (later)
 

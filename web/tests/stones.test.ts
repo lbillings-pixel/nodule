@@ -80,7 +80,7 @@ group("plain words", () => {
     expect(describe("vesicle, solid, graded 0.3, neutral, bands 0.5 mm", 20, null, ["graded center"]).find(([k]) => k === "Also")?.[1]).toBe("graded center");
     expect(plain("vesicle, solid, neutral, bands 0.5 mm", null).name).toBe("Gray-banded agate");
     expect(describe("prolate, solid, grey plain chalcedony, unbanded 0.01", 20, "grey plain chalcedony, unbanded 0.01")).toContainEqual(["Stone", "gray plain chalcedony"]);
-    expect(us("Grey, yellow-ochre rind, centre, colours")).toBe("Gray, yellow-ocher rind, center, colors");
+    expect(us("Grey, yellow-ochre rind, centre, colours")).toBe("Gray, yellow-ochre rind, center, colors");
     // (control) the recipe words the app parses keep their spelling: these still match
     expect(plain("vesicle, solid, graded 0.3, neutral, bands 0.5 mm", null).traits).toContain("graded center");
     expect(plain(summary, type).traits).toContain("gray-black cement");

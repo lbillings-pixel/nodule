@@ -176,12 +176,12 @@ export const GROUPS: Record<string, (s: string, t: string | null) => boolean> = 
 
 /** US spelling for text the app shows (owner, before the first publish). The generator's recipe words
  * keep their own spelling ("grey cement", "yellow-ochre rind"): they are keys the app
- * parses (plain, describe, skinKind, rindLook), so only what is shown is respelled. */
+ * parses (plain, describe, skinKind, rindLook), so only what is shown is respelled.
+ * "Ochre" stays (owner's choice: it is also usual in American mineral writing). */
 const US: [RegExp, string][] = [
   [/grey/gi, "gray"],
   [/colour/gi, "color"],
   [/centre/gi, "center"],
-  [/ochre/gi, "ocher"],
   [/metre/gi, "meter"],
   [/fibre/gi, "fiber"],
   [/lustre/gi, "luster"],

@@ -7,7 +7,7 @@ export function railHTML(): string {
   return `<div class="rail" aria-label="Where the saw cuts">
     <span class="cap top eyebrow">Saw</span>
     <span class="track"></span><span class="ticks">${ticks}</span>
-    <span class="blade" role="slider" tabindex="0" aria-label="Where the saw cuts, in millimetres from the middle" aria-orientation="vertical"></span>
+    <span class="blade" role="slider" tabindex="0" aria-label="Where the saw cuts, in millimeters from the middle" aria-orientation="vertical"></span>
     <span class="readout num"></span>
   </div>`;
 }

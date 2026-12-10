@@ -7,7 +7,7 @@ import type { BootStage, Download, FromWorker, Generator } from "./protocol";
 
 export class Cancelled extends Error {
   constructor() {
-    super("cancelled");
+    super("canceled");
   }
 }
 

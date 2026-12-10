@@ -84,7 +84,7 @@ export const FAMILIES: Record<Family, { name: string; short: string; blurb: stri
   f: {
     name: "Breccia & puddingstone",
     short: "Breccia",
-    blurb: "Stones of broken pieces: brecciated jasper in pale or grey-black cement, and puddingstone of jasper or flint pebbles.",
+    blurb: "Stones of broken pieces: brecciated jasper in pale or gray-black cement, and puddingstone of jasper or flint pebbles.",
   },
 };
 
@@ -107,7 +107,8 @@ const OUTLINE: Record<string, string> = {
 };
 
 // Names and traits as the cabinet gives them (app/prototype/tools/build_gallery.py's
-// plain(), kept in step): a name for a look, as collectors name them, never a claim
+// plain(), kept in step; the app respells them in US spelling at load, catalogue.ts):
+// a name for a look, as collectors name them, never a claim
 // about how the stone formed.
 const SHAPE: Record<string, string> = {
   vesicle: "rounded",
@@ -118,7 +119,7 @@ const SHAPE: Record<string, string> = {
   "thunder-egg (jagged)": "thunder egg, jagged star",
 };
 const COLOUR: Record<string, string> = {
-  neutral: "Grey-banded",
+  neutral: "Gray-banded",
   iron: "Rust-banded",
   onyx: "Onyx",
   carnelian: "Carnelian",
@@ -150,14 +151,14 @@ const TRAITS: [RegExp, string][] = [
   [/^mottle/, "mottle"],
   [/needles|blades/, "early crystals"],
   [/^white rims/, "white rims"],
-  [/^graded/, "graded centre"],
+  [/^graded/, "graded center"],
   [/^crenulated/, "crenulated bands"],
   [/^lobed/, "lobed bands"],
   [/dust/, "dust"],
   // the paper features (ADR 0023, 2026-12-07): words only the new stones use
   [/^bands fading/, "bands fading out"],
   [/^flint pebbles/, "flint pebbles"],
-  [/grey-black cement/, "grey-black cement"],
+  [/grey-black cement/, "gray-black cement"],
 ];
 export const GROUPS: Record<string, (s: string, t: string | null) => boolean> = {
   fortification: (s, t) => t === null && !s.includes("floor") && !s.includes("thunder-egg"),
@@ -173,6 +174,31 @@ export const GROUPS: Record<string, (s: string, t: string | null) => boolean> = 
   chalcedony: (_s, t) => t !== null && t.includes("chalcedony"),
 };
 
+/** US spelling for text the app shows (owner, before the first publish). The generator's recipe words
+ * keep their own spelling ("grey cement", "yellow-ochre rind"): they are keys the app
+ * parses (plain, describe, skinKind, rindLook), so only what is shown is respelled. */
+const US: [RegExp, string][] = [
+  [/grey/gi, "gray"],
+  [/colour/gi, "color"],
+  [/centre/gi, "center"],
+  [/ochre/gi, "ocher"],
+  [/metre/gi, "meter"],
+  [/fibre/gi, "fiber"],
+  [/lustre/gi, "luster"],
+  [/sombre/gi, "somber"],
+  [/mould/gi, "mold"],
+  [/licence/gi, "license"],
+  [/labelled/gi, "labeled"],
+  [/cancelled/gi, "canceled"],
+  [/haemat/gi, "hemat"],
+  [/sulph/gi, "sulf"],
+];
+export function us(s: string): string {
+  let out = s;
+  for (const [re, to] of US) out = out.replace(re, (m) => (m[0] === m[0]!.toUpperCase() ? to[0]!.toUpperCase() + to.slice(1) : to));
+  return out;
+}
+
 const cap = (s: string): string => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 
 /** A stone's name and up to four traits from its recipe summary (and type summary). */
@@ -182,18 +208,18 @@ export function plain(summary: string, typeSummary: string | null): { name: stri
   for (const [re, n] of TRAITS) if (words.some((w) => re.test(w)) && !traits.includes(n)) traits.push(n);
   if (typeSummary !== null) {
     let name = typeSummary.split(",")[0] ?? typeSummary;
-    name = ({ "sard carnelian": "sard", "grey plain chalcedony": "grey chalcedony" } as Record<string, string>)[name] ?? name;
-    return { name: cap(name), traits: traits.slice(0, 4) };
+    name = ({ "sard carnelian": "sard", "grey plain chalcedony": "gray chalcedony" } as Record<string, string>)[name] ?? name;
+    return { name: us(cap(name)), traits: traits.slice(0, 4).map(us) };
   }
   const lead = LEAD.find(([re]) => words.some((w) => re.test(w)))?.[1] ?? null;
   const colour = words.map((w) => COLOUR[w]).find((c) => c !== undefined) ?? "";
   let name: string;
   if (lead === null) name = `${colour} agate`.trim();
-  else if (colour && colour !== "Grey-banded" && colour !== "Stained") name = `${colour} ${lead[0]!.toLowerCase()}${lead.slice(1)}`;
+  else if (colour && colour !== "Gray-banded" && colour !== "Stained") name = `${colour} ${lead[0]!.toLowerCase()}${lead.slice(1)}`;
   else name = lead;
   const shape = SHAPE[words[0] ?? ""];
   traits = [...(shape ? [shape] : []), ...traits.filter((t) => !name.toLowerCase().includes((t.split(" ")[0] ?? "").slice(0, 4)))];
-  return { name: cap(name), traits: traits.slice(0, 4) };
+  return { name: us(cap(name)), traits: traits.slice(0, 4).map(us) };
 }
 
 export function groupsOf(summary: string, typeSummary: string | null): string[] {
@@ -214,10 +240,10 @@ export function describe(summary: string, sizeMm: number, type: string | null = 
   if (outline) out.push(["Outline", oval ? "Oval" : type ? outline.replace(/ cavity| \(vesicle\)/g, "") : outline]);
   const centre = w.find((x) => /^(solid|quartz-lined|quartz-filled)/.test(x));
   const unbanded = summary.includes("unbanded") || (type ?? "").includes("unbanded");
-  if (centre && unbanded) out.push(["Centre", "Solid, without bands"]);
+  if (centre && unbanded) out.push(["Center", "Solid, without bands"]);
   else if (centre)
     out.push([
-      "Centre",
+      "Center",
       centre.startsWith("solid") ? "Banded to the middle" : centre.startsWith("quartz-lined") ? "Crystal-lined hollow" : "Filled with quartz",
     ]);
   const bands = w.find((x) => /^bands \d/.test(x));
@@ -243,6 +269,7 @@ export function describe(summary: string, sizeMm: number, type: string | null = 
   }
   if (cement) out.push(["Cement", `${cement[0]?.toUpperCase() ?? ""}${cement.slice(1)}`]);
   if (type) out.push(["Stone", type.split(",")[0] ?? type]);
+  for (const row of out) row[1] = us(row[1]);
   // traits the rows above already say are not repeated
   const said = out.map(([, v]) => v.toLowerCase()).join(" ");
   const rest = traits.filter((t) => !said.includes(t) && !(t.includes("fading") && said.includes("fading")));

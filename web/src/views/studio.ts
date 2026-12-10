@@ -277,7 +277,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
         <button class="btn quiet" id="share">Share its number</button>
         <button class="btn quiet" id="again">Draw another</button>
       </div>
-      <div class="provenance reveal" style="animation-delay:.32s">${drawnMark()}<div><strong>Drawn by Nodule, not found.</strong> A quick preview: flat colours, no light passing through. Nothing in it is evidence of how a real stone formed.</div></div>
+      <div class="provenance reveal" style="animation-delay:.32s">${drawnMark()}<div><strong>Drawn by Nodule, not found.</strong> A quick preview: flat colors, no light passing through. Nothing in it is evidence of how a real stone formed.</div></div>
       <div class="eyebrow recipe reveal" style="animation-delay:.38s">${s.library ? "From the phone library, drawn ahead of time" : "In your browser"}: ${s.library ? "" : `${duration(inWorker)} · `}recipe ${s.times.recipe_s ?? "–"} s · growth ${s.times.build_s ?? "–"} s · face ${s.times.face_s ?? "–"} s</div>`;
     $("#keep", result)!.addEventListener("click", async (ev) => {
       const b = ev.currentTarget as HTMLButtonElement;

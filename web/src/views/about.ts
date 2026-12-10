@@ -20,7 +20,7 @@ export function about(arg?: string): HTMLElement {
         <div class="chapter reveal" style="animation-delay:.22s">
           <div class="eyebrow">Two kinds of picture</div>
           <h2>Renders and previews.</h2>
-          <p>Stones in the cabinet were rendered on a desktop graphics card, with light passing into the stone and back out: that is why you can hold them up to the light. Stones you draw here are <em>quick previews</em>, grown in your browser in about a minute: the same stone, its colours flat. A desktop version for full renders comes later.</p>
+          <p>Stones in the cabinet were rendered on a desktop graphics card, with light passing into the stone and back out: that is why you can hold them up to the light. Stones you draw here are <em>quick previews</em>, grown in your browser in about a minute: the same stone, its colors flat. A desktop version for full renders comes later.</p>
         </div>
         <div class="chapter reveal" style="animation-delay:.29s">
           <div class="eyebrow">How sure</div>
@@ -42,7 +42,7 @@ export function about(arg?: string): HTMLElement {
           <h2>Made with open work.</h2>
           <ul class="credits">
             <li><strong>Type.</strong> Newsreader, by Production Type, and Archivo, by Omnibus-Type: both under the SIL Open Font License 1.1, served from this site.</li>
-            <li><strong>Drawing in the browser.</strong> Pyodide (Mozilla Public License 2.0), with NumPy and SciPy (BSD licences), Pillow (MIT-CMU), pydantic and tomli-w (MIT), from the jsDelivr network.</li>
+            <li><strong>Drawing in the browser.</strong> Pyodide (Mozilla Public License 2.0), with NumPy and SciPy (BSD licenses), Pillow (MIT-CMU), pydantic and tomli-w (MIT), from the jsDelivr network.</li>
             <li><strong>The stones.</strong> Nodule's recipes, built on agatesim, a sister project by the same maker that grows agate bands.</li>
           </ul>
         </div>

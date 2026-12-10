@@ -3,7 +3,7 @@
 // here show their quick preview.
 import { NEUTRAL_RIND, asset, cabinet, rindLook, skinKind, skinOf, withVolumes } from "../data/catalogue";
 import { drawer, session } from "../data/drawer";
-import { catalogueNo, describe, esc, plain, type GalleryStone, type MadeStone } from "../data/stones";
+import { catalogueNo, describe, esc, plain, us, type GalleryStone, type MadeStone } from "../data/stones";
 import { StoneView, canDraw3d, loadVolume } from "../gl/stone3d";
 import { $, bindSwitch, local, onLeave, params, switchHTML } from "../ui/dom";
 import { drawnMark } from "../ui/marks";
@@ -24,7 +24,7 @@ export async function stone(id = ""): Promise<HTMLElement | string> {
 }
 
 function palette(cols: string[]): string {
-  return `<div class="column reveal" style="--n:${cols.length};animation-delay:.15s" aria-label="The stone's colours">${cols.map((c) => `<i style="background:${c}" title="${c}"></i>`).join("")}</div>`;
+  return `<div class="column reveal" style="--n:${cols.length};animation-delay:.15s" aria-label="The stone's colors">${cols.map((c) => `<i style="background:${c}" title="${c}"></i>`).join("")}</div>`;
 }
 function facts(rows: [string, string][]): string {
   return `<dl class="facts reveal" style="animation-delay:.25s">${rows.map(([k, v]) => `<dt class="eyebrow">${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
@@ -68,7 +68,7 @@ function gallery(s: GalleryStone, built: boolean): HTMLElement {
       ${palette(s.palette)}
       ${facts(describe(s.summary, s.size_mm, s.type, s.traits))}
       <div class="provenance reveal" style="animation-delay:.35s">${drawnMark()}<div><strong>Drawn by Nodule.</strong> A made stone, shown for its look and rendered with light on a desktop graphics card. It is not a photograph, and nothing in it is evidence of how a real stone formed.</div></div>
-      <div class="eyebrow recipe reveal" style="animation-delay:.45s">Recipe · <span class="num">${esc(s.summary)}</span></div>
+      <div class="eyebrow recipe reveal" style="animation-delay:.45s">Recipe · <span class="num">${esc(us(s.summary))}</span></div>
       <div class="actions reveal" style="animation-delay:.5s"><a class="btn" href="#/cabinet">← The cabinet</a><a class="btn quiet" href="#/make/${s.id}">Draw its preview here</a></div>
     </aside>`;
   let sv: StoneView | null = null;
@@ -154,8 +154,8 @@ function made(s: MadeStone): HTMLElement {
       </div>
       ${palette(s.palette)}
       ${facts(describe(s.summary, s.size_mm, s.type, traits))}
-      <div class="provenance reveal" style="animation-delay:.35s">${drawnMark()}<div><strong>Drawn by Nodule, not found.</strong> A quick preview, grown in your browser: flat colours, no light passing through. It is not a photograph, and nothing in it is evidence of how a real stone formed.</div></div>
-      <div class="eyebrow recipe reveal" style="animation-delay:.45s">Recipe · <span class="num">${esc(s.summary)}</span></div>
+      <div class="provenance reveal" style="animation-delay:.35s">${drawnMark()}<div><strong>Drawn by Nodule, not found.</strong> A quick preview, grown in your browser: flat colors, no light passing through. It is not a photograph, and nothing in it is evidence of how a real stone formed.</div></div>
+      <div class="eyebrow recipe reveal" style="animation-delay:.45s">Recipe · <span class="num">${esc(us(s.summary))}</span></div>
       <div class="actions reveal" style="animation-delay:.5s">
         <button class="btn primary" id="keep">Keep in your drawer</button>
         <button class="btn" id="save">Save the picture</button>

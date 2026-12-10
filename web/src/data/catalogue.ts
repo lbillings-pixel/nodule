@@ -1,5 +1,5 @@
 // The cabinet's stones (built locally into public/assets; see tools/build_assets.py).
-import type { GalleryStone } from "./stones";
+import { us, type GalleryStone } from "./stones";
 
 const base = import.meta.env.BASE_URL;
 export const asset = (p: string): string => `${base}assets/${p}`;
@@ -19,7 +19,8 @@ export function cabinet(): Promise<GalleryStone[]> {
     })
     .then((l) => {
       cabinetFailed = false;
-      return l;
+      // names and traits as shown, in US spelling (stones.ts us); summaries stay as built
+      return l.map((s) => ({ ...s, name: us(s.name), traits: s.traits.map(us) }));
     })
     .catch((e: unknown) => {
       console.warn(e);

@@ -12,12 +12,12 @@ function faceNote(sv: StoneView): string {
   // no husk: the outside is the stone's own stand-in colours, its worn finish illustrated
   const outside = {
     rind: "outer skin illustrated",
-    worn: "outside: its own colours, worn finish illustrated",
-    frosted: "outside: its own colours, frosted finish illustrated",
+    worn: "outside: its own colors, worn finish illustrated",
+    frosted: "outside: its own colors, frosted finish illustrated",
   }[sv.skin];
   if (sv.open < 0.03) return `Whole stone · ${outside}`;
   const real = sv.faceMix > 0.98;
-  const parts = [real ? "Faces: the physical render of this cut" : "Faces: stand-in colours, off the rendered cut"];
+  const parts = [real ? "Faces: the physical render of this cut" : "Faces: stand-in colors, off the rendered cut"];
   if (!real && sv.light > 0.5) parts.push("glow approximated");
   parts.push(outside);
   return parts.join(" · ");

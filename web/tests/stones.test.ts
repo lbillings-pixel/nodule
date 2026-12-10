@@ -1,6 +1,6 @@
 import { describe as group, expect, it } from "vitest";
 import {
-  catalogueNo, describe, duration, esc, formatId, groupsOf, parseId, plain, randomAddress, timeLeft, type GalleryStone,
+  catalogueNo, describe, duration, esc, formatId, groupsOf, parseId, plain, randomAddress, timeLeft, us, type GalleryStone,
 } from "../src/data/stones";
 import { overall } from "../src/maker/protocol";
 
@@ -38,7 +38,7 @@ group("plain words", () => {
     ["pebble, solid, deep red carnelian, unbanded 0.05", "deep red carnelian, unbanded 0.05", "Deep red carnelian", []],
     ["vesicle, solid, stained, floor 0.42, crenulated, dust lines+blobs, black-brown sparse plumes, halo 0.8 mm, wrap 0.23, yellow-ochre rind 0.6 mm, bands 0.47 mm", null, "Plume agate", ["rounded", "level floor (waterline)", "crenulated bands", "dust"]],
     ["vesicle, quartz-filled 0.24, carnelian, milk 0.06, 6 cracks, brown-green rind 0.6 mm, bands 0.86 mm", null, "Carnelian quartz-hearted agate", ["rounded", "crack traces"]],
-    ["prolate, solid, grey plain chalcedony, unbanded 0.01", "grey plain chalcedony, unbanded 0.01", "Grey chalcedony", []],
+    ["prolate, solid, grey plain chalcedony, unbanded 0.01", "grey plain chalcedony, unbanded 0.01", "Gray chalcedony", []],
   ];
   it.each(cases)("%s", (summary, type, name, traits) => {
     expect(plain(summary, type)).toEqual({ name, traits });
@@ -48,7 +48,7 @@ group("plain words", () => {
     const stones = Object.values(found)[0] ?? [];
     if (Object.keys(found).length) expect(stones.length).toBeGreaterThan(10);
     for (const s of stones) {
-      expect(plain(s.summary, s.type), s.id).toEqual({ name: s.name, traits: s.traits });
+      expect(plain(s.summary, s.type), s.id).toEqual({ name: us(s.name), traits: s.traits.map(us) });
       // as the gallery's, but with its "puddingstone" drawer widened to every stone of
       // broken pieces (brecciated jasper too)
       const pieces = (s.type ?? "").includes("brecciated") || (s.type ?? "").includes("puddingstone");
@@ -58,7 +58,7 @@ group("plain words", () => {
   });
   it("describes a stone in rows", () => {
     const rows = describe("vesicle, quartz-lined 0.56, neutral, bands 0.64 mm", 35.7);
-    expect(rows).toEqual([["Size", "36 mm across"], ["Outline", "Rounded cavity (vesicle)"], ["Centre", "Crystal-lined hollow"], ["Bands", "about 0.64 mm apart"]]);
+    expect(rows).toEqual([["Size", "36 mm across"], ["Outline", "Rounded cavity (vesicle)"], ["Center", "Crystal-lined hollow"], ["Bands", "about 0.64 mm apart"]]);
   });
   it("describes the paper features in plain words", () => {
     const jasper = describe("irregular, solid, red-white-grey banded jasper, wall bands, rough 0.16 mm, bands fading (39%), bands 2.97 mm", 40, "red-white-grey banded jasper, wall bands");
@@ -68,8 +68,23 @@ group("plain words", () => {
     expect(flint).toContainEqual(["Pieces", "Flint pebbles about 12 mm in yellowish sand"]);
     const breccia = describe("prolate, solid, yellow-brown brecciated jasper, unbanded 0.01, angular pieces 9 mm, grey-black cement", 30, "yellow-brown brecciated jasper, unbanded 0.01");
     expect(breccia).toContainEqual(["Pieces", "Angular pieces, about 9 mm"]);
-    expect(breccia).toContainEqual(["Cement", "Grey-black cement"]);
+    expect(breccia).toContainEqual(["Cement", "Gray-black cement"]);
     expect(plain("irregular, solid, red-white-grey banded jasper, wall bands, bands fading (39%), bands 2.97 mm", "red-white-grey banded jasper, wall bands").traits).toContain("bands fading out");
+  });
+  it("shows US spelling, and parses the recipe's own words unchanged (owner, before the first publish)", () => {
+    const summary = "prolate, solid, red brecciated jasper, unbanded 0.01, angular pieces 6 mm, grey-black cement";
+    const type = "red brecciated jasper, unbanded 0.01";
+    const rows = describe(summary, 30, type, plain(summary, type).traits);
+    expect(rows).toContainEqual(["Cement", "Gray-black cement"]);
+    expect(JSON.stringify(rows)).not.toMatch(/grey|centre|colour|ochre/i);
+    expect(describe("vesicle, solid, graded 0.3, neutral, bands 0.5 mm", 20, null, ["graded center"]).find(([k]) => k === "Also")?.[1]).toBe("graded center");
+    expect(plain("vesicle, solid, neutral, bands 0.5 mm", null).name).toBe("Gray-banded agate");
+    expect(describe("prolate, solid, grey plain chalcedony, unbanded 0.01", 20, "grey plain chalcedony, unbanded 0.01")).toContainEqual(["Stone", "gray plain chalcedony"]);
+    expect(us("Grey, yellow-ochre rind, centre, colours")).toBe("Gray, yellow-ocher rind, center, colors");
+    // (control) the recipe words the app parses keep their spelling: these still match
+    expect(plain("vesicle, solid, graded 0.3, neutral, bands 0.5 mm", null).traits).toContain("graded center");
+    expect(plain(summary, type).traits).toContain("gray-black cement");
+    expect(us("Gray agate, 2 mm")).toBe("Gray agate, 2 mm");
   });
   it("calls prolate jaspers and puddingstones ovals (owner 2026-12-10)", () => {
     const outline = (s: string, t: string) => describe(s, 50, t).find(([k]) => k === "Outline")?.[1];

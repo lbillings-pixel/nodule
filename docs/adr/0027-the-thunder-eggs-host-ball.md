@@ -83,9 +83,13 @@ and inside mask are nodule's. No agatesim change is expected.
 ## 5. Open before the build
 
 - Shares of the seven shell colours, set on purpose ("usually brown": [@staples1965,
-  p. 203]).
-- The ratio range checked on about 30 drawn eggs (lens and jagged included), face ratios
-  printed, after the grid fix.
+  p. 203]): **chosen** (owner, 2026-12-10, on Claude's proposal): brown 30 %, red-brown
+  20 %, pink-brown (today's tint) 15 %, tan 15 %, grey-brown 10 %, cream 5 %,
+  green-brown 5 % (`effective`; brown shades about two in three). Neither the shares nor
+  the proposal come from a count in the sources.
+- The ratio range checked on about 30 drawn eggs (lens and jagged included): **deferred**
+  (owner, 2026-12-10). The draw stays 0.72-0.95 on the 3D extent, checked so far only on
+  the four cabinet faces (0.72-0.81).
 - Cost measured through the whole 3D stack on a slow egg (moss or dendrites), with the
   forecast checked. First rough figures (one middle slice of a103-04, core 67 mm, ball
   88 mm): at 192 voxels across the ball (as every other stone) about 9 M voxels and

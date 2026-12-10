@@ -320,6 +320,20 @@ dendrites form.
 After A and B, the release checks of ADR 0024 s.12 are run again (typecheck, tests,
 build, the walk and browser = native checks), and the owner is asked for the final go.
 
+Run 2026-12-10 on a8b5ae2 (assets as built for de3b273; nothing the worker imports changed
+after it):
+- Full pytest: 846 passed, 1788 s. Web: typecheck clean, 91 tests passed; build 11 s.
+- *Verified* browser = native: t101-02 and a102-01 drawn at the workbench in headless
+  Chrome give the same decoded pixels as `app_stone.make` natively (max difference 0).
+- *Verified* the walk (draw, "Its page", build 3D from the held stone) on t101-02: the
+  browser's volume hashes equal the native held volume's (rgba 455a924c..., t
+  7d2391c9...). Its forecast before the build said under a minute (42.7 s); the build took
+  66.4 s, past 1.5x, so the page asked "Go on", as designed. A third low forecast
+  beside a111-07; the thresholds stay open, not blocking.
+- Deploy dry run (`web/tools/deploy_pages.py`): 6,358 files, 152.9 MB (under Pages' 1 GB;
+  no file over 100 MB; no private names). GitHub Pages is not yet switched on for the
+  repository and no `gh-pages` branch exists: both are made at the publish.
+
 ## 5. Part D: the thunder egg's host rock (later)
 
 Literature first (the host rhyolite's look, the egg's skin), look sheets, then its own ADR.

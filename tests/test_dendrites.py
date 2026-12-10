@@ -197,7 +197,12 @@ def test_growth_does_not_depend_on_who_asks_first(wall_stone: Stone) -> None:
     far = near + 100.0
     assert np.isinf(b.distance(far)).all()
     assert not b.grown_sites()  # far points grow nothing
+    assert b.grow_s == 0.0  # ...and spend no growing time (negative control)
     da = a.distance(near)
+    spent = a.grow_s
+    assert spent > 0  # the one-off growth is timed (the 3D forecast leaves it out)
+    a.distance(near)
+    assert a.grow_s == spent  # grown once: a second look spends none
     db = b.distance(near[::-1])[::-1]
     np.testing.assert_array_equal(da, db)
     assert np.any(da <= 0)  # negative control: something grew there

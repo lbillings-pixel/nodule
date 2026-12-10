@@ -71,16 +71,22 @@ export class EtaSmoother {
  * (measured natively on a102-01, -10, -02: 20, 26, 21; ADR 0026 s.2). Effective. */
 export const SLICES_PER_FACE = 23;
 
+/** The part of a stone's first face that went into what it grows once, at first need (its
+ * Mn dendrites; `once_s`, absent on most stones): counted once in a forecast, never once
+ * per slice (ADR 0026 s.3a). */
+const onceOf = (times: Record<string, number> | undefined, f: number): number => Math.min(Math.max(times?.["once_s"] ?? 0, 0), f);
+
 /** The 3D build's seconds, from the times the stone was drawn in (on the same device):
  * the slices and about 2 s to assemble; and, unless the maker still holds the grown stone
- * (`held`: e.g. within a minute of leaving the workbench), the recipe and the growth
- * again before them. Null without the times (stones from the phone library, or drawn
- * before they were kept). */
+ * (`held`: e.g. within a minute of leaving the workbench), the recipe, the growth and
+ * what the stone grows once again before them. Null without the times (stones from the
+ * phone library, or drawn before they were kept). */
 export function estimate3d(times: Record<string, number> | undefined, held = false): number | null {
   const r = times?.["recipe_s"], b = times?.["build_s"], f = times?.["face_s"];
   if (r === undefined || b === undefined || f === undefined) return null;
-  const slices = SLICES_PER_FACE * f + 2;
-  return held ? slices : r + b + slices;
+  const once = onceOf(times, f);
+  const slices = SLICES_PER_FACE * (f - once) + 2;
+  return held ? slices : r + b + once + slices;
 }
 
 /** The stone maker's start when it has ended (its files are on the device by then):
@@ -96,7 +102,7 @@ export function estimateFace(times: Record<string, number> | undefined, held: bo
   const r = times?.["recipe_s"], b = times?.["build_s"], f = times?.["face_s"];
   if (f === undefined) return null;
   const face = f + (times?.["sheen_s"] ?? 0);
-  if (held) return face;
+  if (held) return face - onceOf(times, f); // a held stone has grown its dendrites already
   if (r === undefined || b === undefined) return null;
   return (running ? 0 : MAKER_START_S) + (readsRecipe ? 0 : r) + b + face;
 }

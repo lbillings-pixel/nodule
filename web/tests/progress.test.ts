@@ -83,6 +83,25 @@ describe("a drawn stone's 3D view", () => {
     // negative control: not held (another stone, or the maker ended), the whole build
     expect(estimate3d(times, false)).toBeCloseTo(full);
   });
+  it("counts what a stone grows once (its dendrites) once, not once per slice (ADR 0026 s.3a)", () => {
+    // a108-06 in the browser: face 23.6 s, of which about 22.8 s grew its wall dendrite;
+    // its 3D view from the held stone took 26.2 s (the old forecast: 544 s)
+    const times = { recipe_s: 4.5, build_s: 5.5, face_s: 23.6, once_s: 22.8 };
+    const held = estimate3d(times, true)!;
+    expect(held).toBeGreaterThan(15);
+    expect(held).toBeLessThan(1.5 * 26.2);
+    // grown anew: the recipe, the growth and the dendrites once more
+    expect(estimate3d(times, false)).toBeCloseTo(held + 4.5 + 5.5 + 22.8);
+    // a face at the saw from the held stone: no dendrite is grown again
+    expect(estimateFace(times, true, false, true)).toBeCloseTo(0.8);
+    expect(estimateFace(times, false, true, true)).toBeCloseTo(5.5 + 23.6);
+    // negative controls: without once_s nothing changes; a wrong once_s cannot turn a
+    // forecast negative
+    const plain = { recipe_s: 4.5, build_s: 5.5, face_s: 23.6 };
+    expect(estimate3d(plain, true)).toBeCloseTo(23 * 23.6 + 2);
+    expect(estimate3d({ ...plain, once_s: 99 }, true)).toBeCloseTo(2);
+    expect(estimate3d({ ...plain, once_s: -5 }, true)).toBeCloseTo(23 * 23.6 + 2);
+  });
   it("says waits loosely", () => {
     expect(roughly(20)).toBe("under a minute");
     expect(roughly(70)).toBe("about a minute");

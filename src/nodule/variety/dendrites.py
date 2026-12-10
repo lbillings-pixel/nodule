@@ -29,6 +29,7 @@ the bands and later stains left (drawn last). Appearance only (ADR 0002).
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -331,10 +332,13 @@ def crack_site(
 
 @dataclass(eq=False)
 class DendriteLayer:
-    """A stone's dendrites, grown when first needed (module docstring)."""
+    """A stone's dendrites, grown when first needed (module docstring). `grow_s`: the
+    seconds spent growing them so far, a one-off cost that a forecast from the first
+    cuts must leave out (ADR 0026 s.3a)."""
 
     sites: list[Site]
     _grown: dict[int, Grown] = field(default_factory=dict[int, Grown])
+    grow_s: float = 0.0
 
     @classmethod
     def of(
@@ -363,7 +367,9 @@ class DendriteLayer:
 
     def grown(self, k: int) -> Grown:
         if k not in self._grown:
+            t = time.perf_counter()
             self._grown[k] = self.sites[k].grow()
+            self.grow_s += time.perf_counter() - t
         return self._grown[k]
 
     def distance(self, points: FloatArray, margin: float = 0.0) -> FloatArray:

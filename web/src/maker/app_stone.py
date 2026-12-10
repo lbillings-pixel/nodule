@@ -205,6 +205,14 @@ def _grown(
     return h
 
 
+def _once_s(spec: Any) -> float:
+    """The seconds this grown stone has spent so far on what it grows once, at first need
+    (its Mn dendrites: `DendriteLayer.grow_s`). A forecast that multiplies a face's or a
+    slice's time must leave this out (ADR 0026 s.3a)."""
+    d = getattr(getattr(spec, "layers", None), "dendrites", None)
+    return float(d.grow_s) if d is not None else 0.0
+
+
 def volume_begin(
     kind: str,
     seed: int,
@@ -223,11 +231,12 @@ def volume_begin(
     rec, spec = held.rec, held.spec
     p = plan(spec, rec)
     b = _Begun(held.sid, rec, spec, p, spread_order(p.n), [None] * p.n, 0, 0.0)
-    t = time.perf_counter()
+    t, once = time.perf_counter(), _once_s(spec)
     for i in b.order[: min(TRIAL_SLICES, p.n)]:
         b.got[i] = cut_slice(spec, rec, p, i)
         b.done += 1
-    b.spent_s = time.perf_counter() - t
+    # the slices' own time: dendrites grown inside these few are grown once, not per slice
+    b.spent_s = time.perf_counter() - t - (_once_s(spec) - once)
     _begun.append(b)
     per = b.spent_s / b.done
     return json.dumps(
@@ -248,9 +257,9 @@ def volume_finish(
     b = _begun[0]
     n = len(b.order)
     for i in b.order[b.done :]:
-        t = time.perf_counter()
+        t, once = time.perf_counter(), _once_s(b.spec)
         b.got[i] = cut_slice(b.spec, b.rec, b.plan, i)
-        b.spent_s += time.perf_counter() - t
+        b.spent_s += time.perf_counter() - t - (_once_s(b.spec) - once)
         b.done += 1
         send(
             b.done / (n + 1),
@@ -272,6 +281,15 @@ def volume_finish(
         "face_map": window_map(st.s0, st.t0, st.voxel_mm, nx, ny, *window),
     }
     return json.dumps(meta), st.rgba, st.t
+
+
+def _note_once(times: dict[str, float], spec: Any, before: float) -> None:
+    """Record in `times` the part of the face's time ("face_s") that went into what the
+    stone grows once ("once_s"; absent where nothing was grown): the page's forecasts
+    count it once, not once per slice."""
+    once = _once_s(spec) - before
+    if once > 0:
+        times["once_s"] = once
 
 
 def _png(a: np.ndarray) -> str:
@@ -361,10 +379,11 @@ def make(
     with progress.using(tracker):
         held = _grown(kind, seed, index, None, (edges[0], edges[1]), times, eggs=True)
         rec, spec = held.rec, held.spec
-        t = time.perf_counter()
+        t, once = time.perf_counter(), _once_s(spec)
         with progress.span(*edges[2], "Sawing and polishing the face"):
             cut, rgb, polished, matte = _face(spec, rec)
         times["face_s"] = time.perf_counter() - t
+        _note_once(times, spec, once)
     size_mm = _size_mm(spec)
     mm_per_px = size_mm / PREVIEW_PX
     rgba, masks, box = _cut_out(cut, rgb, polished, matte, times)
@@ -412,11 +431,12 @@ def face_at(
     was_held = bool(_held) and _held[0].sid == _sid(kind, seed, index)
     with progress.using(tracker):
         held = _grown(kind, seed, index, expect, (edges[0], edges[1]), times, trust)
-        t = time.perf_counter()
+        t, once = time.perf_counter(), _once_s(held.spec)
         span = (0.0, 1.0) if was_held else edges[2]
         with progress.span(*span, "Sawing and polishing the face"):
             cut, rgb, polished, matte = _face(held.spec, held.rec, float(offset_mm))
         times["face_s"] = time.perf_counter() - t
+        _note_once(times, held.spec, once)
     mm_per_px = _size_mm(held.spec) / PREVIEW_PX
     whole = mask_png(polished, matte)
     rgba, _, box = _cut_out(cut, rgb, polished, matte, times)

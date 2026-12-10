@@ -60,7 +60,8 @@ maker (ADR 0024 s.11), so they have no 3D view either.
   1. Offered only where it can run: not on phones (the library is used there), WebGL 2
      present (which guarantees 3D textures of 256 a side, enough for 192 voxels), the
      stone's recipe at hand, not a thunder egg, and not where the browser reports under
-     4 GB of memory (Chrome only; the worker reaches about 0.6 GB).
+     4 GB of memory (Chrome only; the worker reaches about 0.6 GB, and about 1 GB on a
+     stone with wall dendrites: a108-06, 1021-1050 MB, measured 2026-12-10).
   2. Before the click the button says how long it will take on this computer, from the
      times the stone itself was drawn in there: recipe + growth + 23 x its face's time +
      2 s. Measured natively, a volume's slices took 20, 26 and 21 times the stone's face
@@ -161,13 +162,14 @@ marks the cut with a pip (a click on a pip moves the saw back onto it).
   | a102-01 pebble | 12.2 s | "under a minute" (13.3 s) | 17.6 s (2026-12-09) | the desktop's |
   | a102-10 moss | 23.8 s | "under a minute" (24.8 s) | 61.6 s (2026-12-09); about 65 s after the minute ran out | the desktop's |
   | a102-02 hollow | 201.5 s | "about 5 minutes" (283.5 s) | 218.8 s (2026-12-09) | the desktop's |
-  | a108-06 wall dendrites | 26.2 s | "about 9 minutes" (544 s: a fault) | refused as "about 25 minutes" (a fault) | the desktop's |
+  | a108-06 wall dendrites | 26.2 s | "about 9 minutes" (544 s: a fault, s.3a) | refused as "about 25 minutes" (a fault, s.3a) | the desktop's |
 
   The saving is the recipe, the growth and the maker's start (about 6 s): large where the
   growth is long (the moss stone), small where the slices are (the hollow one). The
   dendrite stone's two forecasts are a fault found by this walk, older than this change:
   its dendrites are grown once, inside the stone's first face and inside the first trial
-  slices, and both forecasts multiply that one-off time by the number of slices. Verified:
+  slices, and both forecasts multiply that one-off time by the number of slices (fixed
+  next, s.3a). Verified:
   the voxels built from the held stone have the hashes of those grown anew, in the
   browser and natively (a102-01, a108-06: `runs/held-2026-12-10/tools/heldcheck.py`);
   45 s after leaving (65 s after the stone was done) the stone is still held; 65 s after
@@ -222,6 +224,91 @@ marks the cut with a pip (a click on a pip moves the saw back onto it).
   (plausible as geometry; nothing here is evidence of how a stone forms): lobes part into
   separate discs near a stone's end; a hollow closes; dendrites steered to the recipe's
   cut are all but absent off it; wall crystals cut near the end show as rings.
+
+## 3a. What a stone grows once is counted once (built 2026-12-10)
+
+A stone's Mn dendrites are grown whole the first time a cut comes near them
+(`nodule.variety.dendrites`): 16-32 s for each wall dendrite, measured natively. That
+one-off time sat inside the stone's first face and inside the worker's first trial slices,
+and both 3D forecasts multiplied it by the number of slices. Seen in the browser on
+a108-06 (one wall dendrite): the button said "about 9 minutes" for a 3D view that took
+26 s from the held stone; on a later visit the build was refused as "about 25 minutes,
+too long for this computer" (it takes 80 s). Dendrites are drawn on 4 % of stones.
+
+- `DendriteLayer.grow_s` adds up the seconds spent growing. The worker's code
+  (`app_stone._once_s`) leaves them out of the seconds per slice, in the trial slices and
+  after, and reports the part of a face's time that was such growth as `once_s` in the
+  stone's times (absent where nothing was grown, so other stones' times are as before).
+- The page's forecasts count it once: the 3D view is recipe + growth + `once_s` + 23 x
+  (face - `once_s`) + 2 s (without the first three from a held stone), and a face at the
+  saw from a held stone is its face without `once_s`.
+- No picture or voxel changes: the voxel hashes of a108-06, a111-07, a102-01 and a102-02
+  are the ones from before the change, natively and in the browser.
+- Measured after the change (this PC, one run each; browser: headless Chrome with the
+  graphics card):
+
+  | stone | route | button said | worker's forecast of the rest | built in | before the change |
+  |---|---|---|---|---|---|
+  | a108-06, 1 wall dendrite | later visit, browser | "about a minute" (80.1 s) | went on unasked | 80.0 s | refused, "about 25 minutes" |
+  | a108-06 | native, grown anew | - | 24.2 s (the rest took 17.4 s) | 47.7 s | about 23 min forecast (an estimate from its trial slices' time) |
+  | a111-07, 2 wall dendrites, plumes | held, browser | "about 2 minutes" (94.5 s) | asked "Go on" | 131.3 s | not measured |
+  | a111-07 | native, grown anew | - | 120.9 s (the rest took 84.3 s) | 151.2 s | - |
+  | a111-11, dendrites on a crack | later visit, browser | "about 5 minutes" (312.7 s) | asked "Go on" | 278.7 s | - |
+  | a102-02 hollow, no dendrites (control) | held, browser | "about 5 minutes" (314.8 s) | asked "Go on" | 225.2 s | 283.5 s forecast, 201.5 s built |
+
+  The control's forecast differs from the earlier run only by its own face's time (drawn
+  again each run). a111-07's slices took 32 times its face in the browser (37 natively),
+  beyond the 20-26 measured in s.2, so its button ran low and the page asked before going
+  on, as the gate is meant to (s.2, step 4).
+- Not changed: other first-face one-offs are smaller (a102-02's first face 5.1 s against
+  2.3-2.6 s for later ones) and leave the forecast on the high side.
+- Tests: tests/test_dendrites.py (the growth is timed once; far points spend none),
+  web/tests/progress.test.ts (the forecasts with and without `once_s`; a wrong `once_s`
+  cannot turn a forecast negative).
+
+## 3b. Dendrites through the whole stone: measured, not easy, left steered (2026-12-10)
+
+The owner asked (2026-12-10) whether spreading the dendrites through the 3D volume is an
+easy fix: if so, do it; if not, leave them steered to the recipe's cut (ADR 0018 s.17).
+Measured only; nothing was built. Appearance only (ADR 0002): no result here says how
+dendrites form.
+
+- **The gate, written before any result** (`runs/dendrite-spread-2026-12-10/tools/probe.py`):
+  easy means nodule only; the recipe's own face pixel-identical; its time unchanged; the
+  3D build's added time within today's thresholds (yardstick: under +60 s natively); no
+  rework of the forecast; and it does spread them: at least 0.8 of the cuts through the
+  middle 80 % of the stone's depth show 1 mm2 or more of dendrite, with today's steered
+  stone as the negative control that must fail.
+- **Where the steering lives:** in nodule (`variety.draw.with_dendrites`), not agatesim.
+  A site's random stream is the child, by its index, of the stone's dendrite key, so sites
+  added after the first leave those as they are.
+- **Variants** on the two wall-carrier stones (a108-06, one site; a111-07, two): as drawn;
+  4 and 10 more wall sites whose growth box stays clear of the recipe's cut; 5 sites in
+  free directions with no steering.
+
+  | | cuts that show a dendrite | 3D build, added (native) | the recipe's own face |
+  |---|---|---|---|
+  | as drawn (control) | 0.30, 0.35: fails, as it must | - | - |
+  | 4 more, off the cut | 0.67, 0.90 | +73 s, +63 s | same pixels (hash) |
+  | 10 more, off the cut | 1.0, 1.0 | +227 s, +144 s | same pixels (hash) |
+  | 5 free, unsteered | 0.61, 0.68 | 100 s, 70 s to grow all five | changes |
+
+  Each wall dendrite took 12-32 s to grow (about half the mask of free cells, half the
+  aggregation in agatesim); peak memory over the whole probe 0.96 GiB natively, against
+  0.83 after the stone's own face. In the
+  browser a108-06's face with its one dendrite took about as long as natively (23.6 s
+  against 19.6-25.5 s), so the added times should be similar there (an estimate from one
+  stone). The face's time with the extra sites in the recipe (24.1 against 20.2 s; 31.5
+  against 30.4 s; one run each) is within the run-to-run spread of the growth itself.
+- **Verdict: not easy.** The only variant that spreads them on both stones costs 2.5-4
+  minutes more on a 3D build that takes 20-90 s; 4 more sites miss the spread on one stone
+  and the time yardstick on both. It would also change wall-dendrite stones' recipes, so
+  their cabinet volumes and summaries would be drawn again. By the owner's rule the
+  steering stays. Offered as a closing choice: leave it (recommended), or build "4 more".
+- **Crack carriers** (a111-11): the film lies on its crack from about 6 mm behind the
+  recipe's cut to 4 mm in front of it (the 1 mm2 measure does not fit a 0.2 mm film, so
+  no share is given). Spreading these would mean more carrier cracks: not measured.
+- The sheet: `runs/dendrite-spread-2026-12-10/look-sheet.png` (local).
 
 ## 4. Part C: publishing
 

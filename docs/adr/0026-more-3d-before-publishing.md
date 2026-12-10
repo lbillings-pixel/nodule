@@ -369,7 +369,8 @@ Literature first (the host rhyolite's look, the egg's skin), look sheets, then i
 The egg's shape comes from its own random stream, so no existing stone changes; the
 bigger box is measured; agatesim edits need the owner's approval. The 2D sheets already
 fill the frame with host colour and specks; missing are the egg's outer boundary and its
-3D skin.
+3D skin. Taken up in [ADR 0027](0027-the-thunder-eggs-host-ball.md) (2026-12-10: reading
+done, the owner's look chosen, the build open).
 
 ## 6. No recipe export
 

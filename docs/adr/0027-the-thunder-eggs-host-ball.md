@@ -1,0 +1,115 @@
+# 27. The thunder egg's host ball
+
+- Status: **proposed**. The owner chose the look on 2026-12-10 (look sheet 3, all on
+  Claude's recommendations; s.3). Values, cost and the build are open (s.5, s.6).
+- Date: 2026-12-10
+- Builds on: [ADR 0026](0026-more-3d-before-publishing.md) s.5 (part D), ADR 0018 (thunder
+  eggs: s.20-22 the 3D stars; the rind amendment of 2026-11-16, which deferred the egg's
+  outer skin "until that surface is modelled"), [ADR 0002](0002-founding-nodule.md)
+
+## Context
+
+A thunder egg is drawn today as its agate star alone; its cut face fills the frame with
+rhyolite host, and it has no 3D view, because the volume would hold the star without its
+rock egg (ADR 0026 s.1). Part D models the egg itself: a ball of spherulitic rhyolite
+round the star, seen on cut faces and in the 3D view.
+
+## 1. What the sources say
+
+Read 2026-12-10; table, grades and gaps in the local reading note
+(notes/part-d-reading.md). Eye estimates are Claude's, from published figures.
+
+- A thunder egg is a lithophysa: a spherulite with a cavity; the host glass weathers to
+  clay and frees the ball [@ross1941, p. 731; @breitkreuz2013, p. 7; @staples1965, p. 203]
+  (*verified*, observed).
+- Shape: spherical, ellipsoidal or oblate, flattened along foliation or bedding, which the
+  lens's long axis also follows [@staples1965, p. 196; @kile2002, p. 254;
+  @aragon2006, p. 348; @breitkreuz2013, p. 11] (*verified*).
+- Outside: smooth, warty, cauliflower-like or ribbed; ribs "related to the apexes of the
+  star"; small bumps at the star's points [@staples1965, pp. 196-197; @ross1941, p. 731;
+  @breitkreuz2013, Fig. 5; @kile2002, p. 254] (*verified* as observed; the rib-to-star
+  link *plausible*, no spacing or height given).
+- Core to ball: the star's longest extent on a cut is typically about 0.6-0.85 of the
+  ball's (range 0.1-0.9; about 27 published cuts from Egypt, Saxony, Colorado, Oregon,
+  Patagonia; the owner's thunderegg-1 about 0.75) [@breitkreuz2013, Figs. 4, 6;
+  @goetze2024, Fig. 2; @kile2002, Fig. 5; @aragon2006, Fig. 2; @staples1965, Figs. 1-2]
+  (*plausible*: eye estimates of selected specimens, not a distribution).
+- Shell: usually brown; also red-brown, tan, cream, pink, grey, with green tints; white
+  phenocryst specks; radial fibres of feldspar and cristobalite [@staples1965, pp. 199,
+  203; @kile2002, p. 255; @aragon2006, p. 349; @breitkreuz2013, Figs. 4-6] (*verified*
+  per locality). Whether the shell is one split spherulite or many intergrown ones the
+  sources disagree [@aragon2006, p. 349; @staples1965, p. 203]; the look does not depend
+  on it.
+- Outer skin: a pale skin about 1-4 mm on about half of one set of cut eggs (eye,
+  [@breitkreuz2013, Fig. 4]); a thin porous smectite zone [@kile2002, p. 254]; adhering
+  pitchstone [@goetze2024, p. 30] (*plausible*; no source gives a thickness statistic or a
+  rate).
+
+Procedural results here are pictures, never evidence for how a thunder egg forms (ADR 0002).
+
+## 2. The model (prototype, runs/part-d-2026-12-10/tools/ballsheet.py)
+
+All values `effective`.
+- The ball is a knobby oblate spheroid joined smoothly to the star swollen by a tip
+  thickness, so the shell is never thinner than that at an arm's end and bulges broadly
+  where an arm nears the rim (the bumps at the star's points; the coupling's source:
+  [@ross1941, p. 731], [@staples1965, Fig. 2B]). Defined in world mm and sampled on any
+  plane, so previews, full faces and the 3D view agree.
+- The star's distance is taken from a 1 mm world grid of its inside (the cavity's own
+  `level` is exact only within about 1.25 mm of its wall); the grid covers the whole ball
+  and the blend's reach (a shorter grid left a crease on the ball, sheet 3).
+- Flattened along the star's thinnest direction (the papers tie the flattening to the
+  foliation that the lens follows).
+- Core/ball drawn on the star's 3D extent, 0.72-0.95, which gave 0.72-0.81 on the four
+  cabinet faces; the shell's tip thickness 2-4 mm; flattening 0.78-1.0; knobs 3.5 % of
+  the radius.
+- The ball's draws come from its own stream keyed on the recipe's seed, so no existing
+  draw moves.
+
+## 3. The owner's choices (2026-12-10, look sheet 3; sheet 4 the crease fix)
+
+1. A cut face shows the ball on the background, not host filling the frame.
+2. A thin pale skin (about 1-3 mm) on about half the eggs.
+3. Shell look D: each egg its own shell colour (seven by eye from the papers' figures),
+   faint radial fibres, mottle, a darker zone round the core (the owner's thunderegg-1).
+4. Outside: knobs and the broad bumps at the arms only; no ribs for now (ribs would be an
+   assumption; a later sheet may try them on some eggs).
+
+## 4. Where it lives
+
+Nodule only: `Specimen.cut` already pads its window (`pad_mm`), and the 3D stack's bounds
+and inside mask are nodule's. No agatesim change is expected.
+
+## 5. Open before the build
+
+- Shares of the seven shell colours, set on purpose ("usually brown": [@staples1965,
+  p. 203]).
+- The ratio range checked on about 30 drawn eggs (lens and jagged included), face ratios
+  printed, after the grid fix.
+- Cost measured through the whole 3D stack on a slow egg (moss or dendrites), with the
+  forecast checked. First rough figures (one middle slice of a103-04, core 67 mm, ball
+  88 mm): at 192 voxels across the ball (as every other stone) about 9 M voxels and
+  about 25 s of slices, the core 1.4x coarser than a bare star; keeping the bare star's
+  voxel about 26 M voxels and 75 s. The star grid: 0.7 s, 78 MB peak.
+- The app's 3D outside: the egg branch of `rindLook` and `skinOf` give one fixed egg tint
+  today; the shell colour and skin must reach the recipe summary, and one egg pushed
+  through `volume3d` and opened in the viewer before that look is promised.
+- The Monte Carlo faces: one egg's look and backlit faces rendered with its ball, timed;
+  whether the shell is matte under the sheen rule (ADR 0025).
+- Eggs drawn before this change: the phone library's pre-drawn eggs and eggs kept on
+  devices carry the slab look. Redraw, leave, or no 3D offer for old ones: the owner's
+  choice.
+- Shared numbers: an egg's number will redraw with its ball, not as first shared (the
+  caveat of ADR 0026 s.6). The owner's explicit yes is needed.
+- Baselines before `src` changes: each cabinet egg's cavity pixels at a fixed spacing,
+  pad on and off (whole-face hashes change with the frame; cavity pixels must not).
+- Negative controls: a ball that leaves an arm's tip thinner than the tip thickness must
+  fail the shell check; a ball without the knobs must fail the knob-relief check.
+- The prototype's hash noise is replaced by the project's world-coordinate noise.
+
+## Consequences
+
+- Eggs gain a 3D view and a framed face; their faces change (frame 1.2-1.4x wider, the
+  star smaller in it).
+- Egg links shared before the change redraw differently.
+- The cabinet's four eggs are re-rendered.

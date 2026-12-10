@@ -138,12 +138,43 @@ marks the cut with a pip (a click on a pip moves the saw back onto it).
   off its cut; a drawn stone's faces have no backlit twin (the volume's glow stays).
 - **The grown stone is held.** The worker keeps the last stone it grew (one at most,
   dropped before the next is grown), so a face is cut in about the stone's own face time,
-  and a 3D view of a stone still held would skip the recipe and the growth (today the
-  workbench ends the maker when it is left, as the owner chose on 2026-12-07, so the
-  stone's page starts a new one: keeping it for its usual minute is offered, not built). While a
+  and a 3D view of a stone still held skips the recipe and the growth. While a
   drawn stone's 3D view is open, an idle maker that holds a stone waits 10 minutes
-  (effective) in place of one before it ends (it holds about 0.5 GB meanwhile); then, or
-  on a later visit, the stone is grown again first, with the time left shown.
+  (effective; the owner kept it, 2026-12-10) in place of one before it ends (it holds
+  about 0.5 GB meanwhile, about 1 GB for a stone with wall dendrites: a108-06, 1021 MB);
+  then, or on a later visit, the stone is grown again first, with the time left shown.
+- **Leaving the workbench keeps the maker its usual minute** (the owner, 2026-12-10; built
+  that day. It revises the choice of 2026-12-07, by which the workbench ended the maker at
+  once when it was left). The minute is counted afresh from leaving (`Maker.rest`), so a
+  visitor who looked at the new stone for a while still finds it held on its page; a
+  stone being made is stopped on leaving, as before. "Build its 3D view" then starts from
+  the held stone (`volume_begin` already took it), and the button's forecast leaves out the
+  recipe and the growth while the maker holds that stone (`estimate3d(times, held)`). The
+  page hears when the held stone changes (`Maker.onHeld`): when the minute runs out, the
+  words on the button become the full forecast, and the forecast used by the gate (s.2,
+  step 4) is taken at the click. The 10 minutes still apply only with a drawn 3D view open.
+  Measured in the browser (headless Chrome with the graphics card, this PC, one run each;
+  the stone drawn, looked at for 20 s, "Its page" followed, the button pressed):
+
+  | stone | 3D view from the held stone | button said | grown anew | voxels |
+  |---|---|---|---|---|
+  | a102-01 pebble | 12.2 s | "under a minute" (13.3 s) | 17.6 s (2026-12-09) | the desktop's |
+  | a102-10 moss | 23.8 s | "under a minute" (24.8 s) | 61.6 s (2026-12-09); about 65 s after the minute ran out | the desktop's |
+  | a102-02 hollow | 201.5 s | "about 5 minutes" (283.5 s) | 218.8 s (2026-12-09) | the desktop's |
+  | a108-06 wall dendrites | 26.2 s | "about 9 minutes" (544 s: a fault) | refused as "about 25 minutes" (a fault) | the desktop's |
+
+  The saving is the recipe, the growth and the maker's start (about 6 s): large where the
+  growth is long (the moss stone), small where the slices are (the hollow one). The
+  dendrite stone's two forecasts are a fault found by this walk, older than this change:
+  its dendrites are grown once, inside the stone's first face and inside the first trial
+  slices, and both forecasts multiply that one-off time by the number of slices. Verified:
+  the voxels built from the held stone have the hashes of those grown anew, in the
+  browser and natively (a102-01, a108-06: `runs/held-2026-12-10/tools/heldcheck.py`);
+  45 s after leaving (65 s after the stone was done) the stone is still held; 65 s after
+  leaving the maker has ended and the button reads "about a minute" in place of "under a
+  minute" (a102-10). Tests: web/tests/idle.test.ts (the minute from leaving; nothing
+  while a stone is made; an ended maker is not started; negative controls),
+  progress.test.ts (the forecast, held and not).
 - **The kept recipe is read, not drawn again,** when the stone is grown again for a face
   and the volume was drawn by the generator now running (its name is stored with the
   volume): this skips the recipe draw. A kept recipe that does not write back as the same
@@ -218,5 +249,6 @@ old links exact, the generator's version can be stamped in the link (offered, no
   views take 2.4-5.5 MB each on the device.
 - The browser and the desktop tool share one slicer; a change to it changes both.
 - The publish waits for B, and for the owner's look at B's sheets.
-- With a drawn stone's 3D view open, an idle stone maker holds its memory (about 0.5 GB)
-  for up to 10 minutes in place of one.
+- With a drawn stone's 3D view open, an idle stone maker holds its memory (about 0.5 GB;
+  about 1 GB for a stone with wall dendrites) for up to 10 minutes in place of one; after
+  the workbench is left, for a minute in place of none.

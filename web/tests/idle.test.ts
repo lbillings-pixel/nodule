@@ -134,6 +134,68 @@ describe("the idle stone maker", () => {
     expect(w2.terminated).toBe(true);
   });
 
+  it("keeps its minute, from then, when the workbench is left (rest; ADR 0026 s.3)", async () => {
+    const m = await fresh();
+    const heard: (string | null)[] = [];
+    const unhear = m.onHeld(() => heard.push(m.heldId));
+    const made = m.make({ family: "a", sheet: 102, index: 0 }, () => {});
+    await vi.waitFor(() => expect(FakeWorker.all.length).toBe(1));
+    const w = FakeWorker.all[0]!;
+    w.say({ type: "stage", stage: "ready", seconds: 1 });
+    // left while the stone is made: rest() neither ends the maker nor starts its wait
+    m.rest();
+    vi.advanceTimersByTime(2 * m.idleMs);
+    expect(w.terminated).toBe(false);
+    w.say({ type: "done", job: w.sent.find((x) => x.type === "make")!.job, stone: { id: "a102-01" }, seconds: 2 });
+    await made;
+    expect(heard).toEqual(["a102-01"]);
+    // the visitor looks at the stone for 50 s, then leaves the workbench: a whole minute more
+    vi.advanceTimersByTime(50_000);
+    m.rest();
+    expect(w.terminated).toBe(false);
+    expect(m.heldId).toBe("a102-01");
+    vi.advanceTimersByTime(m.idleMs - 1);
+    expect(w.terminated).toBe(false);
+    expect(m.heldId).toBe("a102-01");
+    // ...then it ends as ever, and the pages that asked hear the stone is no longer held
+    vi.advanceTimersByTime(2);
+    expect(w.terminated).toBe(true);
+    expect(m.heldId).toBeNull();
+    expect(heard).toEqual(["a102-01", null]);
+    // negative controls: an ended maker is not started by rest(); one who stopped hearing hears no more
+    m.rest();
+    expect(FakeWorker.all.length).toBe(1);
+    unhear();
+    const again = m.make({ family: "a", sheet: 102, index: 1 }, () => {});
+    await vi.waitFor(() => expect(FakeWorker.all.length).toBe(2));
+    const w2 = FakeWorker.all[1]!;
+    w2.say({ type: "stage", stage: "ready", seconds: 1 });
+    w2.say({ type: "done", job: w2.sent.find((x) => x.type === "make")!.job, stone: { id: "a102-02" }, seconds: 2 });
+    await again;
+    expect(m.heldId).toBe("a102-02");
+    expect(heard).toEqual(["a102-01", null]);
+  });
+
+  it("a 3D view of the held stone goes to the worker as any other (it grows nothing there)", async () => {
+    const m = await fresh();
+    const made = m.make({ family: "a", sheet: 102, index: 0 }, () => {});
+    await vi.waitFor(() => expect(FakeWorker.all.length).toBe(1));
+    const w = FakeWorker.all[0]!;
+    w.say({ type: "stage", stage: "ready", seconds: 1 });
+    w.say({ type: "done", job: w.sent.find((x) => x.type === "make")!.job, stone: { id: "a102-01" }, seconds: 2 });
+    await made;
+    m.rest();
+    void m.volume({ family: "a", sheet: 102, index: 0 }, "{}", () => {}, async () => true).catch(() => {});
+    await vi.waitFor(() => expect(w.sent.some((x) => x.type === "volume")).toBe(true));
+    // the same worker (not a new one), still holding the stone; busy, it does not end
+    expect(FakeWorker.all.length).toBe(1);
+    expect(m.heldId).toBe("a102-01");
+    vi.advanceTimersByTime(5 * m.idleMs);
+    expect(w.terminated).toBe(false);
+    m.cancel();
+    expect(m.heldId).toBeNull();
+  });
+
   it("forgets the held stone when a job fails", async () => {
     const m = await fresh();
     const made = m.make({ family: "a", sheet: 102, index: 0 }, () => {});

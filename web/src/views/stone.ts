@@ -172,7 +172,14 @@ function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
   let ticker = 0;
   let staying = false; // the maker is asked to stay while this 3D view is open
   let refreshFull = (): void => {};
+  let offered = false; // the "Build its 3D view" offer is on the page
+  // the offer's forecast depends on whether the maker holds this stone: said again when
+  // the maker ends or grows another
+  const unhear = maker.onHeld(() => {
+    if (offered && !building && el.isConnected) offer();
+  });
   onLeave(() => {
+    unhear();
     sv?.destroy();
     clearInterval(ticker);
     if (building) maker.cancel(); // the visitor left: no work for a page that is gone
@@ -285,6 +292,7 @@ function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
 
   const show = (vol: Volume): void => {
     shown = vol;
+    offered = false;
     d3.innerHTML = `<button class="btn" id="fullhere" hidden>Draw a full preview here</button><span class="eyebrow" id="fullnote" style="color:var(--ash-2)" hidden></span><button class="btn" id="openit" hidden>Close the stone</button><button class="btn" id="cutit">See it in 3D <span class="arrow">→</span></button>`;
     const cutit = $<HTMLButtonElement>("#cutit", el)!;
     const openit = $<HTMLButtonElement>("#openit", el)!;
@@ -325,15 +333,20 @@ function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
     if (params().get("still") === "cut") setTimeout(() => cutit.click(), 50);
   };
 
-  const offer = (note = ""): void => {
-    const est = estimate3d(s.times);
+  // from the grown stone if the maker still holds it (within a minute of the workbench)
+  const forecast = (): number | null => estimate3d(s.times, maker.heldId === s.id);
+  let offerNote = "";
+  const offer = (note = offerNote): void => {
+    offered = true;
+    offerNote = note;
+    const est = forecast();
     if (est !== null && est > REFUSE_ABOVE_S) {
       d3.innerHTML = `<span class="eyebrow" style="color:var(--ash-2)">3D view: this stone would take ${roughly(est)} here, too long for this computer</span>`;
       return;
     }
     const takes = est === null ? "from under a minute to several minutes" : roughly(est);
     d3.innerHTML = `${note ? `<span class="eyebrow" style="color:var(--ash-2)">${note}</span>` : ""}<button class="btn" id="build3d">Build its 3D view</button><span class="eyebrow" style="color:var(--ash-2)">Takes ${takes} on this computer</span>`;
-    $("#build3d", el)!.addEventListener("click", () => void build(est));
+    $("#build3d", el)!.addEventListener("click", () => void build());
   };
 
   // asked after the first slices: go on? (only for long or surprising forecasts)
@@ -353,14 +366,17 @@ function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
     });
   };
 
-  const build = async (est: number | null): Promise<void> => {
+  const build = async (): Promise<void> => {
     if (maker.busy) {
       toast("The stone maker is busy with another stone. Try again when it is done.");
       return;
     }
     const address = parseId(s.id);
     if (!address) return;
+    const est = forecast(); // as the maker stands now (the page's words follow it: onHeld)
+    const wasHeld = maker.heldId === s.id;
     building = true;
+    offered = false;
     d3.innerHTML = `<span class="eyebrow" id="b3">Starting the stone maker…</span><button class="btn quiet" id="stop3d">Stop</button>`;
     $("#stop3d", el)!.addEventListener("click", () => maker.cancel());
     const t0 = performance.now();
@@ -397,7 +413,7 @@ function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
         const h = async (b: Uint8Array): Promise<string> =>
           [...new Uint8Array(await crypto.subtle.digest("SHA-256", b as BufferSource))].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 16);
         const heap = Math.round((maker.wasmBytes.at(-1) ?? 0) / 2 ** 20);
-        console.info(`3d ${s.id} ${JSON.stringify({ s: +v.seconds.toFixed(1), dims: v.meta.dims, est, heap_mb: heap, rgba: await h(v.rgba), t: await h(v.t) })}`);
+        console.info(`3d ${s.id} ${JSON.stringify({ s: +v.seconds.toFixed(1), dims: v.meta.dims, est, held: wasHeld, heap_mb: heap, rgba: await h(v.rgba), t: await h(v.t) })}`);
       }
       if (!el.isConnected) return;
       hold(v, await maker.generatorId().catch(() => ""));
@@ -408,7 +424,7 @@ function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
     } catch (e) {
       if (!el.isConnected) return;
       if (refused !== null) d3.innerHTML = `<span class="eyebrow" style="color:var(--ash-2)">3D view: this stone would take ${roughly(refused)} here, too long for this computer</span>`;
-      else if (e instanceof Cancelled) offer();
+      else if (e instanceof Cancelled) offer("");
       else if (/NOT_THIS_STONE/.test(String((e as Error)?.message))) d3.innerHTML = `<span class="eyebrow" style="color:var(--ash-2)">3D view: Nodule has changed since this stone was drawn, so its number now grows a different stone</span>`;
       else {
         console.warn(e);
@@ -423,7 +439,7 @@ function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
   void findVolume(s.id).then((v) => {
     if (!el.isConnected) return;
     if (v) show(v);
-    else offer();
+    else offer("");
   });
   return () => shown;
 }

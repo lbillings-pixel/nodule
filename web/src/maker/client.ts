@@ -78,9 +78,8 @@ export class Maker {
    * seconds (ADR 0026 s.3); ended, the stone is grown again first. Effective. */
   stayMs = 600_000;
   private staying = 0;
-  /** the stone the worker holds grown (the last one made, or grown for a 3D view or a
-   * face), or null: a face of it needs no growing */
-  heldId: string | null = null;
+  private held: string | null = null;
+  private heldFns = new Set<() => void>();
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   /** A start that sends no word for this long is given up (Stalled). Effective. The
    * worker sends a word as download bytes arrive (worker.ts wraps fetch), but Pyodide's
@@ -102,6 +101,25 @@ export class Maker {
 
   get busy(): boolean {
     return this.pending !== null;
+  }
+
+  /** The stone the worker holds grown (the last one made, or grown for a 3D view or a
+   * face), or null: a face or a 3D view of it needs no growing. */
+  get heldId(): string | null {
+    return this.held;
+  }
+
+  private setHeld(id: string | null): void {
+    if (id === this.held) return;
+    this.held = id;
+    for (const fn of [...this.heldFns]) fn();
+  }
+
+  /** Hear when the held stone changes (a page's forecasts depend on it). Returns the way
+   * to stop hearing. */
+  onHeld(fn: () => void): () => void {
+    this.heldFns.add(fn);
+    return () => void this.heldFns.delete(fn);
   }
 
   private generatorUrl(): Promise<Generator> {
@@ -172,7 +190,7 @@ export class Maker {
         return;
       case "forecast":
         if (p && m.job === p.job) {
-          this.heldId = p.id ?? null; // grown for the volume: held from here on
+          this.setHeld(p.id ?? null); // grown for the volume: held from here on
           p.onForecast?.(m);
         }
         return;
@@ -181,8 +199,8 @@ export class Maker {
       case "face-done":
         if (p && m.job === p.job) {
           this.pending = null;
-          if (m.type === "done") this.heldId = m.stone.id;
-          if (m.type === "face-done") this.heldId = m.face.id;
+          if (m.type === "done") this.setHeld(m.stone.id);
+          if (m.type === "face-done") this.setHeld(m.face.id);
           if (m.wasmBytes) this.wasmBytes.push(m.wasmBytes);
           this.armIdle();
           p.finish(m);
@@ -197,7 +215,7 @@ export class Maker {
   private fail(e: Error, restart = true): void {
     const p = this.pending;
     this.pending = null;
-    this.heldId = null; // a job that failed may have dropped the held stone: assume it has
+    this.setHeld(null); // a job that failed may have dropped the held stone: assume it has
     if (restart) this.stop();
     else this.armIdle(); // a stone that failed leaves the worker idle: it still ends in time
     p?.reject(e);
@@ -222,6 +240,14 @@ export class Maker {
     if (this.worker && !this.pending && this.stage === "ready") this.armIdle();
   }
 
+  /** The visitor left the workbench with no stone being made: the idle maker's wait starts
+   * again from now, so the stone's page finds the grown stone still held for a minute
+   * (owner, 2026-12-10; ADR 0026 s.3). No-op while a stone is being made or the maker
+   * starts (its wait begins when it is ready). */
+  rest(): void {
+    if (this.worker && !this.pending && this.stage === "ready") this.armIdle();
+  }
+
   /** End an idle maker now, giving its memory back (no-op while a stone is being made). */
   release(): void {
     if (this.pending) return;
@@ -236,7 +262,7 @@ export class Maker {
     this.worker?.terminate();
     this.worker = null;
     this.stage = null;
-    this.heldId = null;
+    this.setHeld(null);
   }
 
   /** Make one stone. Rejects with Cancelled if cancel() is called first. */

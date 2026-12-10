@@ -310,10 +310,12 @@ export async function studio(arg?: string): Promise<HTMLElement> {
   cancelBtn.addEventListener("click", () => maker.cancel());
   onLeave(() => {
     clearInterval(ticker);
-    // leaving the workbench stops the stone being made (it holds the device's CPU), and
-    // ends the maker to give its memory back (owner, 2026-12-07)
+    // leaving the workbench stops the stone being made (it holds the device's CPU); an idle
+    // maker keeps its usual minute, counted from now, so the stone's page can build the 3D
+    // view from the grown stone it still holds (owner, 2026-12-10, in place of ending it at
+    // once, 2026-12-07; ADR 0026 s.3)
     if (maker.busy) maker.cancel();
-    else maker.release();
+    else maker.rest();
   });
   if (params().has("go") && pre) queueMicrotask(() => void draw());
   return el;

@@ -72,12 +72,15 @@ export class EtaSmoother {
 export const SLICES_PER_FACE = 23;
 
 /** The 3D build's seconds, from the times the stone was drawn in (on the same device):
- * the recipe and the growth again, the slices, and about 2 s to assemble. Null without
- * the times (stones from the phone library, or drawn before they were kept). */
-export function estimate3d(times: Record<string, number> | undefined): number | null {
+ * the slices and about 2 s to assemble; and, unless the maker still holds the grown stone
+ * (`held`: e.g. within a minute of leaving the workbench), the recipe and the growth
+ * again before them. Null without the times (stones from the phone library, or drawn
+ * before they were kept). */
+export function estimate3d(times: Record<string, number> | undefined, held = false): number | null {
   const r = times?.["recipe_s"], b = times?.["build_s"], f = times?.["face_s"];
   if (r === undefined || b === undefined || f === undefined) return null;
-  return r + b + SLICES_PER_FACE * f + 2;
+  const slices = SLICES_PER_FACE * f + 2;
+  return held ? slices : r + b + slices;
 }
 
 /** The stone maker's start when it has ended (its files are on the device by then):

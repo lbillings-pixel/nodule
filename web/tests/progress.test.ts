@@ -73,6 +73,15 @@ describe("a drawn stone's 3D view", () => {
   it("has no forecast without the times", () => {
     expect(estimate3d(undefined)).toBeNull();
     expect(estimate3d({ recipe_s: 1, build_s: 2 })).toBeNull();
+    expect(estimate3d({ recipe_s: 1, build_s: 2 }, true)).toBeNull();
+  });
+  it("forecasts a held stone's 3D view without its recipe and growth (ADR 0026 s.3)", () => {
+    // a102-10 moss in the browser: recipe 5, growth 22, face 3 s
+    const times = { recipe_s: 5, build_s: 22, face_s: 3 };
+    const full = estimate3d(times)!;
+    expect(estimate3d(times, true)).toBeCloseTo(full - 27);
+    // negative control: not held (another stone, or the maker ended), the whole build
+    expect(estimate3d(times, false)).toBeCloseTo(full);
   });
   it("says waits loosely", () => {
     expect(roughly(20)).toBe("under a minute");

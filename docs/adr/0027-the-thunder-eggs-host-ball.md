@@ -95,6 +95,20 @@ and inside mask are nodule's. No agatesim change is expected.
   88 mm): at 192 voxels across the ball (as every other stone) about 9 M voxels and
   about 25 s of slices, the core 1.4x coarser than a bare star; keeping the bare star's
   voxel about 26 M voxels and 75 s. The star grid: 0.7 s, 78 MB peak.
+  **Measured 2026-12-10** (runs/part-d-2026-12-10/tools/stackprobe.py; moss egg a100-04,
+  ball 58 mm, 192 voxels across the ball, 234 slices; native CPU while the owner used the
+  PC, so rough). As prototyped, the forecast was 333 s, most of it the rhyolite grains
+  drawn on every pixel of each slice's square window. **Chosen** (owner, 2026-12-10, on
+  Claude's options): option B, the ball's look drawn only on pixels its edge can show and
+  no grains in the volume (the saw's resting face is the 2D face and keeps them; a grain
+  is 1-2 voxels at this size), with two trims: the stone evaluated only within 2 mm of
+  the star (from the star grid), and the knobs computed only where they can change a
+  drawn value. Both trims are exact: 8 slices byte-equal to untrimmed ones; a 1 mm-short
+  star reach and a ball without knobs each change them (negative controls). Result: 24 s
+  of slices and assembly (forecast 28 s; today's bare star 9 s), 8.4 M voxels, peak
+  working set 528 MB (the stone's growth; the stack adds about 120 MB), no ball voxel on
+  the stack's edges. Browser time not yet measured; the browser has no
+  `map_coordinates`, so the star grid's trilinear read is written in numpy.
 - The app's 3D outside: the egg branch of `rindLook` and `skinOf` give one fixed egg tint
   today; the shell colour and skin must reach the recipe summary, and one egg pushed
   through `volume3d` and opened in the viewer before that look is promised.

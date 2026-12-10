@@ -41,9 +41,10 @@ export function about(arg?: string): HTMLElement {
           <div class="eyebrow">Credits</div>
           <h2>Made with open work.</h2>
           <ul class="credits">
+            <li><strong>Nodule.</strong> Made by Lee Billings.</li>
             <li><strong>Type.</strong> Newsreader, by Production Type, and Archivo, by Omnibus-Type: both under the SIL Open Font License 1.1, served from this site.</li>
             <li><strong>Drawing in the browser.</strong> Pyodide (Mozilla Public License 2.0), with NumPy and SciPy (BSD licenses), Pillow (MIT-CMU), pydantic and tomli-w (MIT), from the jsDelivr network.</li>
-            <li><strong>The stones.</strong> Nodule's recipes, built on agatesim, a sister project by the same maker that grows agate bands.</li>
+            <li><strong>The stones.</strong> Nodule's recipes, built on agatesim, a sister project by Lee Billings that grows agate bands.</li>
           </ul>
         </div>
         <div class="chapter reveal provenance" style="animation-delay:.42s;border:0;border-top:1px solid var(--hair);padding-left:0">${drawnMark()}<div>Every picture in Nodule carries this mark's promise: <strong>drawn by Nodule</strong>, a made stone, shown for its look.</div></div>

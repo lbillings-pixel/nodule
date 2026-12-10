@@ -5,6 +5,7 @@
 //   "base64:", decoded and written to [out]. Serves the zip from a tiny local server.
 // env: PYRUN_WORKER=1 runs it in a module worker (as the app does) instead of the page;
 //   PYRUN_FLAGS="--a --b" adds Chrome switches (e.g. the app checks' software GL).
+//   PYRUN_TIMEOUT_S=900 waits longer for the result (default 300 s).
 import { spawn, execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -70,7 +71,7 @@ try {
   const send = (method, params = {}, sessionId) => new Promise((r) => { const n = ++id; waiting.set(n, r); ws.send(JSON.stringify({ id: n, method, params, sessionId })); });
   const { result: { targetId } } = await send("Target.createTarget", { url: `http://127.0.0.1:${port}/` });
   const { result: { sessionId } } = await send("Target.attachToTarget", { targetId, flatten: true });
-  for (let i = 0; i < 600; i++) {
+  for (let i = 0; i < 2 * Number(process.env.PYRUN_TIMEOUT_S ?? 300); i++) {
     const m = await send("Runtime.evaluate", { expression: "window.result && JSON.stringify(window.result)", returnByValue: true }, sessionId);
     const v = m.result?.result?.value;
     if (v) {

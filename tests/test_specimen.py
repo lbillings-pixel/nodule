@@ -3,13 +3,24 @@ each with its negative control."""
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import fields, replace
+from typing import Any, cast
 
 import numpy as np
 import pytest
 from agatesim.volume.config import SliceConfig
+from agatesim.volume.solids import BoolArray
+from numpy.typing import NDArray
 
-from nodule.specimen import FractureConfig, Specimen, SpecimenConfig, load_preset, look_preset
+from nodule._scipy import distance_inside
+from nodule.specimen import (
+    FractureConfig,
+    Specimen,
+    SpecimenConfig,
+    SpecimenCut,
+    load_preset,
+    look_preset,
+)
 from nodule.specimen_checks import (
     TIP_TOLERANCE_MM,
     coincident_agreement,
@@ -58,6 +69,40 @@ def test_cut_covers_the_stone_on_world_fixed_pixels(specimen: Specimen) -> None:
     k = cut.s / 0.5
     assert np.allclose(k, np.rint(k))  # pixel centres at multiples of the spacing
     assert np.isfinite(cut.fracture_mm).any()
+
+
+def _same_cut(a: SpecimenCut, b: SpecimenCut) -> bool:
+    """Every field of two cuts equal, NaN equal to NaN."""
+    for f in fields(a.fields):
+        x: object = getattr(a.fields, f.name)
+        y: object = getattr(b.fields, f.name)
+        if (x is None) != (y is None):
+            return False
+        if isinstance(x, np.ndarray):
+            xa = cast(NDArray[Any], x)
+            ya = np.asarray(cast(NDArray[Any], y))
+            if not np.array_equal(xa, ya, equal_nan=xa.dtype.kind == "f"):
+                return False
+    return bool(np.array_equal(a.inside, b.inside))
+
+
+def test_cut_only_where_asked_equals_the_full_cut(specimen: Specimen) -> None:
+    """ADR 0027 s.5's trim: a cut evaluated only on a mask covering the stone (its
+    inside grown by two pixels) equals the full cut field for field, the rest taking
+    one outside point's fields. Negative control: a mask that leaves the rim out
+    (the inside shrunk by two pixels) must differ."""
+    plane = specimen.plane(SliceConfig())
+    full = specimen.cut(plane, 0.5)
+    grown: BoolArray = (distance_inside(~full.inside) <= 2).ravel()
+    shrunk: BoolArray = (distance_inside(full.inside) > 2).ravel()
+    flipped: BoolArray = ~full.inside.ravel()
+    assert 0 < grown.mean() < 1
+    trimmed = specimen.cut(plane, 0.5, only=lambda p: grown)
+    assert _same_cut(trimmed, full)
+    assert np.array_equal(trimmed.fracture_mm, full.fracture_mm)
+    assert not _same_cut(specimen.cut(plane, 0.5, only=lambda p: shrunk), full)
+    with pytest.raises(ValueError, match="lies in the stone"):  # the template must be out
+        specimen.cut(plane, 0.5, only=lambda p: flipped)
 
 
 def test_tubes_appear_in_a_cut_across_them(specimen: Specimen) -> None:

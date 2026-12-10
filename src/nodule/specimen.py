@@ -28,7 +28,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, fields, replace
 from functools import cached_property
 from importlib import resources
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol, cast
 
 import numpy as np
 from agatesim import progress
@@ -278,20 +278,42 @@ class Specimen:
             axes.append(np.arange(k0, k1 + 1) * spacing_mm)
         return axes[0], axes[1]
 
-    def cut(self, plane: Plane, spacing_mm: float, pad_mm: float = 0.0) -> SpecimenCut:
+    def cut(
+        self,
+        plane: Plane,
+        spacing_mm: float,
+        pad_mm: float = 0.0,
+        only: Callable[[FloatArray], BoolArray] | None = None,
+    ) -> SpecimenCut:
+        """The plane sampled over the stone's window. `only` (ADR 0027 s.5, the trim):
+        given the window's points, says which to evaluate; every other point is reported
+        outside the stone with the fields of the first of them, which must lie outside
+        (raises if not). Exact where the caller's mask covers the stone and the fields
+        outside it are uniform; tests/test_specimen.py checks that on a stone."""
         if not spacing_mm > 0:
             raise ValueError("spacing_mm must be positive")
         s, t = self.window(plane, spacing_mm, pad_mm)
         ss, tt = np.meshgrid(s, t)
         points = plane.points(ss, tt)
-        parts: list[tuple[Fields, BoolArray]] = []
         n = len(points)
-        for start in range(0, n, CHUNK_POINTS):
-            progress.report(start / n, "cutting")
-            parts.append(self.evaluate(points[start : start + CHUNK_POINTS], spacing_mm))
+        need = far = None
+        take = points
+        if only is not None:
+            mask = np.asarray(only(points), dtype=bool)
+            need, far = np.flatnonzero(mask), np.flatnonzero(~mask)
+            take = points[np.concatenate([need, far[:1]])]
+        parts: list[tuple[Fields, BoolArray]] = []
+        m = len(take)
+        for start in range(0, m, CHUNK_POINTS):
+            progress.report(start / m, "cutting")
+            parts.append(self.evaluate(take[start : start + CHUNK_POINTS], spacing_mm))
         progress.report(1.0, "cutting")
         fields = _concat([p[0] for p in parts])
         inside = np.concatenate([p[1] for p in parts])
+        if need is not None and far is not None and len(far):
+            if inside[-1]:
+                raise ValueError("a point left out by `only` lies in the stone")
+            fields, inside = _spread(fields, inside, need, n)
         return SpecimenCut(
             plane=plane,
             spacing_mm=spacing_mm,
@@ -405,6 +427,27 @@ def _concat(parts: list[Fields]) -> Fields:
             values = [getattr(p, own) if v is None else v for p, v in pairs]
         update[f.name] = np.concatenate(values)
     return replace(first, **update)
+
+
+def _spread(
+    sub: Fields, inside: BoolArray, need: NDArray[np.intp], n: int
+) -> tuple[Fields, BoolArray]:
+    """Fields read at points `need` (in order) plus one outside template point (last),
+    spread to all n points: `need` keep theirs, the rest take the template's."""
+    k = len(need)
+    update: dict[str, object] = {}
+    for f in fields(sub):
+        v: object = getattr(sub, f.name)
+        if not isinstance(v, np.ndarray):
+            continue
+        v = cast(NDArray[Any], v)
+        if v.ndim >= 1 and len(v) == k + 1:
+            out = np.repeat(v[-1:], n, axis=0)
+            out[need] = v[:k]
+            update[f.name] = out
+    full = np.zeros(n, bool)
+    full[need] = inside[:k]
+    return replace(sub, **update), full
 
 
 if __name__ == "__main__":

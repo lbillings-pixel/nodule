@@ -113,7 +113,15 @@ and inside mask are nodule's. No agatesim change is expected.
   grains. It does not today: the app's face is `preview_rgb`, flat host, cropped to the
   star; grains are drawn only on sheets and the render look (`sheet.dress`). Grains on
   the 2D face cost about 4 s a face (173 k shell pixels at 512 px across a 58 mm ball,
-  native, under load); put back to the owner.
+  native, under load); put back to the owner. **Chosen** (owner, 2026-12-10, option 3):
+  try a faster grain routine first; under about 1 s a face, grains go on the egg faces.
+  Probe (runs/part-d-2026-12-10/tools/fastgrains.py): each cell's grain drawn once and
+  the exact shape test run only on points inside its bounding sphere gives the same
+  hit, rel and ids as `rind.grains` on an egg face, random 3D points and the volcanic
+  holes (a halved bound differs: negative control), in 0.31 s a face (was 3.95 s;
+  13x; 3D points 7x, holes 4x). So **grains go on the egg faces**, and `rind.grains`
+  is replaced by the faster one in the build (sheets and render looks unchanged, only
+  faster); the volume keeps option B (no grains).
 - The app's 3D outside: the egg branch of `rindLook` and `skinOf` give one fixed egg tint
   today; the shell colour and skin must reach the recipe summary, and one egg pushed
   through `volume3d` and opened in the viewer before that look is promised.

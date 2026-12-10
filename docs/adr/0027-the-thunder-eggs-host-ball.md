@@ -100,15 +100,20 @@ and inside mask are nodule's. No agatesim change is expected.
   PC, so rough). As prototyped, the forecast was 333 s, most of it the rhyolite grains
   drawn on every pixel of each slice's square window. **Chosen** (owner, 2026-12-10, on
   Claude's options): option B, the ball's look drawn only on pixels its edge can show and
-  no grains in the volume (the saw's resting face is the 2D face and keeps them; a grain
-  is 1-2 voxels at this size), with two trims: the stone evaluated only within 2 mm of
-  the star (from the star grid), and the knobs computed only where they can change a
-  drawn value. Both trims are exact: 8 slices byte-equal to untrimmed ones; a 1 mm-short
-  star reach and a ball without knobs each change them (negative controls). Result: 24 s
-  of slices and assembly (forecast 28 s; today's bare star 9 s), 8.4 M voxels, peak
-  working set 528 MB (the stone's growth; the stack adds about 120 MB), no ball voxel on
-  the stack's edges. Browser time not yet measured; the browser has no
-  `map_coordinates`, so the star grid's trilinear read is written in numpy.
+  no grains in the volume (a grain is 1-2 voxels at this size), with two trims: the
+  stone evaluated only within 2 mm of the star (from the star grid), and the knobs
+  computed only where they can change a drawn value. The trims were byte-exact on 8
+  slices of a100-04 (a 1 mm-short star reach and a ball without knobs each change them:
+  negative controls); exactness on lens, jagged and fractured eggs is checked in the
+  build. Result: the ball adds about 15 s to the star's own 9 s (24 s of slices and
+  assembly, forecast 28 s), 8.4 M voxels, peak working set 528 MB (the stone's growth;
+  the stack adds about 120 MB), no ball voxel on the stack's edges (bounds 1.2 R and
+  1.15 R; the build takes them from the ball's level). Browser time not yet measured.
+  **Correction (same day):** Claude told the owner the saw's resting face keeps the
+  grains. It does not today: the app's face is `preview_rgb`, flat host, cropped to the
+  star; grains are drawn only on sheets and the render look (`sheet.dress`). Grains on
+  the 2D face cost about 4 s a face (173 k shell pixels at 512 px across a 58 mm ball,
+  native, under load); put back to the owner.
 - The app's 3D outside: the egg branch of `rindLook` and `skinOf` give one fixed egg tint
   today; the shell colour and skin must reach the recipe summary, and one egg pushed
   through `volume3d` and opened in the viewer before that look is promised.

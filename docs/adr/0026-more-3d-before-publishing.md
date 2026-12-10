@@ -110,7 +110,7 @@ maker (ADR 0024 s.11), so they have no 3D view either.
   shown to the owner first; if it does, the stone's own preview and polish mask can serve as
   the recipe's face (built with part B, s.3; the owner's look pending).
 
-## 3. Part B: a full preview at the saw's position (built 2026-12-09; the owner's look at the sheets pending)
+## 3. Part B: a full preview at the saw's position (built 2026-12-09; the owner's look given 2026-12-10)
 
 In the 3D view of a drawn stone, with the saw off any cut that already has a full picture,
 a button offers **"Draw a full preview here"**. The worker cuts one 512-pixel quick preview
@@ -216,8 +216,10 @@ marks the cut with a pip (a click on a pip moves the saw back onto it).
   draws the same pixels; the saw moved while a face is drawn leaves the pip at the cut
   asked for and the 3D colours under the saw; a pip answers a click.
 - **Two one-line switches** in views/stone.ts (`OFFER_FULL_PREVIEW`,
-  `OWN_PREVIEW_ON_RECIPE_CUT`), both on: the owner's look at the sheets, and at the
-  stone's own preview on the recipe's cut, decides whether they stay on.
+  `OWN_PREVIEW_ON_RECIPE_CUT`), both on. The owner looked at the sheets and decided
+  (2026-12-10): both stay on, the stone's own preview on the recipe's cut included, and
+  the rings that wall crystals show when cut near a stone's end stay as they are. The
+  owner raised only the dendrites (s.3b).
 - **The sheets** (runs/part-b-2026-12-09/sheet-1.png, sheet-2.png; ten stones, the saw at
   80 % and 45 % of the way to each end, drawn by the app's own code): the owner judges
   whether faces off the recipe's cut look right before the app is published. Seen on them
@@ -338,7 +340,8 @@ old links exact, the generator's version can be stamped in the link (offered, no
 - A drawn stone's page grows a button and a wait of up to minutes; kept stones with 3D
   views take 2.4-5.5 MB each on the device.
 - The browser and the desktop tool share one slicer; a change to it changes both.
-- The publish waits for B, and for the owner's look at B's sheets.
+- The publish waited for B and for the owner's look at B's sheets (given 2026-12-10); it
+  now waits for part C's checks and the owner's final go.
 - With a drawn stone's 3D view open, an idle stone maker holds its memory (about 0.5 GB;
   about 1 GB for a stone with wall dendrites) for up to 10 minutes in place of one; after
   the workbench is left, for a minute in place of none.

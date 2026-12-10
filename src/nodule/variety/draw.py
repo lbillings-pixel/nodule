@@ -28,6 +28,7 @@ from nodule.dust import (
     SPECK_SHARE,
     draw_dust,
 )
+from nodule.eggball import draw_ball
 from nodule.eyes import draw_eyes
 from nodule.eyes import eligible as eyes_eligible
 from nodule.moss import draw_moss, moss_plan
@@ -339,7 +340,11 @@ def finish_stone(plan: SheetPlan, i: int) -> StoneRecipe:
     early = rec.crystals is not None or rec.inclusions is not None
     ok = eyes_eligible(rec.outline, early)
     eyes = draw_eyes(rng(plan.eye_seqs[i]), rec.outline, rec.band_mm, ok, chalcedony_mm(rec))
-    return rec if eyes is None else rec.model_copy(update={"eyes": eyes})
+    if eyes is not None:
+        rec = rec.model_copy(update={"eyes": eyes})
+    if rec.outline == "thunder-egg":  # its own stream keyed on the seed (ADR 0027 s.2)
+        rec = rec.model_copy(update={"ball": draw_ball(rec.seed)})
+    return rec
 
 
 def draw_sheet(seed: int, n: int = 12) -> list[StoneRecipe]:

@@ -31,6 +31,14 @@ def hull_planes(points: NDArray[np.float64]) -> NDArray[np.float64]:
     return np.asarray(ConvexHull(points).equations, dtype=np.float64)
 
 
+def trilinear(
+    grid: NDArray[np.floating], index: NDArray[np.float64], outside: float
+) -> NDArray[np.float64]:
+    """A 3D grid read trilinearly at fractional indices (n, 3); `outside` beyond it."""
+    out = ndimage.map_coordinates(grid, index.T, order=1, mode="constant", cval=outside)
+    return np.asarray(out, dtype=np.float64)
+
+
 def nearest(points: NDArray[np.float64], queries: NDArray[np.float64]) -> NDArray[np.intp]:
     """Index of the nearest of `points` (n, 2) to each of `queries` (m, 2)."""
     _, index = KDTree(points).query(queries)

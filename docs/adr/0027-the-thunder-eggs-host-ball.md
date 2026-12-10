@@ -138,6 +138,35 @@ and inside mask are nodule's. No agatesim change is expected.
   fail the shell check; a ball without the knobs must fail the knob-relief check.
 - The prototype's hash noise is replaced by the project's world-coordinate noise.
 
+## 6. The build (from 2026-12-10, sixth session)
+
+- **Faster grains** in `rind.grains`, byte-equal to the per-point form kept in
+  tests/test_rind.py (face, 3D points, holes; a half-wide bound differs). Face and framed
+  hashes of a volcanic, a sediment, a rindless stone and a cabinet egg unchanged.
+- **`Specimen.cut(only=...)`**: the trim's mask; equal to the full cut field for field
+  on a stone, a mask leaving the rim out differs, a template point inside raises.
+- **`nodule.eggball`**: the ball's draws are a recipe field (`StoneRecipe.ball`, only on
+  thunder eggs), drawn last in `finish_stone` from a stream keyed on the stone's seed
+  (spawn key `BALL_KEY`), so no other draw moves; the summary gains "shell <colour>[,
+  skin <mm>]". An egg recipe without `ball` is one drawn before it (to be redrawn). The
+  prototype's hash noise is replaced by `rind.value_noise` (world mm). The skin is drawn
+  on half the eggs (the prototype gave every egg one).
+- Checks, 3D-sampled (tests/test_eggball.py, cabinet egg a102-07; probe
+  runs/part-d-2026-12-10/tools/ballcheck.py on the four cabinet eggs): the thinnest shell
+  over the whole star 3.6-7.3 mm against tips of 3.1-3.5 mm (a bare spheroid just
+  holding the star's box: 0.2-0.8 mm on three of four; the test's control drops the
+  join); knob relief about 0.8 % of the radius (none without knobs). The ball's box is a
+  proven bound (the union exceeds its larger part by at most BLEND R / 4): about 1.14 R
+  from the centre, some 0.1 R loose; the bare spheroid's box misses ball points.
+- Trims (`near_star` cut mask; `face_level`): byte-exact on 5 parallel planes of each of
+  seven eggs (four cabinet, lens a104-11, jagged a101-08, cracked a100-04; the eggs'
+  cracks carry no slip, so a slipped egg is untested); a 1 mm-short reach and a halved
+  knob bound each differ on some planes (tools/trimcheck.py).
+- A face with grains dresses in about 0.3 s (300 px across the ball).
+- Look sheet 5 (runs/part-d-2026-12-10/look-sheet-5.png, from the build code): put to the
+  owner, since the noise changed. The outside's colour now follows the egg: its skin
+  where it has one, else its shell (sheet 4 mixed the two on every egg).
+
 ## Consequences
 
 - Eggs gain a 3D view and a framed face; their faces change (frame 1.2-1.4x wider, the

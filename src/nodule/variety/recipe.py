@@ -21,6 +21,7 @@ from nodule.dendrites import Dendrites
 from nodule.dust import (
     Dust,
 )
+from nodule.eggball import EggBall
 from nodule.eyes import Eyes, eligible
 from nodule.moss import Moss
 from nodule.plumes import Plumes
@@ -363,6 +364,15 @@ class StoneRecipe(BaseModel):
     # pieces and cement of a brecciated jasper or puddingstone (ADR 0023 "Fragment layer";
     # `nodule.variety.fragments`)
     fragments: Fragments | None = None
+    # a thunder egg's host ball (ADR 0027; `nodule.eggball`); None on every other stone,
+    # and on eggs drawn before the ball (redrawn: ADR 0027 s.5)
+    ball: EggBall | None = None
+
+    @model_validator(mode="after")
+    def _ball_on_eggs(self) -> StoneRecipe:
+        if self.ball is not None and self.outline != "thunder-egg":
+            raise ValueError("only a thunder egg has a host ball")
+        return self
 
     @model_validator(mode="after")
     def _fragments_on_their_kinds(self) -> StoneRecipe:
@@ -514,6 +524,8 @@ class StoneRecipe(BaseModel):
             parts.append(self.crystals.summary())
         if self.rind is not None:
             parts.append(self.rind.summary())
+        if self.ball is not None:
+            parts.append(self.ball.summary())
         if self.channel is not None:
             parts.append(self.channel.summary())
         if self.dendrites is not None:

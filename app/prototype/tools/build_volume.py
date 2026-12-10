@@ -1,7 +1,9 @@
 """One drawn stone as a colour volume for the prototype's 3D cut view.
 
-A stack of stand-in preview slices (`nodule.sheet.preview_rgb`), parallel to the
-recipe's own cut, so the viewer's default cut is the face the renders show. Writes
+The volume itself comes from `nodule.volume3d` (the same code the browser's stone maker
+uses for drawn stones). A stack of stand-in preview slices (`nodule.sheet.preview_rgb`),
+parallel to the recipe's own cut, so the viewer's default cut is the face the renders show.
+Writes
   <out>/<id>.rgba.gz  uint8 (nz, ny, nx, 4), gzip: stand-in sRGB; alpha a softened
                       inside mask (0.5 on the surface)
   <out>/<id>.t.gz     uint8 (nz, ny, nx), gzip: translucency x 255 (0 outside)
@@ -29,13 +31,12 @@ from __future__ import annotations
 import json
 import sys
 import time
-from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 
-from nodule.sheet import preview_rgb
 from nodule.variety import build, draw_sheet
+from nodule.volume3d import build_stack
 
 
 def recipe_of(seed: int, stone: int, sheet: str):
@@ -45,19 +46,6 @@ def recipe_of(seed: int, stone: int, sheet: str):
     from nodule.variety.types import draw_type_sheet
 
     return draw_type_sheet(seed, 12, FRAGMENT_KINDS if sheet == "fragments" else KINDS)[stone - 1]
-
-
-def smooth_alpha(vol: np.ndarray) -> None:
-    """Alpha as a softened inside mask (0.5 on the surface), so the viewer's surface and
-    its normals are smooth rather than voxel steps. In place."""
-    from scipy.ndimage import distance_transform_edt, gaussian_filter
-
-    inside = vol[..., 3] > 127
-    # outside voxels take the nearest inside colour, so filtering at the rim adds no black
-    idx = distance_transform_edt(~inside, return_distances=False, return_indices=True)
-    vol[..., :3] = vol[idx[0], idx[1], idx[2], :3]
-    a = gaussian_filter(inside.astype(np.float32), 1.1)
-    vol[..., 3] = np.clip(np.rint(a * 255), 0, 255).astype(np.uint8)
 
 
 def render_axes(spec, rec) -> tuple[np.ndarray, np.ndarray]:
@@ -137,54 +125,26 @@ def main() -> None:
         raise SystemExit("thunder eggs are not built in 3D (no host egg in the volume)")
     t0 = time.perf_counter()
     spec, _ = build(rec)
-    plane = spec.plane(rec.cut)
-    lo, hi = (np.asarray(a, float) for a in spec.volume.solid.bounds())
-    corners = np.array(
-        [[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
-    )
-    along = (corners - plane.origin) @ plane.normal
-    size = float(np.max(hi - lo))
-    h = size / n
-    ks = np.arange(np.floor(along.min() / h) - 1, np.ceil(along.max() / h) + 2)
-    rgba, trans = [], []
-    s_ax = t_ax = np.zeros(0)
-    for k in ks:
-        cut = spec.cut(replace(plane, origin=plane.origin + k * h * plane.normal), h)
-        rgb = preview_rgb(cut, rec)[::-1]  # rows bottom to top: y up
-        s_ax, t_ax = cut.s, cut.t
-        inside = cut.inside
-        rgba.append(np.dstack([rgb, (inside * 255).astype(np.uint8)]))
-        tr = np.nan_to_num(cut.fields.translucency, nan=0.0)
-        trans.append((np.clip(tr, 0, 1) * 255 * inside).astype(np.uint8))
-    vol = np.stack(rgba)
-    tv = np.stack(trans)
-    occ = vol[..., 3] > 0
-    idx = [np.nonzero(occ.any(axis=tuple(a for a in range(3) if a != ax)))[0] for ax in range(3)]
-    sl = tuple(slice(max(0, i.min() - 2), i.max() + 3) for i in idx)
-    vol, tv = np.ascontiguousarray(vol[sl]), np.ascontiguousarray(tv[sl])
-    vol[vol[..., 3] == 0, :3] = 0
-    smooth_alpha(vol)
+    st = build_stack(spec, rec, n)
     out.mkdir(parents=True, exist_ok=True)
     sid = f"{sheet[0]}{seed}-{stone:02d}"
     import gzip
 
-    (out / f"{sid}.rgba.gz").write_bytes(gzip.compress(vol.tobytes(), 6))
-    (out / f"{sid}.t.gz").write_bytes(gzip.compress(tv.tobytes(), 6))
-    nz, ny, nx = tv.shape
-    # where the recipe's own cut (k = 0) sits in the cropped stack
-    k0 = int(-ks[0]) - sl[0].start
+    (out / f"{sid}.rgba.gz").write_bytes(gzip.compress(st.rgba.tobytes(), 6))
+    (out / f"{sid}.t.gz").write_bytes(gzip.compress(st.t.tobytes(), 6))
+    nx, ny, _nz = st.dims
     meta = {
         "smooth": True,
         "filled": True,
         "id": sid,
-        "dims": [int(nx), int(ny), int(nz)],
-        "voxel_mm": float(h),
-        "cut_index": int(k0),
+        "dims": st.dims,
+        "voxel_mm": st.voxel_mm,
+        "cut_index": st.cut_index,
         "summary": rec.summary(),
         "seconds": round(time.perf_counter() - t0, 1),
     }
     if render_dir is not None:
-        meta["face_map"] = face_map(spec, rec, s_ax[sl[2].start], t_ax[sl[1].start], h, nx, ny)
+        meta["face_map"] = face_map(spec, rec, st.s0, st.t0, st.voxel_mm, nx, ny)
         sr, tr = render_axes(spec, rec)
         write_faces(out, sid, stone, render_dir, (len(sr), len(tr)))
     (out / f"{sid}.json").write_text(json.dumps(meta, indent=1), "utf-8")

@@ -14,6 +14,8 @@ import json
 import os
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
 
 os.environ.setdefault("AGATESIM_GPU", "0")
 os.environ.setdefault("AGATESIM_NUMBA", "0")
@@ -86,6 +88,111 @@ def recipe_of(kind: str, seed: int, index: int):
 
         return draw_type_stone(seed, index, kinds=FRAGMENT_KINDS)
     return draw_type_stone(seed, index)
+
+
+# The 3D volume of a drawn stone (ADR 0026 s.2), in two steps so the app can show a
+# forecast, and ask, before the long part: begin draws the recipe, grows the stone and
+# cuts the first few slices (spread over the stone); finish cuts the rest. Held here
+# between the two (one volume at a time; the app cancels by ending the worker).
+TRIAL_SLICES = 4  # slices cut before the forecast (effective)
+ASSEMBLE_S = 2.0  # cropping, smoothing: about 1-2 s in the browser (measured; effective)
+
+
+@dataclass
+class _Begun:
+    """A volume between its two steps."""
+
+    sid: str
+    rec: Any
+    spec: Any
+    plan: Any
+    order: list[int]
+    got: list[Any]
+    done: int  # slices cut so far
+    spent_s: float  # seconds spent cutting them
+
+
+_begun: list[_Begun] = []  # at most one
+
+
+class NotThisStoneError(ValueError):
+    """The number now draws another recipe than the stone kept (an earlier generator)."""
+
+
+def volume_begin(
+    kind: str,
+    seed: int,
+    index: int,
+    send: Callable[[float | None, str, float | None], None],
+    expect: str | None = None,
+) -> str:
+    """Draw and grow the stone, cut TRIAL_SLICES slices; JSON with the slice count, the
+    seconds per slice so far and the forecast of the rest (seconds). `expect`: the kept
+    stone's recipe JSON; a different recipe stops here (NotThisStoneError)."""
+    from nodule.variety import build
+    from nodule.volume3d import cut_slice, plan, spread_order
+
+    _begun.clear()
+    with progress.using(_Callback(send)):
+        with progress.span(0.0, 0.15, "Drawing the recipe"):
+            rec = recipe_of(kind, seed, index)
+        if expect is not None and rec.model_dump_json() != expect:
+            raise NotThisStoneError("NOT_THIS_STONE")
+        if rec.outline == "thunder-egg":  # the volume would hold the agate star, not its rock egg
+            raise ValueError(
+                "Thunder eggs have no 3D view yet (their rock egg is not drawn in 3D)."
+            )
+        with progress.span(0.15, 1.0, "Growing the stone"):
+            spec, _ = build(rec)
+    p = plan(spec, rec)
+    b = _Begun(
+        f"{kind}{seed}-{index + 1:02d}", rec, spec, p, spread_order(p.n), [None] * p.n, 0, 0.0
+    )
+    t = time.perf_counter()
+    for i in b.order[: min(TRIAL_SLICES, p.n)]:
+        b.got[i] = cut_slice(spec, rec, p, i)
+        b.done += 1
+    b.spent_s = time.perf_counter() - t
+    _begun.append(b)
+    per = b.spent_s / b.done
+    return json.dumps(
+        {"slices": p.n, "per_slice_s": per, "forecast_s": per * (p.n - b.done) + ASSEMBLE_S}
+    )
+
+
+def volume_finish(
+    send: Callable[[float | None, str, float | None], None],
+) -> tuple[str, np.ndarray, np.ndarray]:
+    """Cut the rest and assemble: (meta JSON, rgba uint8 (nz, ny, nx, 4), t uint8
+    (nz, ny, nx)). Progress is the share of slices cut; the time left is the seconds per
+    slice so far (the slices are spread over the stone) times the slices left."""
+    from nodule.volume3d import assemble, cut_slice
+
+    if not _begun:
+        raise RuntimeError("No volume begun.")
+    b = _begun[0]
+    n = len(b.order)
+    for i in b.order[b.done :]:
+        t = time.perf_counter()
+        b.got[i] = cut_slice(b.spec, b.rec, b.plan, i)
+        b.spent_s += time.perf_counter() - t
+        b.done += 1
+        send(
+            b.done / (n + 1),
+            "Cutting it into slices",
+            b.spent_s / b.done * (n - b.done) + ASSEMBLE_S,
+        )
+    send(n / (n + 1), "Smoothing its outside", ASSEMBLE_S)
+    st = assemble(b.plan, b.got)
+    _begun.clear()
+    meta = {
+        "id": b.sid,
+        "dims": st.dims,
+        "voxel_mm": st.voxel_mm,
+        "cut_index": st.cut_index,
+        "summary": b.rec.summary(),
+    }
+    return json.dumps(meta), st.rgba, st.t
 
 
 def _png(a: np.ndarray) -> str:

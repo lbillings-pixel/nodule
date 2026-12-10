@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 // The stone-making worker: Pyodide with Nodule's generator (ADR 0024 s.9). One stone
 // at a time; the app cancels by ending this worker.
-import type { Download, FromWorker, Generator, ToWorker } from "./protocol";
+import type { Download, FromWorker, Generator, ToWorker, VolumeMetaOut } from "./protocol";
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -12,11 +12,32 @@ interface PyProxy {
   (...args: unknown[]): unknown;
   destroy(): void;
 }
+/** A Python tuple (meta JSON, rgba, t) of numpy arrays, as Pyodide hands it over. */
+interface PyTuple {
+  get(i: number): unknown;
+  destroy(): void;
+}
+interface PyArray {
+  getBuffer(type: string): { data: Uint8Array; release(): void };
+  destroy(): void;
+}
 interface Pyodide {
   loadPackage(names: string[], opts?: { messageCallback?: (m: string) => void }): Promise<void>;
   unpackArchive(buf: ArrayBuffer, format: string, opts: { extractDir: string }): void;
   runPython(code: string): unknown;
-  pyimport(name: string): { make: PyProxy };
+  pyimport(name: string): { make: PyProxy; volume_begin: PyProxy; volume_finish: PyProxy };
+}
+
+/** A numpy array's bytes, copied out of Python's memory into a buffer of their own
+ * (transferable to the page). */
+function bytesOf(a: PyArray): ArrayBuffer {
+  const b = a.getBuffer("u8");
+  try {
+    return b.data.slice().buffer as ArrayBuffer;
+  } finally {
+    b.release();
+    a.destroy();
+  }
 }
 
 const post = (m: FromWorker): void => self.postMessage(m);
@@ -108,21 +129,60 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
     ready.catch((err: unknown) => post({ type: "error", job: null, message: String((err as Error)?.stack ?? err) }));
     return;
   }
+  const send = (job: number) => (fraction: number | null, label: string, eta: number | null): void =>
+    post({ type: "progress", job, fraction: fraction ?? null, label: String(label), eta: eta ?? null });
+  const failed = (job: number, err: unknown): void => {
+    const s = String((err as Error)?.stack ?? (err as Error)?.message ?? err);
+    post({ type: "error", job, message: s.slice(-2000) });
+  };
+  if (m.type === "volume") {
+    try {
+      if (!ready) throw new Error("worker not booted");
+      const py = await ready;
+      const t = performance.now();
+      const begin = py.pyimport("app_stone").volume_begin;
+      const { family, sheet, index } = m.address;
+      const f = JSON.parse(String(begin(family, sheet, index, send(m.job), m.recipe ?? null))) as { slices: number; per_slice_s: number; forecast_s: number };
+      begin.destroy();
+      post({ type: "forecast", job: m.job, slices: f.slices, perSliceS: f.per_slice_s, forecastS: f.forecast_s, seconds: (performance.now() - t) / 1000 });
+    } catch (err) {
+      failed(m.job, err);
+    }
+    return;
+  }
+  if (m.type === "volume-go") {
+    try {
+      if (!ready) throw new Error("worker not booted");
+      const py = await ready;
+      const t = performance.now();
+      const finish = py.pyimport("app_stone").volume_finish;
+      const out = finish(send(m.job)) as PyTuple;
+      finish.destroy();
+      const meta = JSON.parse(String(out.get(0))) as VolumeMetaOut;
+      const rgba = bytesOf(out.get(1) as PyArray);
+      const tr = bytesOf(out.get(2) as PyArray);
+      out.destroy();
+      self.postMessage(
+        { type: "volume-done", job: m.job, meta, rgba, t: tr, seconds: (performance.now() - t) / 1000, wasmBytes: wasmBytes(py) } satisfies FromWorker,
+        [rgba, tr],
+      );
+    } catch (err) {
+      failed(m.job, err);
+    }
+    return;
+  }
   if (m.type === "make") {
     try {
       if (!ready) throw new Error("worker not booted");
       const py = await ready;
       const t = performance.now();
-      const send = (fraction: number | null, label: string, eta: number | null): void =>
-        post({ type: "progress", job: m.job, fraction: fraction ?? null, label: String(label), eta: eta ?? null });
       const make = py.pyimport("app_stone").make;
       const { family, sheet, index } = m.address;
-      const json = String(make(family, sheet, index, send));
+      const json = String(make(family, sheet, index, send(m.job)));
       make.destroy();
       post({ type: "done", job: m.job, stone: JSON.parse(json), seconds: (performance.now() - t) / 1000, wasmBytes: wasmBytes(py) });
     } catch (err) {
-      const s = String((err as Error)?.stack ?? (err as Error)?.message ?? err);
-      post({ type: "error", job: m.job, message: s.slice(-2000) });
+      failed(m.job, err);
     }
   }
 };

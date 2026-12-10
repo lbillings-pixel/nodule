@@ -4,6 +4,9 @@
 // Stage names as agatesim reports them (volume/growth.py and volume/fronts.py
 // STAGE_LABEL, _rd.py, liesegang.py) and as app_stone.py's own spans name them.
 const PHRASES: [RegExp, string][] = [
+  // a drawn stone's 3D view (app_stone.volume_finish)
+  [/^Cutting it into slices/, "Cutting it into slices"],
+  [/^Smoothing its outside/, "Smoothing its outside"],
   [/^Drawing the recipe/, "Drawing up the recipe"],
   [/^Growing the stone/, "Growing the stone"],
   [/^(Sawing|cutting)/, "Sawing the stone"],
@@ -62,4 +65,24 @@ export class EtaSmoother {
     if (this.est === null || this.n < 2) return null;
     return Math.max(0, this.est - (now - this.at) / 1000);
   }
+}
+
+/** A drawn stone's 3D volume: its slices take about this many times the stone's own face
+ * (measured natively on a102-01, -10, -02: 20, 26, 21; ADR 0026 s.2). Effective. */
+export const SLICES_PER_FACE = 23;
+
+/** The 3D build's seconds, from the times the stone was drawn in (on the same device):
+ * the recipe and the growth again, the slices, and about 2 s to assemble. Null without
+ * the times (stones from the phone library, or drawn before they were kept). */
+export function estimate3d(times: Record<string, number> | undefined): number | null {
+  const r = times?.["recipe_s"], b = times?.["build_s"], f = times?.["face_s"];
+  if (r === undefined || b === undefined || f === undefined) return null;
+  return r + b + SLICES_PER_FACE * f + 2;
+}
+
+/** A wait in loose words: "under a minute", "about a minute", "about 4 minutes". */
+export function roughly(s: number): string {
+  if (s < 50) return "under a minute";
+  if (s < 90) return "about a minute";
+  return `about ${Math.round(s / 60)} minutes`;
 }

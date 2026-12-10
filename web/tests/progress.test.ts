@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EtaSmoother, friendly } from "../src/maker/progress";
+import { EtaSmoother, estimate3d, friendly, roughly } from "../src/maker/progress";
 
 describe("stage names", () => {
   it("say what is happening in plain words", () => {
@@ -60,5 +60,28 @@ describe("time left", () => {
     e.update(30, 0);
     const b = e.update(30, 1000)!;
     expect(e.update(null, 1000)).toBeCloseTo(b, 5);
+  });
+});
+
+describe("a drawn stone's 3D view", () => {
+  it("forecasts its build from the times the stone was drawn in", () => {
+    // a102-02 natively: recipe 4.11, build 4.23, face 5.5 s; slices took 116 s
+    const est = estimate3d({ recipe_s: 4.11, build_s: 4.23, face_s: 5.5 })!;
+    expect(est).toBeGreaterThan(116);
+    expect(est).toBeLessThan(1.5 * (4.11 + 4.23 + 116 + 1));
+  });
+  it("has no forecast without the times", () => {
+    expect(estimate3d(undefined)).toBeNull();
+    expect(estimate3d({ recipe_s: 1, build_s: 2 })).toBeNull();
+  });
+  it("says waits loosely", () => {
+    expect(roughly(20)).toBe("under a minute");
+    expect(roughly(70)).toBe("about a minute");
+    expect(roughly(250)).toBe("about 4 minutes");
+  });
+  it("names its new stages", () => {
+    expect(friendly("Cutting it into slices")).toBe("Cutting it into slices");
+    expect(friendly("Smoothing its outside")).toBe("Smoothing its outside");
+    expect(friendly("cutting")).toBe("Sawing the stone");
   });
 });

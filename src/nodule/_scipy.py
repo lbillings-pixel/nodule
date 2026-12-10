@@ -155,3 +155,17 @@ def nearest_within(
 
 
 _CHUNK = 1 << 16  # queries per search: about 10 MB of 8-neighbour results
+
+
+def nearest_true_index(mask: NDArray[np.bool_]) -> NDArray[np.intp]:
+    """For every cell of an n-D mask, the index of the nearest True cell; shape
+    (mask.ndim, *mask.shape). Exactly scipy's call (nodule.volume3d's bytes rest on it)."""
+    return cast(
+        NDArray[np.intp],
+        ndimage.distance_transform_edt(~mask, return_distances=False, return_indices=True),
+    )
+
+
+def blur(field: NDArray[np.float32], sigma: float) -> NDArray[np.float32]:
+    """scipy's Gaussian filter with its defaults (reflected edges; the input's dtype)."""
+    return cast(NDArray[np.float32], ndimage.gaussian_filter(field, sigma))

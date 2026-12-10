@@ -8,7 +8,7 @@ import { bindRail, railHTML } from "../ui/rail";
 
 export const HERO = "a102-05"; // the stone on the threshold (it has a volume)
 
-function faceNote(sv: StoneView): string {
+function faceNote(sv: StoneView, drawn: boolean): string {
   // no husk: the outside is the stone's own stand-in colours, its worn finish illustrated
   const outside = {
     rind: "outer skin illustrated",
@@ -17,18 +17,19 @@ function faceNote(sv: StoneView): string {
   }[sv.skin];
   if (sv.open < 0.03) return `Whole stone · ${outside}`;
   const real = sv.faceMix > 0.98;
-  const parts = [real ? "Faces: the physical render of this cut" : "Faces: stand-in colors, off the rendered cut"];
+  // a stone drawn in the browser has no render: its faces are always the quick preview's colors
+  const parts = [drawn ? "Faces: quick-preview colors" : real ? "Faces: the physical render of this cut" : "Faces: stand-in colors, off the rendered cut"];
   if (!real && sv.light > 0.5) parts.push("glow approximated");
   parts.push(outside);
   return parts.join(" · ");
 }
 
-export function watchNote(sv: StoneView, el: HTMLElement | null): void {
+export function watchNote(sv: StoneView, el: HTMLElement | null, drawn = false): void {
   let last = "";
   const prev = sv.onframe;
   sv.onframe = (v) => {
     prev?.(v);
-    const t = faceNote(v);
+    const t = faceNote(v, drawn);
     if (t !== last && el) {
       el.textContent = t;
       last = t;

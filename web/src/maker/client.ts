@@ -3,7 +3,7 @@
 // its downloads then come from the browser's cache).
 import type { MadeStone, StoneAddress } from "../data/stones";
 import { params } from "../ui/dom";
-import type { BootStage, Download, FromWorker, Generator } from "./protocol";
+import type { BootStage, Download, FromWorker, Generator, VolumeMetaOut } from "./protocol";
 
 export class Cancelled extends Error {
   constructor() {
@@ -33,11 +33,28 @@ export interface BootInfo {
   parts?: { fetch: number; unpack: number; imports: number; compiled: boolean };
 }
 
+/** A volume's forecast (ADR 0026 s.2), after the stone is grown and a few slices cut. */
+export interface Forecast {
+  slices: number;
+  perSliceS: number;
+  forecastS: number; // seconds the rest will take
+  seconds: number; // spent so far (drawing, growing, the first slices)
+}
+
+export interface BuiltVolume {
+  meta: VolumeMetaOut;
+  rgba: Uint8Array;
+  t: Uint8Array;
+  seconds: number; // the whole build
+}
+
 type Pending = {
   job: number;
-  resolve: (s: { stone: MadeStone; seconds: number }) => void;
+  /** the job's last word ("done" or "volume-done") */
+  finish: (m: FromWorker) => void;
   reject: (e: Error) => void;
   onProgress: (p: Progress) => void;
+  onForecast?: (m: Extract<FromWorker, { type: "forecast" }>) => void;
 };
 
 export class Maker {
@@ -143,12 +160,16 @@ export class Maker {
       case "progress":
         if (p && m.job === p.job) p.onProgress({ boot: "ready", fraction: m.fraction, label: m.label, eta: m.eta });
         return;
+      case "forecast":
+        if (p && m.job === p.job) p.onForecast?.(m);
+        return;
       case "done":
+      case "volume-done":
         if (p && m.job === p.job) {
           this.pending = null;
           if (m.wasmBytes) this.wasmBytes.push(m.wasmBytes);
           this.armIdle();
-          p.resolve({ stone: m.stone, seconds: m.seconds });
+          p.finish(m);
         }
         return;
       case "error":
@@ -198,11 +219,56 @@ export class Maker {
     this.holdIdle();
     const job = ++this.jobs;
     const done = new Promise<{ stone: MadeStone; seconds: number }>((resolve, reject) => {
-      this.pending = { job, resolve, reject, onProgress };
+      const finish = (m: FromWorker): void => {
+        if (m.type === "done") resolve({ stone: m.stone, seconds: m.seconds });
+      };
+      this.pending = { job, finish, reject, onProgress };
     });
     onProgress({ boot: this.stage, fraction: 0, label: "" });
     this.worker!.postMessage({ type: "make", job, address });
     return done;
+  }
+
+  /** A drawn stone's 3D volume (ADR 0026 s.2). The worker grows the stone and cuts a few
+   * slices; `goOn` hears the forecast and says whether to cut the rest (false: the job is
+   * cancelled, as by cancel()). Rejects with Cancelled if cancelled. */
+  async volume(
+    address: StoneAddress,
+    recipe: string | undefined,
+    onProgress: (p: Progress) => void,
+    goOn: (f: Forecast) => Promise<boolean>,
+  ): Promise<BuiltVolume> {
+    if (this.pending) throw new Error("Already making a stone.");
+    this.holdIdle();
+    await this.warm();
+    this.holdIdle();
+    const job = ++this.jobs;
+    const t0 = performance.now();
+    const done = new Promise<BuiltVolume>((resolve, reject) => {
+      const finish = (m: FromWorker): void => {
+        if (m.type === "volume-done")
+          resolve({ meta: m.meta, rgba: new Uint8Array(m.rgba), t: new Uint8Array(m.t), seconds: (performance.now() - t0) / 1000 });
+      };
+      const onForecast = (m: Extract<FromWorker, { type: "forecast" }>): void => {
+        const f: Forecast = { slices: m.slices, perSliceS: m.perSliceS, forecastS: m.forecastS, seconds: m.seconds };
+        void goOn(f).then((yes) => {
+          if (this.pending?.job !== job) return; // cancelled meanwhile
+          if (yes) this.worker?.postMessage({ type: "volume-go", job });
+          else this.cancel();
+        });
+      };
+      this.pending = { job, finish, reject, onProgress, onForecast };
+    });
+    onProgress({ boot: this.stage, fraction: 0, label: "" });
+    this.worker!.postMessage({ type: "volume", job, address, recipe });
+    return done;
+  }
+
+  /** The generator's bundle name (it carries the source's hash): stored with a volume, so
+   * one drawn by another generator is not shown as this stone. */
+  async generatorId(): Promise<string> {
+    const g = await this.generatorUrl();
+    return g.source.split("/").pop() ?? "";
   }
 
   /** Stop the stone being made (the worker ends; the next stone starts a new one). */

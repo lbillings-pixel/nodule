@@ -17,9 +17,23 @@ export interface Generator {
   compiled?: { url: string; magic: string };
 }
 
+/** A drawn stone's 3D volume as the worker sends it (ADR 0026 s.2): raw voxels, y up, z
+ * along the recipe cut's normal; the same layout as the cabinet's volumes. */
+export interface VolumeMetaOut {
+  id: string;
+  dims: [number, number, number];
+  voxel_mm: number;
+  cut_index: number;
+  summary: string;
+}
+
 export type ToWorker =
   | { type: "boot"; generator: Generator }
-  | { type: "make"; job: number; address: StoneAddress };
+  | { type: "make"; job: number; address: StoneAddress }
+  /** a 3D volume, step 1: grow the stone, cut a few slices, send a forecast */
+  | { type: "volume"; job: number; address: StoneAddress; recipe?: string }
+  /** step 2: cut the rest (sent after the forecast, if the visitor goes on) */
+  | { type: "volume-go"; job: number };
 
 export type FromWorker =
   | {
@@ -35,6 +49,9 @@ export type FromWorker =
   /** wasmBytes: the size of Pyodide's WebAssembly memory after the stone (it never
    * shrinks, so this is the worker's peak so far) */
   | { type: "done"; job: number; stone: MadeStone; seconds: number; wasmBytes?: number }
+  /** a volume's step 1 is done: how long the rest will take, from the slices cut so far */
+  | { type: "forecast"; job: number; slices: number; perSliceS: number; forecastS: number; seconds: number }
+  | { type: "volume-done"; job: number; meta: VolumeMetaOut; rgba: ArrayBuffer; t: ArrayBuffer; seconds: number; wasmBytes?: number }
   | { type: "error"; job: number | null; message: string }
   /** the worker is still starting (a package arrived): resets the app's stall watch */
   | { type: "alive" };

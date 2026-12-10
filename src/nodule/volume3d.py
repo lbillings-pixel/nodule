@@ -27,6 +27,7 @@ from agatesim.volume.slicing import Plane
 from numpy.typing import NDArray
 
 from nodule._scipy import blur, nearest_true_index
+from nodule.eggball import Ball
 from nodule.sheet import preview_rgb
 from nodule.specimen import Specimen
 from nodule.variety.recipe import StoneRecipe
@@ -42,23 +43,34 @@ class StackPlan:
     plane: Plane
     h: float
     ks: NDArray[np.float64]
+    ball: Ball | None = None  # a thunder egg's host ball (ADR 0027): its slices take it
+    pad: float = 0.0  # the slices' window pad (mm), widening the star's box to the ball's
 
     @property
     def n(self) -> int:
         return len(self.ks)
 
 
-def plan(spec: Specimen, rec: StoneRecipe, n: int = VOXELS) -> StackPlan:
-    """The slices through the whole stone, `n` voxels across its longest side."""
+def plan(spec: Specimen, rec: StoneRecipe, n: int = VOXELS, ball: Ball | None = None) -> StackPlan:
+    """The slices through the whole stone, `n` voxels across its longest side; a thunder
+    egg drawn with its ball, through the whole ball, `n` voxels across its diameter
+    (`ball`: the stone's ball if already made, else made here)."""
+    if ball is None and rec.ball is not None:
+        ball = Ball(spec.volume.solid, rec.ball, spec.max_slip_mm)
     plane = spec.plane(rec.cut)
     lo, hi = (np.asarray(a, float) for a in spec.volume.solid.bounds())
+    h = float(np.max(hi - lo)) / n
+    pad = 0.0
+    if ball is not None:
+        lo, hi = ball.bounds()
+        h = 2 * ball.R / n
+        pad = ball.pad_mm(spec.volume.solid, plane)
     corners = np.array(
         [[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
     )
     along = np.asarray((corners - plane.origin) @ plane.normal, dtype=np.float64)
-    h = float(np.max(hi - lo)) / n
     ks = np.arange(np.floor(along.min() / h) - 1, np.ceil(along.max() / h) + 2, dtype=np.float64)
-    return StackPlan(plane, h, ks)
+    return StackPlan(plane, h, ks, ball, pad)
 
 
 @dataclass
@@ -70,11 +82,21 @@ class Slice:
 
 
 def cut_slice(spec: Specimen, rec: StoneRecipe, p: StackPlan, i: int) -> Slice:
-    """Slice i of the plan (0 .. p.n - 1)."""
-    cut = spec.cut(replace(p.plane, origin=p.plane.origin + p.ks[i] * p.h * p.plane.normal), p.h)
-    rgb = preview_rgb(cut, rec)[::-1]  # rows bottom to top: y up
+    """Slice i of the plan (0 .. p.n - 1). A thunder egg's slice (ADR 0027 s.5, the owner's
+    option B): the stone evaluated only near the star, the ball's look drawn only where
+    its edge can show, no rhyolite grains (a grain is a voxel or two); the occupied mask
+    is the ball (its soft edge at half cover)."""
+    plane = replace(p.plane, origin=p.plane.origin + p.ks[i] * p.h * p.plane.normal)
+    if p.ball is None:
+        cut = spec.cut(plane, p.h)
+        rgb = preview_rgb(cut, rec)[::-1]  # rows bottom to top: y up
+        occupied = cut.inside
+    else:
+        cut = spec.cut(plane, p.h, pad_mm=p.pad, only=p.ball.near_star)
+        pic, cover = p.ball.dress(cut, preview_rgb(cut, rec), rec.seed, grains=False)
+        rgb, occupied = pic[::-1], cover[::-1] >= 128
     inside = cut.inside
-    rgba = np.dstack([rgb, (inside * 255).astype(np.uint8)])
+    rgba = np.dstack([rgb, (occupied * 255).astype(np.uint8)])
     tr = np.nan_to_num(cut.fields.translucency, nan=0.0)
     trans = (np.clip(tr, 0, 1) * 255 * inside).astype(np.uint8)
     return Slice(rgba, trans, cut.s, cut.t)

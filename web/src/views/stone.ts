@@ -1,7 +1,7 @@
 // A stone's page: the cut face large, its label beside it. Cabinet stones show the
 // desktop render (reflected and through light, and a 3D cut where built); stones made
 // here show their quick preview.
-import { NEUTRAL_RIND, asset, cabinet, rindLook, skinKind, skinOf, withVolumes } from "../data/catalogue";
+import { NEUTRAL_RIND, asset, beforeBall, cabinet, rindLook, skinKind, skinOf, withVolumes } from "../data/catalogue";
 import { drawer, session } from "../data/drawer";
 import { catalogueNo, describe, duration, esc, parseId, plain, timeLeft, us, type GalleryStone, type MadeStone } from "../data/stones";
 import { asVolume, find as findVolume, generatorOf, hold, isQuota, store } from "../data/volumes";
@@ -21,6 +21,9 @@ import { watchNote } from "./threshold";
 export async function stone(id = ""): Promise<HTMLElement | string> {
   // ?made: the preview drawn here, even where the cabinet holds the same stone rendered
   const m = session.get(id) ?? (await drawer.get(id).catch(() => undefined));
+  // a thunder egg drawn before its rock ball is drawn again when opened, and kept anew
+  // if it was kept (owner, 2026-12-10; ADR 0027); phones' library eggs are redrawn ahead
+  if (m && beforeBall(m.summary) && !m.library && !usesLibrary()) return `#/make/${encodeURIComponent(id)}?go&rekeep`;
   if (m && params().has("made")) return made(m);
   const g = (await cabinet()).find((x) => x.id === id);
   if (g) return gallery(g, (await withVolumes()).has(id));
@@ -142,8 +145,8 @@ function gallery(s: GalleryStone, built: boolean): HTMLElement {
  * (null: it may). Phones use the pre-drawn library and never run the stone maker; WebGL 2
  * guarantees 3D textures of 256 a side, enough for a 192-voxel stone. */
 function why3dNot(s: MadeStone): string | null {
-  if (/^thunder-egg/.test(s.summary)) return "3D view: not drawn for thunder eggs yet (it would show the agate without its rock)";
   if (s.library || usesLibrary()) return "3D view: drawn on a desktop computer";
+  if (beforeBall(s.summary)) return "3D view: this thunder egg was drawn before its rock ball (draw it again for one)";
   if (!canDraw3d()) return "3D view: this browser cannot draw it (WebGL 2 is off)";
   if (!s.recipe_json) return "3D view: this stone was drawn before 3D views (draw it again for one)";
   // Chrome reports the memory roughly (capped at 8 GB); the maker needs about 0.6 GB

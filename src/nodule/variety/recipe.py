@@ -14,7 +14,14 @@ from agatesim.grid import FloatArray
 from agatesim.volume.config import SliceConfig, SolidConfig
 from agatesim.volume.sampled import Sampled
 from agatesim.volume.solids import Solid
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 from nodule.crystals import Crystals
 from nodule.dendrites import Dendrites
@@ -367,6 +374,15 @@ class StoneRecipe(BaseModel):
     # a thunder egg's host ball (ADR 0027; `nodule.eggball`); None on every other stone,
     # and on eggs drawn before the ball (redrawn: ADR 0027 s.5)
     ball: EggBall | None = None
+
+    @model_serializer(mode="wrap")
+    def _no_absent_ball(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
+        """Without a ball the recipe serialises as before the field existed, so kept
+        stones' recipe JSON still matches (the app compares it byte for byte)."""
+        data: dict[str, object] = handler(self)
+        if self.ball is None:
+            data.pop("ball", None)
+        return data
 
     @model_validator(mode="after")
     def _ball_on_eggs(self) -> StoneRecipe:

@@ -118,6 +118,23 @@ describe("rindLook", () => {
   });
 });
 
+import { beforeBall, skinOf } from "../src/data/catalogue";
+
+describe("a thunder egg's outside (ADR 0027)", () => {
+  const egg = "thunder-egg (sinuous), solid, onyx, rough 0.05 mm, dust lines+blobs";
+  it("is its pale skin where it has one, else its shell colour (nodule.eggball)", () => {
+    expect(skinOf(`${egg}, shell red-brown, skin 2.7 mm, bands 0.54 mm`).map((x) => Math.round(x * 255))).toEqual([182, 166, 142]);
+    expect(skinOf(`${egg}, shell red-brown, bands 0.54 mm`).map((x) => Math.round(x * 255))).toEqual([128, 76, 60]);
+    expect(skinOf(`${egg}, shell green-brown, tube 2.8 mm, bands 0.54 mm`).map((x) => Math.round(x * 255))).toEqual([112, 106, 82]);
+  });
+  it("(control) an egg drawn before its ball keeps the host's tint, and is the one redrawn", () => {
+    expect(skinOf(`${egg}, bands 0.54 mm`).map((x) => Math.round(x * 255))).toEqual([150, 112, 98]);
+    expect(beforeBall(`${egg}, bands 0.54 mm`)).toBe(true);
+    expect(beforeBall(`${egg}, shell brown, bands 0.54 mm`)).toBe(false);
+    expect(beforeBall("vesicle, solid, iron, red-brown rind 0.6 mm, bands 0.4 mm")).toBe(false);
+  });
+});
+
 describe("rindLook outside styles", () => {
   const many = (summary: string) => Array.from({ length: 3000 }, (_, i) => rindLook(`a${1000 + i}-01`, summary));
   const share = (looks: ReturnType<typeof many>, style: string) => looks.filter((l) => l.style === style).length / looks.length;

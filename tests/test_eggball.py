@@ -51,6 +51,13 @@ def test_only_eggs_carry_a_ball(egg: tuple[StoneRecipe, Specimen, Ball]) -> None
     other = draw_sheet_stone(102, 0)
     assert other.outline != "thunder-egg"
     assert other.ball is None
+    # kept stones' recipe JSON must still match: no "ball" key where there is no ball
+    # (negative control: the egg's JSON has one); an egg's JSON reads back the same
+    assert '"ball"' not in other.model_dump_json()
+    assert '"ball"' in rec.model_dump_json()
+    again = StoneRecipe.model_validate_json(rec.model_dump_json())
+    assert again == rec
+    assert again.model_dump_json() == rec.model_dump_json()
     with pytest.raises(ValueError, match="only a thunder egg"):
         StoneRecipe.model_validate(other.model_dump() | {"ball": draw_ball(1).model_dump()})
 
@@ -125,6 +132,32 @@ def test_trims_change_no_pixel(egg: tuple[StoneRecipe, Specimen, Ball]) -> None:
     finally:
         del ball.face_level
     assert not (np.array_equal(loose, ref) and np.array_equal(loose_cover, ref_cover))
+
+
+def test_the_3d_stack_holds_the_whole_ball(egg: tuple[StoneRecipe, Specimen, Ball]) -> None:
+    """An egg's stack spans its ball (n voxels across its diameter), the ball's volume
+    filled and clear of the stack's crop, the translucency on the star alone. Negative
+    control: the star's own plan (no ball) is too short to hold the ball."""
+    from nodule.volume3d import build_stack, plan
+
+    rec, spec, ball = egg
+    n = 40
+    p = plan(spec, rec, n, ball=ball)
+    assert p.h == pytest.approx(2 * ball.R / n)
+    st = build_stack(spec, rec, n)  # the plan makes its own ball from the recipe
+    occ = st.rgba[..., 3] > 127
+    a, c = ball.R, ball.R * ball.flat
+    want = 4 / 3 * np.pi * a * a * c / st.voxel_mm**3
+    assert 0.85 * want < occ.sum() < 1.25 * want
+    for ax in range(3):
+        ends = np.take(occ, [0, -1], axis=ax)
+        assert not ends.any()
+    assert np.all(st.t[~occ] == 0)
+    assert st.t.any()
+    lo, hi = (np.asarray(x) for x in spec.volume.solid.bounds())
+    bare = plan(spec, rec.model_copy(update={"ball": None}), n)
+    assert bare.n * bare.h < 2 * ball.R * ball.flat < p.n * p.h
+    assert float(np.max(hi - lo)) < 2 * ball.R
 
 
 def test_face_is_fixed_in_world_coordinates(egg: tuple[StoneRecipe, Specimen, Ball]) -> None:

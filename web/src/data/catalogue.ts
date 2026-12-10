@@ -260,11 +260,28 @@ export function rindLook(id: string, summary: string): RindLook {
   return { pits, scale, patina: colour, patinaAmt, window, seed, style, worn: thin ? worn + 0.12 : worn, cap: thin ? cap / 2 : cap, sparkle, relief, speck, crust, texture, grain, extra };
 }
 
+/** A thunder egg's shell colours (sRGB; nodule.eggball.SHELLS, the same values). */
+const EGG_SHELLS: Record<string, [number, number, number]> = Object.fromEntries(
+  Object.entries({
+    brown: [118, 92, 70], "red-brown": [128, 76, 60], "pink-brown": [150, 112, 98], tan: [166, 140, 110],
+    "grey-brown": [126, 118, 108], cream: [194, 180, 156], "green-brown": [112, 106, 82],
+  }).map(([k, v]) => [k, v.map((x) => x / 255) as [number, number, number]]),
+);
+
+/** A thunder egg drawn before its rock ball (ADR 0027): its summary names no shell. */
+export const beforeBall = (summary: string): boolean => /^thunder-egg/.test(summary) && !/\bshell [a-z-]+/.test(summary);
+
 /** The outer skin's tint from a recipe summary (prototype's skinOf): its rind colour
  * where it has one; thunder eggs show their host rock; otherwise a muted grey-brown. */
 export function skinOf(summary: string): [number, number, number] {
   const rgb = (r: number, g: number, b: number): [number, number, number] => [r / 255, g / 255, b / 255];
-  if (/^thunder-egg/.test(summary)) return rgb(150, 112, 98);
+  if (/^thunder-egg/.test(summary)) {
+    // the egg's own outside (ADR 0027; nodule.eggball): its pale skin where it has one,
+    // else its shell colour; an egg drawn before its ball keeps the host's tint
+    if (/, skin \d/.test(summary)) return rgb(182, 166, 142);
+    const shell = /\bshell ([a-z-]+)/.exec(summary)?.[1];
+    return (shell && EGG_SHELLS[shell]) || rgb(150, 112, 98);
+  }
   const tints: [string, [number, number, number]][] = [
     ["yellow-ochre", rgb(150, 118, 70)],
     ["red-brown", rgb(122, 74, 54)],

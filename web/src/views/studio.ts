@@ -33,6 +33,8 @@ export async function studio(arg?: string): Promise<HTMLElement> {
   const pre = arg ? parseId(decodeURIComponent(arg)) : null;
   let family: Family = pre?.family ?? "a";
   let address: StoneAddress = pre ?? randomAddress(family, random(), random());
+  // an old thunder egg sent from its page to be drawn again and kept anew (ADR 0027)
+  let rekeep = params().has("rekeep") && pre !== null;
   // phones show stones drawn ahead of time (owner, 2026-12-07; maker/library.ts)
   const lib = usesLibrary();
   const stones = await cabinet();
@@ -252,6 +254,21 @@ export async function studio(arg?: string): Promise<HTMLElement> {
   };
 
   const done = (s: MadeStone, wall: number, inWorker: number): void => {
+    // an old thunder egg opened from the drawer (stone.ts): the new one takes its place
+    if (rekeep && s.id === formatId(pre ?? address)) {
+      rekeep = false;
+      void drawer.get(s.id).then(async (old) => {
+        if (!old) return;
+        await drawer.keep(s);
+        const b = $<HTMLButtonElement>("#keep", result);
+        if (b) {
+          b.textContent = "In your drawer";
+          b.disabled = true;
+        }
+        toast(`${catalogueNo(s.id)} drawn again with its rock ball, and kept in your drawer`);
+        document.dispatchEvent(new CustomEvent("drawer-changed"));
+      });
+    }
     img.src = pngUrl(s.cutout);
     img.alt = `The cut face of a drawn stone, ${catalogueNo(s.id)}: a quick preview`;
     el.dataset.state = "done";
@@ -317,6 +334,7 @@ export async function studio(arg?: string): Promise<HTMLElement> {
     if (maker.busy) maker.cancel();
     else maker.rest();
   });
+  if (rekeep && pre) label.textContent = "This thunder egg was drawn before its rock ball: drawing it again.";
   if (params().has("go") && pre) queueMicrotask(() => void draw());
   return el;
 }

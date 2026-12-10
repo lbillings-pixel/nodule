@@ -165,7 +165,13 @@ and inside mask are nodule's. No agatesim change is expected.
 - A face with grains dresses in about 0.3 s (300 px across the ball).
 - Look sheet 5 (runs/part-d-2026-12-10/look-sheet-5.png, from the build code): put to the
   owner, since the noise changed. The outside's colour now follows the egg: its skin
-  where it has one, else its shell (sheet 4 mixed the two on every egg).
+  where it has one, else its shell (sheet 4 mixed the two on every egg). **Accepted**
+  (owner, 2026-12-10: "looks okay").
+- **Chosen** (owner, 2026-12-10, on Claude's recommendation): the cut shell takes ADR
+  0025's soft matte sheen (as cement and sand), rhyolite taking a duller polish than the
+  agate (`effective`, by eye; both to be shown on one render before it is fixed).
+- **Chosen** (owner, 2026-12-10, on Claude's recommendation): an egg kept on a device
+  without its ball is redrawn when opened, with the usual progress, and kept anew.
 
 ## Consequences
 

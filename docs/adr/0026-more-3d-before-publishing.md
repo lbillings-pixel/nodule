@@ -327,11 +327,23 @@ after it):
   Chrome give the same decoded pixels as `app_stone.make` natively (max difference 0).
 - *Verified* the walk (draw, "Its page", build 3D from the held stone) on t101-02: the
   browser's volume hashes equal the native held volume's (rgba 455a924c..., t
-  7d2391c9...). Its forecast before the build said under a minute (42.7 s); the build took
-  66.4 s, past 1.5x, so the page asked "Go on", as designed. A third low forecast
-  beside a111-07; the thresholds stay open, not blocking.
+  7d2391c9...). The offer said "under a minute" (42.7 s); about 2 s into the build the
+  revised forecast passed 1.5x that, so the page asked "Go on" (as designed); the build
+  took 66.4 s. So on the simplest stone a visitor is told "under a minute", then asked.
+  A third low forecast beside a111-07; the thresholds stay open, not blocking.
+- *Verified* the same walk at the sub-path `/nodule/` with the service worker on (as
+  Pages serves it): same volume hashes (70.1 s). Also there: a cabinet stone's stored 3D
+  view opens (a102-02), and the eight pages of the 12-09 walk load at desktop and phone
+  sizes (also at the root).
+- *Verified* part B's route (t101-02): full previews at +3 and -4 mm from the held stone,
+  kept, reloaded and drawn again: the regrown face's hashes equal the held one's, and its
+  decoded pixels equal the native `face_at` at both cuts; a hand-altered recipe is
+  refused (control).
 - Deploy dry run (`web/tools/deploy_pages.py`): 6,358 files, 152.9 MB (under Pages' 1 GB;
-  no file over 100 MB; no private names). GitHub Pages is not yet switched on for the
+  no file over 100 MB; no private names; `.nojekyll` in; the commit carries the no-reply
+  address). Of it: stored 3D volumes 79.9 MB, library pictures 63.5 MB, cabinet pictures
+  7.3 MB, app and generator 2.1 MB. ADR 0024 s.12's "about 123 MB" is an older figure;
+  what grew since was not traced. GitHub Pages is not yet switched on for the
   repository and no `gh-pages` branch exists: both are made at the publish.
 
 ## 5. Part D: the thunder egg's host rock (later)

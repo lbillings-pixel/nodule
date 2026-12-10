@@ -84,6 +84,11 @@ export function bindRail(root: HTMLElement, sv: StoneView): Rail {
         b.style.top = `${(0.5 - v / (2 * range)) * 100}%`;
         const label = `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)} mm`;
         b.title = v === 0 ? "The stone's own cut" : `A full preview, ${label}`;
+        // the keyboard's Enter and Space (a pointer is answered on its way down, above)
+        b.addEventListener("click", () => {
+          mm = v;
+          place();
+        });
         b.setAttribute("aria-label", `Move the saw to ${v === 0 ? "the stone's own cut" : `the full preview at ${label}`}`);
         rail.append(b);
       }

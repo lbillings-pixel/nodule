@@ -111,15 +111,42 @@ describe("the idle stone maker", () => {
     expect(m.heldId).toBeNull();
   });
 
-  it("ends in the end even with a 3D view left open", async () => {
+  it("ends in the end even with a 3D view left open; an empty maker after its usual minute", async () => {
     const m = await fresh();
     m.stay(true);
+    // empty (warmed, no stone grown): the usual minute, 3D view or not (negative control)
     await m.warm();
     const w = FakeWorker.all[0]!;
     w.say({ type: "stage", stage: "ready", seconds: 1 });
-    vi.advanceTimersByTime(m.stayMs - 1);
-    expect(w.terminated).toBe(false);
-    vi.advanceTimersByTime(2);
+    vi.advanceTimersByTime(m.idleMs + 1);
     expect(w.terminated).toBe(true);
+    // holding a stone: the longer wait, then it ends too
+    const face = m.face({ family: "a", sheet: 102, index: 0 }, 0, undefined, false, () => {});
+    await vi.waitFor(() => expect(FakeWorker.all.length).toBe(2));
+    const w2 = FakeWorker.all[1]!;
+    w2.say({ type: "stage", stage: "ready", seconds: 1 });
+    const job = w2.sent.find((x) => x.type === "face")!.job;
+    w2.say({ type: "face-done", job, face: { id: "a102-01", box: null }, seconds: 4 });
+    await face;
+    vi.advanceTimersByTime(m.stayMs - 1);
+    expect(w2.terminated).toBe(false);
+    vi.advanceTimersByTime(2);
+    expect(w2.terminated).toBe(true);
+  });
+
+  it("forgets the held stone when a job fails", async () => {
+    const m = await fresh();
+    const made = m.make({ family: "a", sheet: 102, index: 0 }, () => {});
+    await vi.waitFor(() => expect(FakeWorker.all.length).toBe(1));
+    const w = FakeWorker.all[0]!;
+    w.say({ type: "stage", stage: "ready", seconds: 1 });
+    w.say({ type: "done", job: w.sent.find((x) => x.type === "make")!.job, stone: { id: "a102-01" }, seconds: 2 });
+    await made;
+    expect(m.heldId).toBe("a102-01");
+    const face = m.face({ family: "a", sheet: 103, index: 0 }, 1, undefined, false, () => {});
+    await vi.waitFor(() => expect(w.sent.some((x) => x.type === "face")).toBe(true));
+    w.say({ type: "error", job: w.sent.find((x) => x.type === "face")!.job, message: "boom" });
+    await expect(face).rejects.toThrow("boom");
+    expect(m.heldId).toBeNull();
   });
 });

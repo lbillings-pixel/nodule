@@ -73,8 +73,8 @@ export class Maker {
    * the WebAssembly heap keeps its high-water mark while the worker lives, about 0.5-0.9
    * GB; ending the worker returns it at once; the next stone pays a restart, about 6 s). */
   idleMs = 60_000;
-  /** While a drawn stone's 3D view is open (`stay`), the idle maker waits this long
-   * instead: it holds the grown stone, from which a full preview at the saw is cut in
+  /** While a drawn stone's 3D view is open (`stay`) and the maker holds a grown stone,
+   * the idle maker waits this long instead: it holds the grown stone, from which a full preview at the saw is cut in
    * seconds (ADR 0026 s.3); ended, the stone is grown again first. Effective. */
   stayMs = 600_000;
   private staying = 0;
@@ -197,6 +197,7 @@ export class Maker {
   private fail(e: Error, restart = true): void {
     const p = this.pending;
     this.pending = null;
+    this.heldId = null; // a job that failed may have dropped the held stone: assume it has
     if (restart) this.stop();
     else this.armIdle(); // a stone that failed leaves the worker idle: it still ends in time
     p?.reject(e);
@@ -209,7 +210,9 @@ export class Maker {
 
   private armIdle(): void {
     this.holdIdle();
-    this.idleTimer = setTimeout(() => this.release(), this.staying > 0 ? this.stayMs : this.idleMs);
+    // the longer wait only for a maker that holds a grown stone (an empty one, e.g. warmed
+    // as the app opens, ends after its usual minute)
+    this.idleTimer = setTimeout(() => this.release(), this.staying > 0 && this.heldId ? this.stayMs : this.idleMs);
   }
 
   /** A drawn stone's 3D view is open (true) or closed again (false): while one is, the

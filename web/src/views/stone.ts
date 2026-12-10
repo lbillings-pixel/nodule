@@ -152,6 +152,12 @@ function why3dNot(s: MadeStone): string | null {
   return null;
 }
 
+/** ADR 0026 s.3, each a one-line switch: the "Draw a full preview here" button in a drawn
+ * stone's 3D view, and the stone's own preview as the picture of the recipe's cut there
+ * (off: the 3D view's own coarser colors, as part A showed it). */
+const OFFER_FULL_PREVIEW = true;
+const OWN_PREVIEW_ON_RECIPE_CUT = true;
+
 /** Forecasts (seconds) above which the page asks first, and refuses (effective). */
 const ASK_ABOVE_S = 180;
 const REFUSE_ABOVE_S = 1200;
@@ -165,6 +171,7 @@ function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
   let building = false;
   let ticker = 0;
   let staying = false; // the maker is asked to stay while this 3D view is open
+  let refreshFull = (): void => {};
   onLeave(() => {
     sv?.destroy();
     clearInterval(ticker);
@@ -180,11 +187,13 @@ function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
     const address = parseId(s.id);
     if (!address || !vol.meta.face_map) return;
     // the stone's own preview is the full preview of the recipe's cut
-    void ownFace(s).then((f) => {
-      if (!f || !el.isConnected) return;
-      view.addFace(f);
-      rail.marks(view.facesAt());
-    });
+    if (OWN_PREVIEW_ON_RECIPE_CUT)
+      void ownFace(s).then((f) => {
+        if (!f || !el.isConnected) return;
+        view.addFace(f);
+        rail.marks(view.facesAt());
+      });
+    if (!OFFER_FULL_PREVIEW) return;
     let drawing = false;
     let state = "";
     const refresh = (): void => {
@@ -207,6 +216,7 @@ function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
       prev?.(v);
       refresh();
     };
+    refreshFull = refresh; // the page calls it where no frame will (the view paused)
     full.addEventListener("click", async () => {
       if (maker.busy) {
         toast("The stone maker is busy with another stone. Try again when it is done.");
@@ -225,8 +235,10 @@ function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
       const tick = (): void => {
         const f3 = $("#f3", el);
         if (!f3) return;
-        // a wait of over 10-15 s shows the time left (owner's rule); a short one, the seconds so far
-        const left = est !== null && est > 10 ? timeLeft(eta.current(performance.now())) : "";
+        // a wait of over 10-15 s shows the time left (owner's rule): one forecast long, or
+        // one that has run 10 s whatever its forecast; a short one, the seconds so far
+        const long = (est !== null && est > 10) || performance.now() - t0 > 10_000;
+        const left = long ? timeLeft(eta.current(performance.now())) : "";
         f3.textContent = `${text}… · ${duration((performance.now() - t0) / 1000)}${left ? ` · ${left}` : ""}`;
       };
       ticker = window.setInterval(tick, 500);
@@ -282,6 +294,7 @@ function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
         cutit.innerHTML = `See it in 3D <span class="arrow">→</span>`;
         openit.hidden = true;
         if (sv) sv.paused = true;
+        refreshFull(); // back at the flat face: no saw, no offer
         return;
       }
       if (!sv) {

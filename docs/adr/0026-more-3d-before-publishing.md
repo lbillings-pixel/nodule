@@ -141,20 +141,24 @@ marks the cut with a pip (a click on a pip moves the saw back onto it).
   and a 3D view of a stone still held would skip the recipe and the growth (today the
   workbench ends the maker when it is left, as the owner chose on 2026-12-07, so the
   stone's page starts a new one: keeping it for its usual minute is offered, not built). While a
-  drawn stone's 3D view is open the idle maker waits 10 minutes (effective) in place of
-  one before it ends (it holds about 0.5 GB meanwhile); then, or on a later visit, the
-  stone is grown again first, with the time left shown.
+  drawn stone's 3D view is open, an idle maker that holds a stone waits 10 minutes
+  (effective) in place of one before it ends (it holds about 0.5 GB meanwhile); then, or
+  on a later visit, the stone is grown again first, with the time left shown.
 - **The kept recipe is read, not drawn again,** when the stone is grown again for a face
   and the volume was drawn by the generator now running (its name is stored with the
-  volume): this skips the recipe draw. The recipe read must write back as the same JSON,
-  else the stone is refused as "Nodule has changed". Verified natively on a102-01, -10 and
-  -02: the face from a stone grown again this way is the held stone's, byte for byte.
+  volume): this skips the recipe draw. A kept recipe that does not write back as the same
+  JSON is drawn after all (and a number that now draws another recipe is refused as
+  "Nodule has changed", as for the 3D view). Checked: 34 recipes of every kind (all of
+  sheets t0 and f0, thunder eggs, dendrite, moss, plume and eye agates) read back as the
+  same JSON; natively on a102-01, -10, -02, t0-05 and f0-05 the face from a stone grown
+  again this way is the held stone's, byte for byte.
   A limit: a recipe altered on the visitor's own device into another valid recipe would
   be grown as it stands (it changes only what that visitor sees).
 - **The forecast** on the button comes from the stone's own times: its face (with the
   sheen) if the maker holds the stone; else the growth too, the recipe unless it is read,
-  and 6 s if the maker must start. Waits forecast over 10 s show the time left (the
-  tracker's), shorter ones the seconds so far; a Stop button ends the maker.
+  and 6 s if the maker must start. A wait forecast over 10 s, or one that has run 10 s
+  whatever its forecast, shows the time left (the tracker's); a shorter one the seconds
+  so far; a Stop button ends the maker.
 - **Where the saw misses the stone** (the rail runs a little past some stones' ends) the
   button is not offered; the worker also answers such a cut plainly (no box).
 - **Measured in the browser** (headless Chrome with the graphics card, this PC, one run
@@ -174,6 +178,13 @@ marks the cut with a pip (a click on a pip moves the saw back onto it).
   the decoded picture and of its masks, both saw positions of each stone; the PNG files
   themselves differ between the two encoders), and the kept-stone route gives the held
   route's PNG bytes in the browser.
+- **Edge paths walked in the browser** (a102-01): back at the flat face the button is not
+  offered; Stop while the stone is grown again brings the button back, and the next try
+  draws the same pixels; the saw moved while a face is drawn leaves the pip at the cut
+  asked for and the 3D colours under the saw; a pip answers a click.
+- **Two one-line switches** in views/stone.ts (`OFFER_FULL_PREVIEW`,
+  `OWN_PREVIEW_ON_RECIPE_CUT`), both on: the owner's look at the sheets, and at the
+  stone's own preview on the recipe's cut, decides whether they stay on.
 - **The sheets** (runs/part-b-2026-12-09/sheet-1.png, sheet-2.png; ten stones, the saw at
   80 % and 45 % of the way to each end, drawn by the app's own code): the owner judges
   whether faces off the recipe's cut look right before the app is published. Seen on them

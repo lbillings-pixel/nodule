@@ -158,8 +158,9 @@ def _grown(
     of the progress) and held. `expect`: the kept stone's recipe JSON; a number that now
     draws another recipe stops here (NotThisStoneError). `trust`: take the recipe from
     `expect` in place of drawing it (the caller vouches it was drawn by this generator;
-    it must still read back as the same JSON). `eggs`: whether a thunder egg will do (not
-    for the 3D view: its volume would hold the agate star without its rock egg)."""
+    one that does not read back as the same JSON is drawn after all). `eggs`: whether a
+    thunder egg will do (not for the 3D view: its volume would hold the agate star without
+    its rock egg)."""
     from nodule.variety import build
 
     def no_egg(rec: Any) -> None:
@@ -179,11 +180,17 @@ def _grown(
     (r0, r1), (b0, b1) = spans or ((0.0, 0.15), (0.15, 1.0))
     t = time.perf_counter()
     with progress.span(r0, r1, "Drawing the recipe"):
+        rec = None
         if trust and expect is not None:
             from nodule.variety.recipe import StoneRecipe
 
-            rec = StoneRecipe.model_validate_json(expect)
-        else:
+            try:
+                rec = StoneRecipe.model_validate_json(expect)
+                if rec.model_dump_json() != expect:
+                    rec = None
+            except ValueError:  # pydantic's ValidationError is one
+                rec = None
+        if rec is None:  # not trusted, or the kept recipe does not read back: drawn as ever
             rec = recipe_of(kind, seed, index)
     if expect is not None and rec.model_dump_json() != expect:
         raise NotThisStoneError("NOT_THIS_STONE")

@@ -228,11 +228,11 @@ marks the cut with a pip (a click on a pip moves the saw back onto it).
 ## 3a. What a stone grows once is counted once (built 2026-12-10)
 
 A stone's Mn dendrites are grown whole the first time a cut comes near them
-(`nodule.variety.dendrites`): 16-32 s for each wall dendrite, measured natively. That
+(`nodule.variety.dendrites`): 12-32 s for each wall dendrite, measured natively. That
 one-off time sat inside the stone's first face and inside the worker's first trial slices,
 and both 3D forecasts multiplied it by the number of slices. Seen in the browser on
 a108-06 (one wall dendrite): the button said "about 9 minutes" for a 3D view that took
-26 s from the held stone; on a later visit the build was refused as "about 25 minutes,
+26 s from the held stone; once the maker had ended, the build was refused as "about 25 minutes,
 too long for this computer" (it takes 80 s). Dendrites are drawn on 4 % of stones.
 
 - `DendriteLayer.grow_s` adds up the seconds spent growing. The worker's code
@@ -249,19 +249,22 @@ too long for this computer" (it takes 80 s). Dendrites are drawn on 4 % of stone
 
   | stone | route | button said | worker's forecast of the rest | built in | before the change |
   |---|---|---|---|---|---|
-  | a108-06, 1 wall dendrite | later visit, browser | "about a minute" (80.1 s) | went on unasked | 80.0 s | refused, "about 25 minutes" |
+  | a108-06, 1 wall dendrite | browser, same page after the maker's minute ran out | "about a minute" (80.1 s) | went on unasked | 80.0 s | refused, "about 25 minutes" |
+  | a108-06 | browser, kept, the page loaded again | "about a minute" (73.0 s) | went on unasked | 72.9 s | - |
   | a108-06 | native, grown anew | - | 24.2 s (the rest took 17.4 s) | 47.7 s | about 23 min forecast (an estimate from its trial slices' time) |
   | a111-07, 2 wall dendrites, plumes | held, browser | "about 2 minutes" (94.5 s) | asked "Go on" | 131.3 s | not measured |
   | a111-07 | native, grown anew | - | 120.9 s (the rest took 84.3 s) | 151.2 s | - |
-  | a111-11, dendrites on a crack | later visit, browser | "about 5 minutes" (312.7 s) | asked "Go on" | 278.7 s | - |
+  | a111-11, dendrites on a crack | browser, same page after the maker's minute ran out | "about 5 minutes" (312.7 s) | asked "Go on" | 278.7 s | - |
   | a102-02 hollow, no dendrites (control) | held, browser | "about 5 minutes" (314.8 s) | asked "Go on" | 225.2 s | 283.5 s forecast, 201.5 s built |
 
   The control's forecast differs from the earlier run only by its own face's time (drawn
   again each run). a111-07's slices took 32 times its face in the browser (37 natively),
   beyond the 20-26 measured in s.2, so its button ran low and the page asked before going
   on, as the gate is meant to (s.2, step 4).
-- Not changed: other first-face one-offs are smaller (a102-02's first face 5.1 s against
-  2.3-2.6 s for later ones) and leave the forecast on the high side.
+- Not changed: other first-face one-offs are smaller and leave the forecast on the high
+  side (a102-02's first face 5.1 s against 2.3-2.6 s for later faces at other saw
+  positions, so partly their smaller sections; on the same cut, a111-07's face without
+  its dendrite growth took 2.3 s first and 2.2 s again).
 - Tests: tests/test_dendrites.py (the growth is timed once; far points spend none),
   web/tests/progress.test.ts (the forecasts with and without `once_s`; a wrong `once_s`
   cannot turn a forecast negative).

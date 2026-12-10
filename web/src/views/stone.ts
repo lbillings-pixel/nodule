@@ -8,7 +8,7 @@ import { asVolume, find as findVolume, generatorOf, hold, isQuota, store } from 
 import { StoneView, canDraw3d, loadVolume, type SawFace, type Volume } from "../gl/stone3d";
 import { Cancelled, maker, type Forecast } from "../maker/client";
 import { usesLibrary } from "../maker/library";
-import { EtaSmoother, briefly, estimate3d, estimateFace, friendly, roughly } from "../maker/progress";
+import { EtaSmoother, REFUSE_ABOVE_S, askFirst, briefly, estimate3d, estimateFace, friendly, roughly } from "../maker/progress";
 import { BOOT_LABELS } from "../maker/protocol";
 import { $, bindSwitch, debug, local, onLeave, params, switchHTML } from "../ui/dom";
 import { drawnMark } from "../ui/marks";
@@ -158,9 +158,6 @@ function why3dNot(s: MadeStone): string | null {
 const OFFER_FULL_PREVIEW = true;
 const OWN_PREVIEW_ON_RECIPE_CUT = true;
 
-/** Forecasts (seconds) above which the page asks first, and refuses (effective). */
-const ASK_ABOVE_S = 180;
-const REFUSE_ABOVE_S = 1200;
 
 /** The 3D view of a drawn stone: shown from its stored volume, or offered to build. */
 /** Returns the volume the page shows, once it has one (for keeping it with the stone). */
@@ -352,9 +349,8 @@ function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
   // asked after the first slices: go on? (only for long or surprising forecasts)
   const ask = (f: Forecast, est: number | null): Promise<boolean> => {
     const rest = f.forecastS;
-    if (rest > REFUSE_ABOVE_S) return Promise.resolve(false);
-    const surprising = est !== null && f.seconds + rest > 1.5 * est;
-    if (rest <= ASK_ABOVE_S && !surprising) return Promise.resolve(true);
+    const choice = askFirst(f.seconds, rest, est);
+    if (choice !== "ask") return Promise.resolve(choice === "go");
     return new Promise((resolve) => {
       d3.innerHTML = `<span class="eyebrow">The rest takes ${roughly(rest)} on this computer</span><button class="btn primary" id="go3d">Go on</button><button class="btn quiet" id="nogo3d">Not now</button>`;
       $("#go3d", el)!.addEventListener("click", () => {

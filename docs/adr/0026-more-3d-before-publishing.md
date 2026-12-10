@@ -331,6 +331,11 @@ after it):
   revised forecast passed 1.5x that, so the page asked "Go on" (as designed); the build
   took 66.4 s. So on the simplest stone a visitor is told "under a minute", then asked.
   A third low forecast beside a111-07; the thresholds stay open, not blocking.
+  *Owner, 2026-12-10: fix it before publishing (option B).* A surprise (past 1.5x the
+  offer) now asks only while over 2 min remain (`SURPRISE_ASK_ABOVE_S`, effective; rule
+  `askFirst` in `web/src/maker/progress.ts`, tested with controls: a surprise with 130 s
+  left, and any rest over 3 min, still ask). *Verified* in the browser: t101-02 builds
+  without the ask (64.6 s), its volume hashes unchanged.
 - *Verified* the same walk at the sub-path `/nodule/` with the service worker on (as
   Pages serves it): same volume hashes (70.1 s). Also there: a cabinet stone's stored 3D
   view opens (a102-02), and the eight pages of the 12-09 walk load at desktop and phone

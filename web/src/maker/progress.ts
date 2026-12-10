@@ -89,6 +89,23 @@ export function estimate3d(times: Record<string, number> | undefined, held = fal
   return held ? slices : r + b + once + slices;
 }
 
+/** A 3D build asks "Go on" first when the rest is long (over 3 min), or when it runs past
+ * 1.5x what the offer said and still has over 2 min to go: a short surprise is not worth
+ * a question (owner, 2026-12-10: "under a minute" then asked, at 62 s left, was clumsy).
+ * Seconds; effective. Past 20 min it is refused. */
+export const ASK_ABOVE_S = 180;
+export const SURPRISE_ASK_ABOVE_S = 120;
+export const REFUSE_ABOVE_S = 1200;
+
+/** "go" builds on, "ask" asks first, "refuse" stops: from the seconds already spent, the
+ * rest's forecast, and the offer's estimate (null when the offer gave none). */
+export function askFirst(spent: number, rest: number, est: number | null): "go" | "ask" | "refuse" {
+  if (rest > REFUSE_ABOVE_S) return "refuse";
+  if (rest > ASK_ABOVE_S) return "ask";
+  const surprising = est !== null && spent + rest > 1.5 * est;
+  return surprising && rest > SURPRISE_ASK_ABOVE_S ? "ask" : "go";
+}
+
 /** The stone maker's start when it has ended (its files are on the device by then):
  * about 6 s (measured, ADR 0026 s.2). Effective. */
 export const MAKER_START_S = 6;

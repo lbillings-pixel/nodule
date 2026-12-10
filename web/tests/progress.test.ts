@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { EtaSmoother, MAKER_START_S, briefly, estimate3d, estimateFace, friendly, roughly } from "../src/maker/progress";
+import { EtaSmoother, MAKER_START_S, askFirst, briefly, estimate3d, estimateFace, friendly, roughly } from "../src/maker/progress";
+
+describe("asking before a 3D build goes on", () => {
+  it("does not ask on a short surprise (t101-02: said 42.7 s, 62 s left after 2 s)", () => {
+    expect(askFirst(2, 62, 42.7)).toBe("go");
+    expect(askFirst(2, 30, 42.7)).toBe("go");
+  });
+  it("still asks on a surprise with over 2 min left, and on any rest over 3 min (controls)", () => {
+    expect(askFirst(3, 130, 60)).toBe("ask");
+    expect(askFirst(3, 200, 300)).toBe("ask");
+    expect(askFirst(3, 200, null)).toBe("ask");
+  });
+  it("goes on a long but expected build, and refuses past 20 min", () => {
+    expect(askFirst(3, 150, 160)).toBe("go");
+    expect(askFirst(3, 1300, 1300)).toBe("refuse");
+  });
+});
 
 describe("stage names", () => {
   it("say what is happening in plain words", () => {

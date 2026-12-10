@@ -132,6 +132,18 @@ def test_trims_change_no_pixel(egg: tuple[StoneRecipe, Specimen, Ball]) -> None:
     finally:
         del ball.face_level
     assert not (np.array_equal(loose, ref) and np.array_equal(loose_cover, ref_cover))
+    # (control) a cut mask that reaches 1 mm short of the star leaves pixels out: the cut
+    # refuses it (a left-out point lies in the stone) or the face differs
+    near = ball.near_star
+    ball.near_star = lambda p: near(p, reach_mm=-1.0)  # type: ignore[method-assign]
+    try:
+        short, short_cover, *_ = _dress(rec, spec, ball, h, trim=True)
+    except ValueError:
+        pass
+    else:
+        assert not (np.array_equal(short, ref) and np.array_equal(short_cover, ref_cover))
+    finally:
+        del ball.near_star
 
 
 def test_the_3d_stack_holds_the_whole_ball(egg: tuple[StoneRecipe, Specimen, Ball]) -> None:

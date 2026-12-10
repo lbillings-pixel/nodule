@@ -21,14 +21,19 @@ import { watchNote } from "./threshold";
 export async function stone(id = ""): Promise<HTMLElement | string> {
   // ?made: the preview drawn here, even where the cabinet holds the same stone rendered
   const m = session.get(id) ?? (await drawer.get(id).catch(() => undefined));
-  // a thunder egg drawn before its rock ball is drawn again when opened, and kept anew
-  // if it was kept (owner, 2026-12-10; ADR 0027); phones' library eggs are redrawn ahead
-  if (m && beforeBall(m.summary) && !m.library && !usesLibrary()) return `#/make/${encodeURIComponent(id)}?go&rekeep`;
-  if (m && params().has("made")) return made(m);
+  if (m && params().has("made")) return redraw(m) ?? made(m);
   const g = (await cabinet()).find((x) => x.id === id);
   if (g) return gallery(g, (await withVolumes()).has(id));
-  if (m) return made(m);
+  if (m) return redraw(m) ?? made(m);
   return `#/make/${encodeURIComponent(id)}`; // not drawn here yet: offer to draw it
+}
+
+/** A thunder egg drawn here before its rock ball is drawn again when its page opens, and
+ * kept anew if it was kept (owner, 2026-12-10; ADR 0027): the workbench's address for
+ * that, else null. Phones' library eggs are redrawn ahead of time, not here. */
+function redraw(m: MadeStone): string | null {
+  if (!beforeBall(m.summary) || m.library || usesLibrary()) return null;
+  return `#/make/${encodeURIComponent(m.id)}?go&rekeep`;
 }
 
 function palette(cols: string[]): string {

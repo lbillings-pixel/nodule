@@ -122,3 +122,18 @@ group("progress", () => {
     expect(overall("ready", 7)).toBe(1);
   });
 });
+
+group("a thunder egg's ball words (ADR 0027)", () => {
+  const shells = ["brown", "red-brown", "pink-brown", "tan", "grey-brown", "cream", "green-brown"];
+  const cases = shells.flatMap((s) => [`shell ${s}`, `shell ${s}, skin 2.2 mm`]);
+  it.each(cases)("leave the name, traits and rows as without them: %s", (ball) => {
+    const before = "thunder-egg (sinuous), solid, onyx, rough 0.05 mm, dust lines+blobs, tube 2.8 mm, bands 0.54 mm";
+    const after = before.replace(", tube", `, ${ball}, tube`);
+    expect(plain(after, null)).toEqual(plain(before, null));
+    expect(describe(after, 58)).toEqual(describe(before, 58));
+  });
+  it("(control) a word the summary reads does change them", () => {
+    const before = "thunder-egg (sinuous), solid, onyx, bands 0.54 mm";
+    expect(plain(before.replace(", bands", ", tube 2.8 mm, bands"), null)).not.toEqual(plain(before, null));
+  });
+});

@@ -12,7 +12,13 @@ export function railHTML(): string {
   </div>`;
 }
 
-export function bindRail(root: HTMLElement, sv: StoneView): { set(mm: number): void } {
+export interface Rail {
+  set(mm: number): void;
+  /** Mark the cuts that have a full picture (mm); a click on a mark moves the saw there. */
+  marks(mm: number[]): void;
+}
+
+export function bindRail(root: HTMLElement, sv: StoneView): Rail {
   const rail = root.querySelector<HTMLElement>(".rail")!;
   const blade = rail.querySelector<HTMLElement>(".blade")!;
   const readout = rail.querySelector<HTMLElement>(".readout")!;
@@ -37,6 +43,13 @@ export function bindRail(root: HTMLElement, sv: StoneView): { set(mm: number): v
     place();
   };
   rail.addEventListener("pointerdown", (e) => {
+    const at = (e.target as HTMLElement).dataset?.["mm"];
+    if (at !== undefined) {
+      // a mark: the saw goes exactly onto that cut
+      mm = Number(at);
+      place();
+      return;
+    }
     drag = true;
     rail.setPointerCapture(e.pointerId);
     fromY(e.clientY);
@@ -58,8 +71,22 @@ export function bindRail(root: HTMLElement, sv: StoneView): { set(mm: number): v
   place();
   return {
     set: (v: number) => {
-      mm = v;
+      mm = Math.max(-range, Math.min(range, v));
       place();
+    },
+    marks: (list: number[]) => {
+      for (const b of rail.querySelectorAll(".drawn")) b.remove();
+      for (const v of list) {
+        if (Math.abs(v) > range) continue;
+        const b = document.createElement("button");
+        b.className = "drawn";
+        b.dataset["mm"] = String(v);
+        b.style.top = `${(0.5 - v / (2 * range)) * 100}%`;
+        const label = `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)} mm`;
+        b.title = v === 0 ? "The stone's own cut" : `A full preview, ${label}`;
+        b.setAttribute("aria-label", `Move the saw to ${v === 0 ? "the stone's own cut" : `the full preview at ${label}`}`);
+        rail.append(b);
+      }
     },
   };
 }

@@ -80,6 +80,31 @@ export function estimate3d(times: Record<string, number> | undefined): number | 
   return r + b + SLICES_PER_FACE * f + 2;
 }
 
+/** The stone maker's start when it has ended (its files are on the device by then):
+ * about 6 s (measured, ADR 0026 s.2). Effective. */
+export const MAKER_START_S = 6;
+
+/** A full preview at the saw (ADR 0026 s.3), in seconds, from the times the stone was
+ * drawn in: its face again, with the sheen; and, when the maker no longer holds the
+ * grown stone (`held`), the growth before it, the recipe unless the kept one is read
+ * (`readsRecipe`), and the maker's start if it has ended (`running`). Null without the
+ * times. */
+export function estimateFace(times: Record<string, number> | undefined, held: boolean, readsRecipe: boolean, running: boolean): number | null {
+  const r = times?.["recipe_s"], b = times?.["build_s"], f = times?.["face_s"];
+  if (f === undefined) return null;
+  const face = f + (times?.["sheen_s"] ?? 0);
+  if (held) return face;
+  if (r === undefined || b === undefined) return null;
+  return (running ? 0 : MAKER_START_S) + (readsRecipe ? 0 : r) + b + face;
+}
+
+/** A short wait in loose words: "a few seconds", "about 20 seconds", then as roughly(). */
+export function briefly(s: number): string {
+  if (s < 8) return "a few seconds";
+  if (s < 50) return `about ${Math.max(10, Math.round(s / 10) * 10)} seconds`;
+  return roughly(s);
+}
+
 /** A wait in loose words: "under a minute", "about a minute", "about 4 minutes". */
 export function roughly(s: number): string {
   if (s < 50) return "under a minute";

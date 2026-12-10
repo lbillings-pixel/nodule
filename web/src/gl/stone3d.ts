@@ -43,7 +43,8 @@ uniform vec2 shift;       // screen offset of the stone
 uniform sampler2D faceLook; // the Monte Carlo render of the recipe's own cut
 uniform sampler2D faceLit;  // its backlit 3 mm slice
 uniform vec4 faceMap;       // volume (x, y) to render (u, v)
-uniform float faceMix;      // 1 when the saw sits on the recipe's own cut
+uniform float faceMix;      // 1 when the saw sits on a cut that has a face picture
+uniform float litOn;        // 1 when that picture has a backlit twin (a render)
 uniform float sawGlow;      // the blade's line on the skin, while the stone is closed
 uniform sampler2D facePolish; // its polish masks: 255 polished, 128 matte, 0 neither (white when absent)
 uniform float pxH;          // the canvas's height in pixels
@@ -199,7 +200,7 @@ vec3 shadeFace(vec3 p, vec3 n, vec3 pw, vec3 rw, vec3 nw, float t) {
   // translucent bands glow, opaque ones go dark
   vec3 glow = c * (0.08 + 2.4 * tr * tr) * vec3(1.06, 1.0, 0.92);
   refl = mix(refl, rLook, faceMix);
-  glow = mix(glow, rLit, faceMix);
+  glow = mix(glow, rLit, faceMix * litOn);
   // the polish masks hold for the recipe's own cut only; elsewhere the volume has no
   // phases, so the whole inside is taken as polished (a limit: a breccia's cement or a
   // puddingstone's sand shines when the saw is off the recipe's cut)
@@ -368,6 +369,17 @@ export interface Volume {
   faces: { look: HTMLImageElement; lit: HTMLImageElement; polish: HTMLImageElement | null } | null;
 }
 
+/** A face picture for the cut where the saw stands `atMm` from the recipe's own cut
+ * (along its normal): the cabinet's render of the recipe's cut (with its backlit twin),
+ * or a drawn stone's quick preview, its own or one drawn at the saw (ADR 0026 s.3; no
+ * backlit twin). All of a stone's pictures share the volume's face_map. */
+export interface SawFace {
+  atMm: number;
+  look: HTMLImageElement;
+  lit: HTMLImageElement | null;
+  polish: HTMLImageElement | null;
+}
+
 export interface ViewOptions {
   yaw?: number;
   pitch?: number;
@@ -483,7 +495,7 @@ export async function loadVolume(base: string): Promise<Volume> {
 }
 
 const UNIFORMS = ["vol", "trans", "box", "dims", "invView", "aspect", "nrm", "cutD", "openA", "hingeP", "hingeA", "light", "time",
-  "rindTint", "skinStone", "frost", "skinGain", "rindVar", "rindSeed", "patina", "rindStyle", "rindGrain", "rindExtra", "speck", "weather", "shift", "faceLook", "faceLit", "faceMap", "faceMix", "sawGlow", "facePolish", "pxH"] as const;
+  "rindTint", "skinStone", "frost", "skinGain", "rindVar", "rindSeed", "patina", "rindStyle", "rindGrain", "rindExtra", "speck", "weather", "shift", "faceLook", "faceLit", "faceMap", "faceMix", "litOn", "sawGlow", "facePolish", "pxH"] as const;
 type Uniform = (typeof UNIFORMS)[number];
 
 export class StoneView {
@@ -517,7 +529,11 @@ export class StoneView {
   private u = {} as Record<Uniform, WebGLUniformLocation | null>;
   private cut0: number;
   private faceMap: number[];
-  private hasFace: boolean;
+  private sawFaces: SawFace[] = [];
+  private faceNow: SawFace | null = null; // the one in the textures
+  private faceTex: (WebGLTexture | null)[] = [];
+  private rgba: Uint8Array; // the volume's voxels (its own array, not a copy)
+  private sawSet: [number, number] = [0, 0]; // setCut's last: the cut it set, and its mm
   private running = true;
   /** drawing stopped: paused by the page, or the canvas is off screen (audit item 12) */
   private asleep = false;
@@ -534,6 +550,7 @@ export class StoneView {
     const gl = canvas.getContext("webgl2", { premultipliedAlpha: false, antialias: false, alpha: true });
     if (!gl) throw new Error("WebGL2 unavailable");
     this.gl = gl;
+    this.rgba = volume.rgba;
     const prog = gl.createProgram()!;
     gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VERT));
     gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FRAG));
@@ -560,11 +577,9 @@ export class StoneView {
     gl.uniform1i(this.u.faceLook, 2);
     gl.uniform1i(this.u.faceLit, 3);
     this.faceMap = volume.meta.face_map ? [...volume.meta.face_map] : [1, 0, 1, 0];
-    this.hasFace = Boolean(volume.faces);
-    this.tex2d(2, volume.faces?.look);
-    this.tex2d(3, volume.faces?.lit);
     gl.uniform1i(this.u.facePolish, 4);
-    this.tex2d(4, volume.faces?.polish ?? undefined, true);
+    if (volume.faces) this.sawFaces.push({ atMm: 0, ...volume.faces });
+    this.useFace(this.sawFaces[0] ?? null);
     gl.uniform3fv(this.u.skinGain, toneGain(volume));
 
     this.yaw = opts.yaw ?? -0.55;
@@ -637,7 +652,9 @@ export class StoneView {
   private tex2d(unit: number, img: HTMLImageElement | undefined, mask = false): void {
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    if (this.faceTex[unit]) gl.deleteTexture(this.faceTex[unit]!); // a face swapped for another
+    this.faceTex[unit] = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.faceTex[unit]!);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     if (mask) gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
     if (img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, img);
@@ -721,6 +738,60 @@ export class StoneView {
 
   setCut(mm: number): void {
     this.cut = mm / (this.meta.voxel_mm * Math.max(...this.dims));
+    this.sawSet = [this.cut, mm];
+  }
+
+  /** Where the saw stands: mm from the recipe's own cut, along its normal. */
+  get cutMm(): number {
+    // as setCut was given it, exactly (a face is drawn at, and marked with, this number);
+    // where a page moves `cut` itself (the threshold's stone), worked out from it
+    return this.cut === this.sawSet[0] ? this.sawSet[1] : this.cut * this.meta.voxel_mm * Math.max(...this.dims);
+  }
+
+  /** How near (mm) the saw must be to a face picture's cut for the picture to show at
+   * all: it fades in over a voxel and a half. */
+  get faceReachMm(): number {
+    return 1.5 * this.meta.voxel_mm;
+  }
+
+  /** Whether the saw's plane crosses the stone (some solid voxel in its slice). */
+  sawMeetsStone(): boolean {
+    const [nx, ny, nz] = this.dims;
+    const z = Math.round(this.meta.cut_index + this.cutMm / this.meta.voxel_mm);
+    if (z < 0 || z >= nz) return false;
+    const a = this.rgba;
+    for (let i = z * ny * nx * 4 + 3, end = (z + 1) * ny * nx * 4; i < end; i += 4) if (a[i]! > 127) return true;
+    return false;
+  }
+
+  /** The cuts that have a face picture (mm from the recipe's own cut). */
+  facesAt(): number[] {
+    return this.sawFaces.map((f) => f.atMm);
+  }
+
+  /** Add a face picture (one at the same cut is replaced). It shows while the saw
+   * stands on its cut. */
+  addFace(f: SawFace): void {
+    this.sawFaces = this.sawFaces.filter((x) => Math.abs(x.atMm - f.atMm) > 1e-3);
+    this.sawFaces.push(f);
+    if (this.faceNow && !this.sawFaces.includes(this.faceNow)) this.faceNow = null;
+    this.pickFace();
+  }
+
+  private useFace(f: SawFace | null): void {
+    this.faceNow = f;
+    this.tex2d(2, f?.look);
+    this.tex2d(3, f?.lit ?? undefined);
+    this.tex2d(4, f?.polish ?? undefined, true);
+  }
+
+  /** The face picture nearest the saw goes into the textures once the saw is within its
+   * reach (a swap uploads a picture: not done while the saw is far from all of them). */
+  private pickFace(): void {
+    const mm = this.cutMm;
+    let near: SawFace | null = null;
+    for (const f of this.sawFaces) if (!near || Math.abs(mm - f.atMm) < Math.abs(mm - near.atMm)) near = f;
+    if (near && near !== this.faceNow && (Math.abs(mm - near.atMm) < this.faceReachMm || !this.faceNow)) this.useFace(near);
   }
 
   cutRangeMm(): number {
@@ -785,10 +856,12 @@ export class StoneView {
     gl.uniform1f(this.u.weather, this.weather);
     gl.uniform2fv(this.u.shift, this.shift);
     gl.uniform4fv(this.u.faceMap, this.faceMap);
-    // the real render only on the recipe's own cut: within a voxel of it, fading out
-    const offMm = Math.abs(this.cut) * this.meta.voxel_mm * Math.max(...this.dims);
-    this.faceMix = this.hasFace ? Math.max(0, 1 - offMm / (1.5 * this.meta.voxel_mm)) : 0;
+    // a face picture only on its own cut: within a voxel and a half of it, fading out
+    this.pickFace();
+    const face = this.faceNow;
+    this.faceMix = face ? Math.max(0, 1 - Math.abs(this.cutMm - face.atMm) / this.faceReachMm) : 0;
     gl.uniform1f(this.u.faceMix, this.faceMix);
+    gl.uniform1f(this.u.litOn, face?.lit ? 1 : 0);
     gl.uniform1f(this.u.sawGlow, Math.max(0, 1 - this.open * 4) * this.sawOn);
     gl.uniform1f(this.u.pxH, this.canvas.height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

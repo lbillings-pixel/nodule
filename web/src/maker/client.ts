@@ -1,9 +1,9 @@
 // The app's side of stone making: starts the worker on demand, makes one stone at a
 // time, reports progress, and cancels by ending the worker (a new one starts next time;
 // its downloads then come from the browser's cache).
-import type { MadeStone, StoneAddress } from "../data/stones";
+import { formatId, type MadeStone, type StoneAddress } from "../data/stones";
 import { params } from "../ui/dom";
-import type { BootStage, Download, FromWorker, Generator, VolumeMetaOut } from "./protocol";
+import type { BootStage, Download, FromWorker, Generator, SawFaceOut, VolumeMetaOut } from "./protocol";
 
 export class Cancelled extends Error {
   constructor() {
@@ -50,11 +50,13 @@ export interface BuiltVolume {
 
 type Pending = {
   job: number;
-  /** the job's last word ("done" or "volume-done") */
+  /** the job's last word ("done", "volume-done" or "face-done") */
   finish: (m: FromWorker) => void;
   reject: (e: Error) => void;
   onProgress: (p: Progress) => void;
   onForecast?: (m: Extract<FromWorker, { type: "forecast" }>) => void;
+  /** the stone a volume is being built of */
+  id?: string;
 };
 
 export class Maker {
@@ -71,6 +73,14 @@ export class Maker {
    * the WebAssembly heap keeps its high-water mark while the worker lives, about 0.5-0.9
    * GB; ending the worker returns it at once; the next stone pays a restart, about 6 s). */
   idleMs = 60_000;
+  /** While a drawn stone's 3D view is open (`stay`), the idle maker waits this long
+   * instead: it holds the grown stone, from which a full preview at the saw is cut in
+   * seconds (ADR 0026 s.3); ended, the stone is grown again first. Effective. */
+  stayMs = 600_000;
+  private staying = 0;
+  /** the stone the worker holds grown (the last one made, or grown for a 3D view or a
+   * face), or null: a face of it needs no growing */
+  heldId: string | null = null;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   /** A start that sends no word for this long is given up (Stalled). Effective. The
    * worker sends a word as download bytes arrive (worker.ts wraps fetch), but Pyodide's
@@ -161,12 +171,18 @@ export class Maker {
         if (p && m.job === p.job) p.onProgress({ boot: "ready", fraction: m.fraction, label: m.label, eta: m.eta });
         return;
       case "forecast":
-        if (p && m.job === p.job) p.onForecast?.(m);
+        if (p && m.job === p.job) {
+          this.heldId = p.id ?? null; // grown for the volume: held from here on
+          p.onForecast?.(m);
+        }
         return;
       case "done":
       case "volume-done":
+      case "face-done":
         if (p && m.job === p.job) {
           this.pending = null;
+          if (m.type === "done") this.heldId = m.stone.id;
+          if (m.type === "face-done") this.heldId = m.face.id;
           if (m.wasmBytes) this.wasmBytes.push(m.wasmBytes);
           this.armIdle();
           p.finish(m);
@@ -193,7 +209,14 @@ export class Maker {
 
   private armIdle(): void {
     this.holdIdle();
-    this.idleTimer = setTimeout(() => this.release(), this.idleMs);
+    this.idleTimer = setTimeout(() => this.release(), this.staying > 0 ? this.stayMs : this.idleMs);
+  }
+
+  /** A drawn stone's 3D view is open (true) or closed again (false): while one is, the
+   * idle maker waits `stayMs` before it ends. */
+  stay(on: boolean): void {
+    this.staying = Math.max(0, this.staying + (on ? 1 : -1));
+    if (this.worker && !this.pending && this.stage === "ready") this.armIdle();
   }
 
   /** End an idle maker now, giving its memory back (no-op while a stone is being made). */
@@ -210,6 +233,7 @@ export class Maker {
     this.worker?.terminate();
     this.worker = null;
     this.stage = null;
+    this.heldId = null;
   }
 
   /** Make one stone. Rejects with Cancelled if cancel() is called first. */
@@ -258,10 +282,39 @@ export class Maker {
           else this.cancel();
         });
       };
-      this.pending = { job, finish, reject, onProgress, onForecast };
+      this.pending = { job, finish, reject, onProgress, onForecast, id: formatId(address) };
     });
     onProgress({ boot: this.stage, fraction: 0, label: "" });
     this.worker!.postMessage({ type: "volume", job, address, recipe });
+    return done;
+  }
+
+  /** A full quick preview at the saw (ADR 0026 s.3): the stone's face `offsetMm` along
+   * the recipe cut's normal from the recipe's own cut. From the held stone in seconds
+   * (`heldId`), else the stone is drawn and grown first. `trust`: the kept recipe is
+   * this generator's, so it is read in place of being drawn again. Rejects with
+   * Cancelled if cancelled. */
+  async face(
+    address: StoneAddress,
+    offsetMm: number,
+    recipe: string | undefined,
+    trust: boolean,
+    onProgress: (p: Progress) => void,
+  ): Promise<{ face: SawFaceOut; seconds: number }> {
+    if (this.pending) throw new Error("Already making a stone.");
+    this.holdIdle();
+    await this.warm();
+    this.holdIdle();
+    const job = ++this.jobs;
+    const t0 = performance.now();
+    const done = new Promise<{ face: SawFaceOut; seconds: number }>((resolve, reject) => {
+      const finish = (m: FromWorker): void => {
+        if (m.type === "face-done") resolve({ face: m.face, seconds: (performance.now() - t0) / 1000 });
+      };
+      this.pending = { job, finish, reject, onProgress };
+    });
+    onProgress({ boot: this.stage, fraction: 0, label: "" });
+    this.worker!.postMessage({ type: "face", job, address, offsetMm, recipe, trust });
     return done;
   }
 

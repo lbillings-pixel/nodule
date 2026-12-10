@@ -137,6 +137,32 @@ def assemble(p: StackPlan, slices: Sequence[Slice]) -> Stack:
     return Stack(vol, tv, p.h, k0, float(s_ax[sl[2].start]), float(t_ax[sl[1].start]))
 
 
+def saw_plane(spec: Specimen, rec: StoneRecipe, offset_mm: float = 0.0) -> Plane:
+    """The recipe's cut plane moved `offset_mm` along its normal: where the 3D view's saw
+    stands `offset_mm` from the recipe's cut (0: the recipe's own plane, untouched). The
+    volume's slice i lies at offset (i - cut_index) x voxel_mm."""
+    plane = spec.plane(rec.cut)
+    if not offset_mm:
+        return plane
+    return replace(plane, origin=plane.origin + offset_mm * plane.normal)
+
+
+def window_map(
+    s0: float, t0: float, h: float, nx: int, ny: int, s: FloatArray, t: FloatArray
+) -> list[float]:
+    """Texture coordinates of a volume (x, y in [0, 1]; first voxel centres at plane
+    coordinates s0, t0; voxel h; nx by ny voxels) to those of a face picture whose pixel
+    centres lie at the plane coordinates `s` (u, right) and `t` (v, up):
+    u = a_s x + b_s, v = a_t y + b_t, as [a_s, b_s, a_t, b_t]. A window parallel to the
+    volume's slices has the same map wherever it lies along their normal."""
+    hr = float(s[1] - s[0])
+    out: list[float] = []
+    for v0, n, r in ((s0, nx, s), (t0, ny, t)):
+        span = len(r) * hr
+        out += [n * h / span, (v0 - 0.5 * h - r[0] + 0.5 * hr) / span]
+    return out
+
+
 def build_stack(
     spec: Specimen,
     rec: StoneRecipe,

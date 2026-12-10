@@ -115,8 +115,87 @@ class _Begun:
 _begun: list[_Begun] = []  # at most one
 
 
+@dataclass
+class _Held:
+    """The last stone grown, kept while the worker lives: a face at the saw's position
+    (ADR 0026 s.3) and its 3D volume are cut from it without growing it again."""
+
+    sid: str
+    rec: Any
+    spec: Any
+
+
+_held: list[_Held] = []  # at most one (dropped before the next stone is grown)
+
+PREVIEW_PX = 512  # a quick preview's pixels across the stone's longest side
+
+
 class NotThisStoneError(ValueError):
     """The number now draws another recipe than the stone kept (an earlier generator)."""
+
+
+def _sid(kind: str, seed: int, index: int) -> str:
+    return f"{kind}{seed}-{index + 1:02d}"
+
+
+def _size_mm(spec: Any) -> float:
+    lo, hi = spec.volume.solid.bounds()
+    return float(np.max(np.asarray(hi) - np.asarray(lo)))
+
+
+def _grown(
+    kind: str,
+    seed: int,
+    index: int,
+    expect: str | None,
+    spans: tuple[tuple[float, float], tuple[float, float]] | None,
+    times: dict[str, float],
+    trust: bool = False,
+    eggs: bool = False,
+) -> _Held:
+    """The stone, grown: the held one if it is this stone (and `expect`'s recipe), else
+    drawn and grown anew (inside a tracker; `spans`: the recipe's and the growth's shares
+    of the progress) and held. `expect`: the kept stone's recipe JSON; a number that now
+    draws another recipe stops here (NotThisStoneError). `trust`: take the recipe from
+    `expect` in place of drawing it (the caller vouches it was drawn by this generator;
+    it must still read back as the same JSON). `eggs`: whether a thunder egg will do (not
+    for the 3D view: its volume would hold the agate star without its rock egg)."""
+    from nodule.variety import build
+
+    def no_egg(rec: Any) -> None:
+        if not eggs and rec.outline == "thunder-egg":
+            raise ValueError(
+                "Thunder eggs have no 3D view yet (their rock egg is not drawn in 3D)."
+            )
+
+    sid = _sid(kind, seed, index)
+    if _held and _held[0].sid == sid:
+        if expect is not None and _held[0].rec.model_dump_json() != expect:
+            raise NotThisStoneError("NOT_THIS_STONE")
+        no_egg(_held[0].rec)
+        return _held[0]
+    _held.clear()  # before growing the next: never two stones in memory
+    _begun.clear()
+    (r0, r1), (b0, b1) = spans or ((0.0, 0.15), (0.15, 1.0))
+    t = time.perf_counter()
+    with progress.span(r0, r1, "Drawing the recipe"):
+        if trust and expect is not None:
+            from nodule.variety.recipe import StoneRecipe
+
+            rec = StoneRecipe.model_validate_json(expect)
+        else:
+            rec = recipe_of(kind, seed, index)
+    if expect is not None and rec.model_dump_json() != expect:
+        raise NotThisStoneError("NOT_THIS_STONE")
+    no_egg(rec)
+    times["recipe_s"] = time.perf_counter() - t
+    t = time.perf_counter()
+    with progress.span(b0, b1, "Growing the stone"):
+        spec, _ = build(rec)
+    times["build_s"] = time.perf_counter() - t
+    h = _Held(sid, rec, spec)
+    _held.append(h)
+    return h
 
 
 def volume_begin(
@@ -129,25 +208,14 @@ def volume_begin(
     """Draw and grow the stone, cut TRIAL_SLICES slices; JSON with the slice count, the
     seconds per slice so far and the forecast of the rest (seconds). `expect`: the kept
     stone's recipe JSON; a different recipe stops here (NotThisStoneError)."""
-    from nodule.variety import build
     from nodule.volume3d import cut_slice, plan, spread_order
 
     _begun.clear()
     with progress.using(_Callback(send)):
-        with progress.span(0.0, 0.15, "Drawing the recipe"):
-            rec = recipe_of(kind, seed, index)
-        if expect is not None and rec.model_dump_json() != expect:
-            raise NotThisStoneError("NOT_THIS_STONE")
-        if rec.outline == "thunder-egg":  # the volume would hold the agate star, not its rock egg
-            raise ValueError(
-                "Thunder eggs have no 3D view yet (their rock egg is not drawn in 3D)."
-            )
-        with progress.span(0.15, 1.0, "Growing the stone"):
-            spec, _ = build(rec)
+        held = _grown(kind, seed, index, expect, None, {})
+    rec, spec = held.rec, held.spec
     p = plan(spec, rec)
-    b = _Begun(
-        f"{kind}{seed}-{index + 1:02d}", rec, spec, p, spread_order(p.n), [None] * p.n, 0, 0.0
-    )
+    b = _Begun(held.sid, rec, spec, p, spread_order(p.n), [None] * p.n, 0, 0.0)
     t = time.perf_counter()
     for i in b.order[: min(TRIAL_SLICES, p.n)]:
         b.got[i] = cut_slice(spec, rec, p, i)
@@ -166,7 +234,7 @@ def volume_finish(
     """Cut the rest and assemble: (meta JSON, rgba uint8 (nz, ny, nx, 4), t uint8
     (nz, ny, nx)). Progress is the share of slices cut; the time left is the seconds per
     slice so far (the slices are spread over the stone) times the slices left."""
-    from nodule.volume3d import assemble, cut_slice
+    from nodule.volume3d import assemble, cut_slice, window_map
 
     if not _begun:
         raise RuntimeError("No volume begun.")
@@ -185,12 +253,16 @@ def volume_finish(
     send(n / (n + 1), "Smoothing its outside", ASSEMBLE_S)
     st = assemble(b.plan, b.got)
     _begun.clear()
+    nx, ny, _ = st.dims
+    # where a quick-preview face (the stone's own, or one at the saw) lies on the volume
+    window = b.spec.window(b.plan.plane, _size_mm(b.spec) / PREVIEW_PX)
     meta = {
         "id": b.sid,
         "dims": st.dims,
         "voxel_mm": st.voxel_mm,
         "cut_index": st.cut_index,
         "summary": b.rec.summary(),
+        "face_map": window_map(st.s0, st.t0, st.voxel_mm, nx, ny, *window),
     }
     return json.dumps(meta), st.rgba, st.t
 
@@ -225,43 +297,37 @@ def soft_edge(inside: np.ndarray) -> np.ndarray:
     return np.clip(np.rint(mean * 1.25 * 255), 0, 255).astype(np.uint8)
 
 
-def make(
-    kind: str, seed: int, index: int, send: Callable[[float | None, str, float | None], None]
-) -> str:
-    """One stone: its picture (exactly the harness's, no sheen), a cut-out with
-    transparency round the stone and the polished face's sheen (owner, 2026-12-07;
-    `nodule.polish`, laid over the cut-out's own frame), its masks, size, colours,
-    summary and recipe, as JSON."""
-    from nodule.polish import add_sheen, mask_png, stone_masks
+def _face(spec: Any, rec: Any, offset_mm: float = 0.0) -> tuple[Any, Any, Any, Any]:
+    """A grown stone's quick-preview face, PREVIEW_PX pixels across the stone's longest
+    side, on the recipe's cut moved `offset_mm` along its normal (0: the recipe's own
+    cut): the cut, its picture (exactly the harness's, no sheen; rows top to bottom) and
+    its polished and matte masks. One function for the stone's own face and for a face at
+    the saw (ADR 0026 s.3), so both are drawn alike. The window is the same at every
+    offset (the stone's box seen along the normal)."""
+    from nodule.polish import stone_masks
     from nodule.sheet import preview_rgb
-    from nodule.variety import build
-    from nodule.variety.layers import cut_of
+    from nodule.volume3d import saw_plane
 
-    tracker = _Callback(send)
-    times: dict[str, float] = {}
-    edges = progress.shares([w for _, w in STAGES])
-    with progress.using(tracker):
-        t = time.perf_counter()
-        with progress.span(*edges[0], "Drawing the recipe"):
-            rec = recipe_of(kind, seed, index)
-        times["recipe_s"] = time.perf_counter() - t
-        t = time.perf_counter()
-        with progress.span(*edges[1], "Growing the stone"):
-            spec, _ = build(rec)
-        times["build_s"] = time.perf_counter() - t
-        t = time.perf_counter()
-        with progress.span(*edges[2], "Sawing and polishing the face"):
-            lo, hi = spec.volume.solid.bounds()
-            size_mm = float(np.max(np.asarray(hi) - np.asarray(lo)))
-            cut = cut_of(spec, rec, size_mm / 512)
-            rgb = preview_rgb(cut, rec)
-            polished, matte = (m[::-1] for m in stone_masks(spec, cut))
-        times["face_s"] = time.perf_counter() - t
+    cut = spec.cut(saw_plane(spec, rec, offset_mm), _size_mm(spec) / PREVIEW_PX)
+    rgb = preview_rgb(cut, rec)
+    polished, matte = (m[::-1] for m in stone_masks(spec, cut))
+    return cut, rgb, polished, matte
+
+
+def _cut_out(
+    cut: Any, rgb: np.ndarray, polished: np.ndarray, matte: np.ndarray, times: dict[str, float]
+) -> tuple[np.ndarray, np.ndarray, list[int] | None]:
+    """A face's cut-out: transparency round the stone, cropped to it with a few pixels
+    round it, and the polished face's sheen (owner, 2026-12-07; `nodule.polish`, laid over
+    the cut-out's own frame). Returns the cut-out (h, w, 4), its masks as one picture
+    (`mask_png`) and the stone's box in the whole picture (None: the saw misses the
+    stone)."""
+    from nodule.polish import add_sheen, mask_png
+
     inside = np.asarray(cut.inside)[::-1]  # rows top to bottom, as the picture
     alpha = soft_edge(inside)
     rgba = np.dstack([rgb, alpha])
     ys, xs = np.nonzero(alpha)
-    mm_per_px = size_mm / 512
     box = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1] if len(xs) else None
     if box is not None:  # the cut-out is cropped to the stone, with a few pixels round it
         pad = 4
@@ -272,21 +338,93 @@ def make(
     t = time.perf_counter()
     rgba[..., :3] = add_sheen(np.ascontiguousarray(rgba[..., :3]), polished, matte)
     times["sheen_s"] = time.perf_counter() - t
+    return rgba, mask_png(polished, matte), box
+
+
+def make(
+    kind: str, seed: int, index: int, send: Callable[[float | None, str, float | None], None]
+) -> str:
+    """One stone: its picture (exactly the harness's, no sheen), a cut-out with
+    transparency round the stone and the polished face's sheen, its masks, size, colours,
+    summary and recipe, as JSON. The grown stone stays held (`_held`)."""
+    tracker = _Callback(send)
+    times: dict[str, float] = {}
+    edges = progress.shares([w for _, w in STAGES])
+    _held.clear()  # always drawn and grown anew: the page's estimates use its times
+    with progress.using(tracker):
+        held = _grown(kind, seed, index, None, (edges[0], edges[1]), times, eggs=True)
+        rec, spec = held.rec, held.spec
+        t = time.perf_counter()
+        with progress.span(*edges[2], "Sawing and polishing the face"):
+            cut, rgb, polished, matte = _face(spec, rec)
+        times["face_s"] = time.perf_counter() - t
+    size_mm = _size_mm(spec)
+    mm_per_px = size_mm / PREVIEW_PX
+    rgba, masks, box = _cut_out(cut, rgb, polished, matte, times)
     return json.dumps(
         {
-            "id": f"{kind}{seed}-{index + 1:02d}",
+            "id": held.sid,
             "summary": rec.summary(),
             "type": rec.stone_type.summary() if rec.stone_type is not None else None,
             "recipe_json": rec.model_dump_json(),
             "png": _png(rgb),
             "cutout": _png(rgba),
-            "polish": _png(mask_png(polished, matte)),
+            "polish": _png(masks),
             "box": box,
             "size_mm": size_mm,
             "mm_per_px": mm_per_px,
             "w_mm": (box[2] - box[0]) * mm_per_px if box else 0.0,
             "h_mm": (box[3] - box[1]) * mm_per_px if box else 0.0,
-            "palette": palette(rgb, inside),
+            "palette": palette(rgb, np.asarray(cut.inside)[::-1]),
+            "times": {k: round(v, 2) for k, v in times.items()},
+        }
+    )
+
+
+def face_at(
+    kind: str,
+    seed: int,
+    index: int,
+    offset_mm: float,
+    send: Callable[[float | None, str, float | None], None],
+    expect: str | None = None,
+    trust: bool = False,
+) -> str:
+    """A full quick preview at the saw (ADR 0026 s.3): the stone's face on the recipe's
+    cut moved `offset_mm` along its normal, drawn as the stone's own face is. Cut from the
+    held stone if it is this one, else the stone is drawn and grown first (`expect`,
+    `trust`: see `_grown`; "held" in the JSON says which). JSON: the whole picture without
+    sheen ("png") and its masks ("masks", `mask_png`, the same frame: the 3D view lays its
+    own sheen), the cut-out with the sheen ("cutout"), the stone's box in the picture
+    (null: the saw misses the stone there), the scale and the times."""
+    from nodule.polish import mask_png
+
+    tracker = _Callback(send)
+    times: dict[str, float] = {}
+    edges = progress.shares([w for _, w in STAGES])
+    was_held = bool(_held) and _held[0].sid == _sid(kind, seed, index)
+    with progress.using(tracker):
+        held = _grown(kind, seed, index, expect, (edges[0], edges[1]), times, trust)
+        t = time.perf_counter()
+        span = (0.0, 1.0) if was_held else edges[2]
+        with progress.span(*span, "Sawing and polishing the face"):
+            cut, rgb, polished, matte = _face(held.spec, held.rec, float(offset_mm))
+        times["face_s"] = time.perf_counter() - t
+    mm_per_px = _size_mm(held.spec) / PREVIEW_PX
+    whole = mask_png(polished, matte)
+    rgba, _, box = _cut_out(cut, rgb, polished, matte, times)
+    return json.dumps(
+        {
+            "id": held.sid,
+            "offset_mm": float(offset_mm),
+            "held": was_held,
+            "png": _png(rgb),
+            "masks": _png(whole),
+            "cutout": _png(rgba) if box is not None else None,
+            "box": box,
+            "mm_per_px": mm_per_px,
+            "w_mm": (box[2] - box[0]) * mm_per_px if box else 0.0,
+            "h_mm": (box[3] - box[1]) * mm_per_px if box else 0.0,
             "times": {k: round(v, 2) for k, v in times.items()},
         }
     )

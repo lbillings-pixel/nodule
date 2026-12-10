@@ -36,7 +36,7 @@ from pathlib import Path
 import numpy as np
 
 from nodule.variety import build, draw_sheet
-from nodule.volume3d import build_stack
+from nodule.volume3d import build_stack, window_map
 
 
 def recipe_of(seed: int, stone: int, sheet: str):
@@ -64,13 +64,7 @@ def face_map(spec, rec, s0: float, t0: float, h: float, nx: int, ny: int) -> lis
     image (u right, v up): u = a_s x + b_s, v = a_t y + b_t. The render's window is
     `nodule.varietyrender.render_stone`'s: WHOLE_PX across the stone's box, padded for
     the rind."""
-    sr, tr = render_axes(spec, rec)
-    hr = float(sr[1] - sr[0])
-    out: list[float] = []
-    for v0, n, r in ((s0, nx, sr), (t0, ny, tr)):
-        span = len(r) * hr
-        out += [n * h / span, (v0 - 0.5 * h - r[0] + 0.5 * hr) / span]
-    return out
+    return window_map(s0, t0, h, nx, ny, *render_axes(spec, rec))
 
 
 def write_faces(out: Path, sid: str, stone: int, render_dir: Path, want: tuple[int, int]) -> None:

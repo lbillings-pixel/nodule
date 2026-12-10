@@ -4,15 +4,15 @@
 import { NEUTRAL_RIND, asset, cabinet, rindLook, skinKind, skinOf, withVolumes } from "../data/catalogue";
 import { drawer, session } from "../data/drawer";
 import { catalogueNo, describe, duration, esc, parseId, plain, timeLeft, us, type GalleryStone, type MadeStone } from "../data/stones";
-import { asVolume, find as findVolume, hold, isQuota, store } from "../data/volumes";
-import { StoneView, canDraw3d, loadVolume, type Volume } from "../gl/stone3d";
+import { asVolume, find as findVolume, generatorOf, hold, isQuota, store } from "../data/volumes";
+import { StoneView, canDraw3d, loadVolume, type SawFace, type Volume } from "../gl/stone3d";
 import { Cancelled, maker, type Forecast } from "../maker/client";
 import { usesLibrary } from "../maker/library";
-import { EtaSmoother, estimate3d, friendly, roughly } from "../maker/progress";
+import { EtaSmoother, briefly, estimate3d, estimateFace, friendly, roughly } from "../maker/progress";
 import { BOOT_LABELS } from "../maker/protocol";
 import { $, bindSwitch, debug, local, onLeave, params, switchHTML } from "../ui/dom";
 import { drawnMark } from "../ui/marks";
-import { bindRail, railHTML } from "../ui/rail";
+import { bindRail, railHTML, type Rail } from "../ui/rail";
 import { savePicture } from "../ui/save";
 import { shareStone, toast } from "../ui/toast";
 import { pngUrl } from "./studio";
@@ -164,15 +164,116 @@ function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
   let sv: StoneView | null = null;
   let building = false;
   let ticker = 0;
+  let staying = false; // the maker is asked to stay while this 3D view is open
   onLeave(() => {
     sv?.destroy();
     clearInterval(ticker);
     if (building) maker.cancel(); // the visitor left: no work for a page that is gone
+    if (staying) maker.stay(false);
   });
+
+  // "Draw a full preview here" (ADR 0026 s.3): the worker cuts one full quick preview at
+  // the saw; the 3D view lays it on that cut, and the rail marks it.
+  const bindFull = (view: StoneView, rail: Rail, vol: Volume): void => {
+    const full = $<HTMLButtonElement>("#fullhere", el)!;
+    const note = $("#fullnote", el)!;
+    const address = parseId(s.id);
+    if (!address || !vol.meta.face_map) return;
+    // the stone's own preview is the full preview of the recipe's cut
+    void ownFace(s).then((f) => {
+      if (!f || !el.isConnected) return;
+      view.addFace(f);
+      rail.marks(view.facesAt());
+    });
+    let drawing = false;
+    let state = "";
+    const refresh = (): void => {
+      const on = el.dataset.mode === "cut" && view.open > 0.5 && !building && !drawing && view.faceMix < 0.98 && view.sawMeetsStone();
+      const est = on ? estimateFace(s.times, maker.heldId === s.id, trusted(), maker.booted) : null;
+      const next = !on ? (drawing ? "drawing" : "") : `${est === null ? "" : briefly(est)}`;
+      if (next === state && full.hidden === !on) return;
+      state = next;
+      full.hidden = !on;
+      if (!drawing) {
+        note.hidden = !on;
+        note.textContent = on ? `Takes ${est === null ? "from a few seconds to a few minutes" : briefly(est)}` : "";
+      }
+    };
+    const trusted = (): boolean => Boolean(s.recipe_json) && generatorOf(s.id) !== "" && generatorOf(s.id) === generatorNow;
+    let generatorNow = "";
+    void maker.generatorId().then((g) => (generatorNow = g)).catch(() => {});
+    const prev = view.onframe;
+    view.onframe = (v) => {
+      prev?.(v);
+      refresh();
+    };
+    full.addEventListener("click", async () => {
+      if (maker.busy) {
+        toast("The stone maker is busy with another stone. Try again when it is done.");
+        return;
+      }
+      const at = view.cutMm;
+      const est = estimateFace(s.times, maker.heldId === s.id, trusted(), maker.booted);
+      drawing = building = true;
+      full.hidden = true;
+      note.hidden = false;
+      note.innerHTML = `<span id="f3">Drawing a full preview…</span> <button class="btn quiet" id="stopface">Stop</button>`;
+      $("#stopface", el)!.addEventListener("click", () => maker.cancel());
+      const t0 = performance.now();
+      const eta = new EtaSmoother();
+      let text = "Drawing a full preview";
+      const tick = (): void => {
+        const f3 = $("#f3", el);
+        if (!f3) return;
+        // a wait of over 10-15 s shows the time left (owner's rule); a short one, the seconds so far
+        const left = est !== null && est > 10 ? timeLeft(eta.current(performance.now())) : "";
+        f3.textContent = `${text}… · ${duration((performance.now() - t0) / 1000)}${left ? ` · ${left}` : ""}`;
+      };
+      ticker = window.setInterval(tick, 500);
+      try {
+        const { face, seconds } = await maker.face(address, at, s.recipe_json, trusted(), (p) => {
+          text = p.boot !== "ready" ? (p.boot ? BOOT_LABELS[p.boot] : "Starting the stone maker") : friendly(p.label || "Drawing a full preview");
+          if (p.boot === "ready") eta.update(p.eta, performance.now());
+          tick();
+        });
+        if (debug()) {
+          const h = async (t: string | null): Promise<string> =>
+            [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t ?? "")))].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 16);
+          const heap = Math.round((maker.wasmBytes.at(-1) ?? 0) / 2 ** 20);
+          // px: the decoded pixels' hashes, to compare with the native tool's (the PNG bytes
+          // themselves differ between Pyodide's and the desktop's encoder)
+          console.info(`face ${s.id} ${JSON.stringify({ at, s: +seconds.toFixed(1), est, held: face.held, times: face.times, box: face.box, heap_mb: heap, png: await h(face.png), masks: await h(face.masks), cutout: await h(face.cutout), px: await pixelHash(face.png), mpx: await pixelHash(face.masks) })}`);
+        }
+        if (!el.isConnected) return;
+        if (!face.box) toast("The saw misses the stone there");
+        else {
+          const [look, polish] = await Promise.all([loadImg(pngUrl(face.png)), loadImg(pngUrl(face.masks))]);
+          view.addFace({ atMm: at, look, lit: null, polish });
+          rail.marks(view.facesAt());
+        }
+      } catch (e) {
+        if (!el.isConnected) return;
+        if (e instanceof Cancelled) {
+          /* stopped: the button comes back */
+        } else if (/NOT_THIS_STONE/.test(String((e as Error)?.message))) toast("Nodule has changed since this stone was drawn, so its number now grows a different stone");
+        else {
+          console.warn(e);
+          toast("The full preview could not be drawn");
+        }
+      } finally {
+        drawing = building = false;
+        clearInterval(ticker);
+        note.textContent = "";
+        state = "?";
+        refresh();
+      }
+    });
+    if (debug()) (globalThis as { noduleSaw?: (mm: number) => void }).noduleSaw = (mm) => rail.set(mm);
+  };
 
   const show = (vol: Volume): void => {
     shown = vol;
-    d3.innerHTML = `<button class="btn" id="openit" hidden>Close the stone</button><button class="btn" id="cutit">See it in 3D <span class="arrow">→</span></button>`;
+    d3.innerHTML = `<button class="btn" id="fullhere" hidden>Draw a full preview here</button><span class="eyebrow" id="fullnote" style="color:var(--ash-2)" hidden></span><button class="btn" id="openit" hidden>Close the stone</button><button class="btn" id="cutit">See it in 3D <span class="arrow">→</span></button>`;
     const cutit = $<HTMLButtonElement>("#cutit", el)!;
     const openit = $<HTMLButtonElement>("#openit", el)!;
     cutit.addEventListener("click", () => {
@@ -193,8 +294,10 @@ function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
         }
         $(".stage-rail", el)!.hidden = false;
         sv.openTarget = 1;
-        bindRail(el, sv);
+        const rail = bindRail(el, sv);
         watchNote(sv, $("#facenote", el), true);
+        bindFull(sv, rail, vol);
+        maker.stay((staying = true));
         openit.addEventListener("click", () => {
           if (!sv) return;
           sv.openTarget = sv.openTarget > 0.5 ? 0 : 1;
@@ -284,7 +387,7 @@ function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
         console.info(`3d ${s.id} ${JSON.stringify({ s: +v.seconds.toFixed(1), dims: v.meta.dims, est, heap_mb: heap, rgba: await h(v.rgba), t: await h(v.t) })}`);
       }
       if (!el.isConnected) return;
-      hold(v);
+      hold(v, await maker.generatorId().catch(() => ""));
       const vol = asVolume(v);
       if (await drawer.get(s.id)) await storeVolume(s.id, vol);
       show(vol);
@@ -310,6 +413,51 @@ function bind3d(el: HTMLElement, s: MadeStone): () => Volume | null {
     else offer();
   });
   return () => shown;
+}
+
+/** ?debug: the hash of a base64 PNG's decoded pixels (RGBA bytes, row by row). */
+async function pixelHash(b64: string): Promise<string> {
+  const im = await loadImg(pngUrl(b64));
+  const cv = document.createElement("canvas");
+  cv.width = im.naturalWidth;
+  cv.height = im.naturalHeight;
+  const cx = cv.getContext("2d", { willReadFrequently: true })!;
+  cx.drawImage(im, 0, 0);
+  const px = cx.getImageData(0, 0, cv.width, cv.height).data;
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", px as BufferSource))].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 16);
+}
+
+const loadImg = (src: string): Promise<HTMLImageElement> =>
+  new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = rej;
+    im.src = src;
+  });
+
+/** A drawn stone's own preview as the face picture of the recipe's cut: its whole picture,
+ * and its masks set back into that frame (they are kept cropped to the cut-out: the stone's
+ * box with 4 pixels round it, as app_stone._cut_out crops). Null if a picture fails. */
+async function ownFace(s: MadeStone): Promise<SawFace | null> {
+  try {
+    const look = await loadImg(pngUrl(s.png));
+    let polish: HTMLImageElement | null = null;
+    if (s.polish && s.box) {
+      const cropped = await loadImg(pngUrl(s.polish));
+      const cv = document.createElement("canvas");
+      cv.width = look.naturalWidth;
+      cv.height = look.naturalHeight;
+      const cx = cv.getContext("2d")!;
+      cx.fillStyle = "#000";
+      cx.fillRect(0, 0, cv.width, cv.height);
+      cx.drawImage(cropped, Math.max(0, s.box[0] - 4), Math.max(0, s.box[1] - 4));
+      polish = await loadImg(cv.toDataURL("image/png"));
+    }
+    return { atMm: 0, look, lit: null, polish };
+  } catch (e) {
+    console.warn(e);
+    return null;
+  }
 }
 
 /** Keep a held 3D view with its kept stone; a full device is said in plain words. */

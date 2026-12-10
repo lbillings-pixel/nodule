@@ -1,7 +1,8 @@
 # 26. More 3D before publishing: a 3D view for drawn stones, a full preview at any cut, the thunder egg's rock
 
 - Status: **accepted** (owner, 2026-12-09: "go with Claude's recommendations", with one
-  exception, s.6). Part A built 2026-12-09 (8be054e and after); B, C, D to come.
+  exception, s.6). Part A built 2026-12-09 (8be054e and after); B built 2026-12-09 (s.3; the
+  owner's look at its sheets pending); C, D to come.
 - Date: 2026-12-09
 - Builds on: [ADR 0024](0024-feature-freeze-and-the-app.md) (the app; s.7 the prototype's 3D
   cut view, s.9 making stones in the browser, s.11 phones and memory, s.12 the release audit,
@@ -106,16 +107,79 @@ maker (ADR 0024 s.11), so they have no 3D view either.
 - **The cut face.** The volume's own stand-in colours at 192 voxels across, in place of the
   cabinet's rendered faces. Whether this looks too coarse beside the 512-pixel preview is
   shown to the owner first; if it does, the stone's own preview and polish mask can serve as
-  the recipe's face (offered, not built).
+  the recipe's face (built with part B, s.3; the owner's look pending).
 
-## 3. Part B: a full preview at the saw's position (planned, not built)
+## 3. Part B: a full preview at the saw's position (built 2026-12-09; the owner's look at the sheets pending)
 
-The worker cuts one 512-pixel preview face at the saw's plane, with its polish masks, as
-the stone maker does for the recipe's own cut. It needs the built stone: the maker is kept
-alive while a 3D page is open (its 60-second idle end waits), else the stone is rebuilt
-with time left. Loading the stored recipe_json, to skip the recipe draw (10-11 s for
-agates), is tried. Faces off the recipe's cut are shown to the owner on a sheet before the
-button is offered.
+In the 3D view of a drawn stone, with the saw off any cut that already has a full picture,
+a button offers **"Draw a full preview here"**. The worker cuts one 512-pixel quick preview
+at the saw's plane, with its polish masks; the 3D view lays it on that cut, and the rail
+marks the cut with a pip (a click on a pip moves the saw back onto it).
+
+- **One face function.** `app_stone._face(spec, rec, offset_mm)` draws the stone's own
+  face (offset 0) and a face at the saw (the recipe's cut moved `offset_mm` along its
+  normal, `nodule.volume3d.saw_plane`). The stone maker's `make` now calls it, so the two
+  cannot drift apart. Moving `make` onto it changed no byte (the cut-out's hash of six
+  stones, before and after: a102-01, -10, -02, a103-05, t0-05, f0-05).
+- **The saw's millimetres are the offset.** The rail's 0 is the recipe's own cut (the
+  volume's slice `cut_index`), and +1 mm is 1 mm along the cut's normal. Tested
+  (tests/test_volume3d.py, on the irregular t0-05): a face at slice i's offset agrees with
+  that slice of the volume on 99.8 % of its voxels; negative controls: the mirrored offset
+  (a wrong sign) 83 %, the picture upside down 87 %.
+- **Where the picture lies on the volume.** A window parallel to the slices is the same at
+  every offset, so one map (`volume3d.window_map`, the code the desktop tool's face map
+  already used) serves all of a stone's faces. The volume's meta now carries it
+  (`face_map`); stored volumes are format 2 (format 1 volumes, built only on this PC
+  before any publish, are built again on request).
+- **The stone's own preview is the full preview of the recipe's cut.** With the same
+  mechanism the 3D view shows the stone's own 512-pixel preview and its polish masks while
+  the saw stands on the recipe's cut (the question left open in s.2, "The cut face"), in
+  place of the volume's 192-voxel colours. A face picture fades out over a voxel and a half
+  off its cut; a drawn stone's faces have no backlit twin (the volume's glow stays).
+- **The grown stone is held.** The worker keeps the last stone it grew (one at most,
+  dropped before the next is grown), so a face is cut in about the stone's own face time,
+  and a 3D view of a stone still held would skip the recipe and the growth (today the
+  workbench ends the maker when it is left, as the owner chose on 2026-12-07, so the
+  stone's page starts a new one: keeping it for its usual minute is offered, not built). While a
+  drawn stone's 3D view is open the idle maker waits 10 minutes (effective) in place of
+  one before it ends (it holds about 0.5 GB meanwhile); then, or on a later visit, the
+  stone is grown again first, with the time left shown.
+- **The kept recipe is read, not drawn again,** when the stone is grown again for a face
+  and the volume was drawn by the generator now running (its name is stored with the
+  volume): this skips the recipe draw. The recipe read must write back as the same JSON,
+  else the stone is refused as "Nodule has changed". Verified natively on a102-01, -10 and
+  -02: the face from a stone grown again this way is the held stone's, byte for byte.
+  A limit: a recipe altered on the visitor's own device into another valid recipe would
+  be grown as it stands (it changes only what that visitor sees).
+- **The forecast** on the button comes from the stone's own times: its face (with the
+  sheen) if the maker holds the stone; else the growth too, the recipe unless it is read,
+  and 6 s if the maker must start. Waits forecast over 10 s show the time left (the
+  tracker's), shorter ones the seconds so far; a Stop button ends the maker.
+- **Where the saw misses the stone** (the rail runs a little past some stones' ends) the
+  button is not offered; the worker also answers such a cut plainly (no box).
+- **Measured in the browser** (headless Chrome with the graphics card, this PC, one run
+  each, 2026-12-09; the stone drawn, its 3D view built, two faces from the held stone,
+  the stone kept, the page loaded again, one face from the kept stone):
+
+  | stone | face, stone held | forecast | face, new visit (grown again) | forecast | worker heap |
+  |---|---|---|---|---|---|
+  | a102-01 pebble | 0.5-0.6 s | "a few seconds" | 6.2 s | "a few seconds" (6.8 s) | 464 MB |
+  | a102-10 moss | 0.7-0.8 s | "a few seconds" | 37.5 s | "about 30 seconds" (28.7 s) | 557 MB |
+  | a102-02 hollow | 4.8-5.0 s | "about 10 seconds" (12.2 s) | 25.5 s | "about 30 seconds" (25.1 s) | 557 MB |
+
+  The moss stone's growth took 31.7 s on the new visit against 22 s when first drawn (one
+  run; the 3D view was on screen meanwhile), so that forecast ran a quarter low (the
+  hollow stone's held face, forecast from its first, slower face, ran high); the time
+  left was shown. Verified: the faces' pixels in the browser are the desktop's (SHA-256 of
+  the decoded picture and of its masks, both saw positions of each stone; the PNG files
+  themselves differ between the two encoders), and the kept-stone route gives the held
+  route's PNG bytes in the browser.
+- **The sheets** (runs/part-b-2026-12-09/sheet-1.png, sheet-2.png; ten stones, the saw at
+  80 % and 45 % of the way to each end, drawn by the app's own code): the owner judges
+  whether faces off the recipe's cut look right before the app is published. Seen on them
+  (plausible as geometry; nothing here is evidence of how a stone forms): lobes part into
+  separate discs near a stone's end; a hollow closes; dendrites steered to the recipe's
+  cut are all but absent off it; wall crystals cut near the end show as rings.
 
 ## 4. Part C: publishing
 
@@ -142,4 +206,6 @@ old links exact, the generator's version can be stamped in the link (offered, no
 - A drawn stone's page grows a button and a wait of up to minutes; kept stones with 3D
   views take 2.4-5.5 MB each on the device.
 - The browser and the desktop tool share one slicer; a change to it changes both.
-- The publish waits for B.
+- The publish waits for B, and for the owner's look at B's sheets.
+- With a drawn stone's 3D view open, an idle stone maker holds its memory (about 0.5 GB)
+  for up to 10 minutes in place of one.

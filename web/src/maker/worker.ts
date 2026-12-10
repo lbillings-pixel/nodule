@@ -25,7 +25,7 @@ interface Pyodide {
   loadPackage(names: string[], opts?: { messageCallback?: (m: string) => void }): Promise<void>;
   unpackArchive(buf: ArrayBuffer, format: string, opts: { extractDir: string }): void;
   runPython(code: string): unknown;
-  pyimport(name: string): { make: PyProxy; volume_begin: PyProxy; volume_finish: PyProxy };
+  pyimport(name: string): { make: PyProxy; volume_begin: PyProxy; volume_finish: PyProxy; face_at: PyProxy };
 }
 
 /** A numpy array's bytes, copied out of Python's memory into a buffer of their own
@@ -166,6 +166,21 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
         { type: "volume-done", job: m.job, meta, rgba, t: tr, seconds: (performance.now() - t) / 1000, wasmBytes: wasmBytes(py) } satisfies FromWorker,
         [rgba, tr],
       );
+    } catch (err) {
+      failed(m.job, err);
+    }
+    return;
+  }
+  if (m.type === "face") {
+    try {
+      if (!ready) throw new Error("worker not booted");
+      const py = await ready;
+      const t = performance.now();
+      const faceAt = py.pyimport("app_stone").face_at;
+      const { family, sheet, index } = m.address;
+      const json = String(faceAt(family, sheet, index, m.offsetMm, send(m.job), m.recipe ?? null, Boolean(m.trust)));
+      faceAt.destroy();
+      post({ type: "face-done", job: m.job, face: JSON.parse(json), seconds: (performance.now() - t) / 1000, wasmBytes: wasmBytes(py) });
     } catch (err) {
       failed(m.job, err);
     }

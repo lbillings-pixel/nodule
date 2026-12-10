@@ -18,7 +18,8 @@ function faceNote(sv: StoneView, drawn: boolean): string {
   if (sv.open < 0.03) return `Whole stone · ${outside}`;
   const real = sv.faceMix > 0.98;
   // a stone drawn in the browser has no render: its faces are always the quick preview's colors
-  const parts = [drawn ? "Faces: quick-preview colors" : real ? "Faces: the physical render of this cut" : "Faces: stand-in colors, off the rendered cut"];
+  // (the stone's own preview, or a full preview drawn at the saw; elsewhere the 3D view's coarser colors)
+  const parts = [drawn ? (real ? "Faces: the full preview of this cut" : "Faces: quick 3D colors, coarser than a full preview") : real ? "Faces: the physical render of this cut" : "Faces: stand-in colors, off the rendered cut"];
   if (!real && sv.light > 0.5) parts.push("glow approximated");
   parts.push(outside);
   return parts.join(" · ");

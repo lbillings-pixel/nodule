@@ -25,6 +25,25 @@ export interface VolumeMetaOut {
   voxel_mm: number;
   cut_index: number;
   summary: string;
+  /** where a quick-preview face (512 pixels, the stone's own or one at the saw) lies on
+   * the volume: volume (x, y) to picture (u, v up) */
+  face_map: [number, number, number, number];
+}
+
+/** A full quick preview at the saw (ADR 0026 s.3): the face `offset_mm` along the recipe
+ * cut's normal from the recipe's own cut, drawn as the stone's own face is. */
+export interface SawFaceOut {
+  id: string;
+  offset_mm: number;
+  held: boolean; // cut from the stone the worker still held (no growing again)
+  png: string; // base64 PNG: the whole picture, no sheen
+  masks: string; // base64 grey PNG, the same frame: 255 polished, 128 matte
+  cutout: string | null; // base64 PNG cropped to the stone, with the sheen
+  box: [number, number, number, number] | null; // null: the saw misses the stone there
+  mm_per_px: number;
+  w_mm: number;
+  h_mm: number;
+  times: Record<string, number>;
 }
 
 export type ToWorker =
@@ -33,7 +52,10 @@ export type ToWorker =
   /** a 3D volume, step 1: grow the stone, cut a few slices, send a forecast */
   | { type: "volume"; job: number; address: StoneAddress; recipe?: string }
   /** step 2: cut the rest (sent after the forecast, if the visitor goes on) */
-  | { type: "volume-go"; job: number };
+  | { type: "volume-go"; job: number }
+  /** a full preview at the saw: `recipe` the kept stone's recipe JSON; `trust`: take the
+   * recipe from it in place of drawing it (only when this generator drew it) */
+  | { type: "face"; job: number; address: StoneAddress; offsetMm: number; recipe?: string; trust?: boolean };
 
 export type FromWorker =
   | {
@@ -52,6 +74,7 @@ export type FromWorker =
   /** a volume's step 1 is done: how long the rest will take, from the slices cut so far */
   | { type: "forecast"; job: number; slices: number; perSliceS: number; forecastS: number; seconds: number }
   | { type: "volume-done"; job: number; meta: VolumeMetaOut; rgba: ArrayBuffer; t: ArrayBuffer; seconds: number; wasmBytes?: number }
+  | { type: "face-done"; job: number; face: SawFaceOut; seconds: number; wasmBytes?: number }
   | { type: "error"; job: number | null; message: string }
   /** the worker is still starting (a package arrived): resets the app's stall watch */
   | { type: "alive" };

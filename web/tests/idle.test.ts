@@ -84,4 +84,42 @@ describe("the idle stone maker", () => {
     await m.warm();
     expect(FakeWorker.all.length).toBe(2);
   });
+
+  it("waits longer while a drawn stone's 3D view is open, and holds that stone (ADR 0026 s.3)", async () => {
+    const m = await fresh();
+    m.stay(true);
+    const face = m.face({ family: "a", sheet: 102, index: 0 }, 3.5, "{}", true, () => {});
+    await vi.waitFor(() => expect(FakeWorker.all.length).toBe(1));
+    const w = FakeWorker.all[0]!;
+    w.say({ type: "stage", stage: "ready", seconds: 1 });
+    const sent = w.sent.find((s) => s.type === "face") as unknown as { job: number; offsetMm: number; trust: boolean };
+    expect(sent.offsetMm).toBe(3.5);
+    expect(sent.trust).toBe(true);
+    expect(m.heldId).toBeNull();
+    w.say({ type: "face-done", job: sent.job, face: { id: "a102-01", box: [0, 0, 1, 1] }, seconds: 4 });
+    expect((await face).face.id).toBe("a102-01");
+    expect(m.heldId).toBe("a102-01");
+    // past the usual minute the maker is still there...
+    vi.advanceTimersByTime(m.idleMs + 1);
+    expect(w.terminated).toBe(false);
+    // ...the 3D view closed: the usual minute again, and the held stone goes with the maker
+    m.stay(false);
+    vi.advanceTimersByTime(m.idleMs - 1);
+    expect(w.terminated).toBe(false);
+    vi.advanceTimersByTime(2);
+    expect(w.terminated).toBe(true);
+    expect(m.heldId).toBeNull();
+  });
+
+  it("ends in the end even with a 3D view left open", async () => {
+    const m = await fresh();
+    m.stay(true);
+    await m.warm();
+    const w = FakeWorker.all[0]!;
+    w.say({ type: "stage", stage: "ready", seconds: 1 });
+    vi.advanceTimersByTime(m.stayMs - 1);
+    expect(w.terminated).toBe(false);
+    vi.advanceTimersByTime(2);
+    expect(w.terminated).toBe(true);
+  });
 });

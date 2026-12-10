@@ -105,6 +105,12 @@
   box-shadow: 0 0 12px var(--lamp), 0 0 2px var(--lamp); cursor: ns-resize;
 }
 .rail .blade::before { content: ""; position: absolute; inset: -12px -6px; }
+/* a cut that has a full picture: a small lamp-colored pip on the track; a click moves the saw there */
+.rail .drawn {
+  position: absolute; right: 16px; width: 9px; height: 9px; margin-top: -4.5px; padding: 0; border-radius: 50%;
+  border: 1px solid var(--lamp); background: var(--room, #0b0a09); cursor: pointer;
+}
+.rail .drawn:hover, .rail .drawn:focus-visible { background: var(--lamp); outline: none; }
 .rail .readout { position: absolute; right: 40px; transform: translateY(-50%); white-space: nowrap; color: var(--lamp); font-size: 11px; }
 .rail .cap { position: absolute; right: 0; color: var(--ash); }
 .rail .cap.top { top: -26px; }

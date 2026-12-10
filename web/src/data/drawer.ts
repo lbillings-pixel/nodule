@@ -43,9 +43,9 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
 /** A stored 3D volume: its voxels gzipped, with the generator that drew them. */
 export interface StoredVolume {
   id: string;
-  format: 1;
+  format: 2;
   generator: string; // the generator bundle's name (it carries the source's hash)
-  meta: { id: string; dims: [number, number, number]; voxel_mm: number; cut_index: number; summary: string };
+  meta: { id: string; dims: [number, number, number]; voxel_mm: number; cut_index: number; summary: string; face_map: [number, number, number, number] };
   rgba: Blob; // gzip
   t: Blob; // gzip
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EtaSmoother, estimate3d, friendly, roughly } from "../src/maker/progress";
+import { EtaSmoother, MAKER_START_S, briefly, estimate3d, estimateFace, friendly, roughly } from "../src/maker/progress";
 
 describe("stage names", () => {
   it("say what is happening in plain words", () => {
@@ -78,6 +78,25 @@ describe("a drawn stone's 3D view", () => {
     expect(roughly(20)).toBe("under a minute");
     expect(roughly(70)).toBe("about a minute");
     expect(roughly(250)).toBe("about 4 minutes");
+  });
+  it("forecasts a full preview at the saw from the stone's own times", () => {
+    const times = { recipe_s: 10, build_s: 30, face_s: 4, sheen_s: 0.5 };
+    // held: the face alone
+    expect(estimateFace(times, true, false, true)).toBeCloseTo(4.5);
+    // not held: the growth first; the recipe too unless the kept one is read; the start if ended
+    expect(estimateFace(times, false, true, true)).toBeCloseTo(34.5);
+    expect(estimateFace(times, false, false, true)).toBeCloseTo(44.5);
+    expect(estimateFace(times, false, false, false)).toBeCloseTo(44.5 + MAKER_START_S);
+    // negative controls: no times, no forecast (a held stone needs only its face's time)
+    expect(estimateFace(undefined, true, false, true)).toBeNull();
+    expect(estimateFace({ face_s: 4 }, false, true, true)).toBeNull();
+    expect(estimateFace({ face_s: 4 }, true, true, true)).toBeCloseTo(4);
+  });
+  it("says short waits loosely", () => {
+    expect(briefly(3)).toBe("a few seconds");
+    expect(briefly(9)).toBe("about 10 seconds");
+    expect(briefly(34)).toBe("about 30 seconds");
+    expect(briefly(70)).toBe("about a minute");
   });
   it("names its new stages", () => {
     expect(friendly("Cutting it into slices")).toBe("Cutting it into slices");

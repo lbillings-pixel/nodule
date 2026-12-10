@@ -212,6 +212,81 @@ def test_specks_are_fixed_in_world_coordinates() -> None:
     assert shares[0] == pytest.approx(shares[1], abs=0.003)
 
 
+GrainCase = tuple[np.ndarray, float, int, float, float, float, list[rind_mod.Shape] | None]
+
+
+def _grains_reference(
+    points: np.ndarray,
+    cell: float,
+    key: int,
+    p: float,
+    r0: float,
+    r1: float,
+    shapes: list[tuple[float, tuple[float, float, float], float]] | None = None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """`grains` as it was before ADR 0027 s.5: every point tests all 27 nearby cells."""
+    q = points / cell
+    base = np.floor(q).astype(np.int64)
+    hit = np.zeros(len(q), bool)
+    rel = np.full(len(q), np.inf)
+    ids = np.zeros(len(q), np.uint64)
+    table = shapes or [(1.0, (1.0, 1.0, 1.0), 2.0)]
+    cum = np.cumsum(np.array([s for s, _, _ in table], dtype=np.float64))
+    axes = np.array([a for _, a, _ in table], dtype=np.float64)
+    pns = np.array([pn for _, _, pn in table], dtype=np.float64)
+    for off in np.stack(np.meshgrid([-1, 0, 1], [-1, 0, 1], [-1, 0, 1]), -1).reshape(-1, 3):
+        c = base + off
+        h = rind_mod.hash3(c, key)
+        present = rind_mod.unit(h, 1) < p
+        centre = (c + 0.15 + 0.7 * np.stack([rind_mod.unit(h, s) for s in (2, 3, 4)], 1)) * cell
+        r = r0 + (r1 - r0) * rind_mod.unit(h, 5)
+        if shapes:
+            pick = rind_mod.unit(h, 9) * float(cum[-1])
+            kind = np.minimum(np.searchsorted(cum, pick, side="right"), len(cum) - 1)
+            loc = np.abs(np.einsum("nij,nj->ni", rind_mod._frame(h), points - centre))  # pyright: ignore[reportPrivateUsage]
+            loc = loc / (r[:, None] * axes[kind])
+            pn = pns[kind]
+            d = np.power(np.sum(np.power(loc, pn[:, None]), 1), 1 / pn)
+        else:
+            d = np.linalg.norm(points - centre, axis=1) / r
+        better = present & (d < 1) & (d < rel)
+        hit |= better
+        rel = np.where(better, d, rel)
+        ids = np.where(better, h, ids)
+    return hit, rel, ids
+
+
+def test_fast_grains_equal_the_per_point_form(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ADR 0027 s.5: the faster `grains` gives the same hit, rel and ids as the per-point
+    form on a tilted cut face, on scattered 3D points and on the volcanic holes. Negative
+    control: a bounding sphere half as wide skips grain edges and must differ."""
+    ax = np.arange(-15.0, 15.0, 0.06)
+    ss, tt = np.meshgrid(ax, ax)
+    u, v = np.array([0.8, 0.6, 0.0]), np.array([-0.36, 0.48, 0.8])
+    face = np.array([3.3, -7.1, 12.7]) + ss.reshape(-1, 1) * u + tt.reshape(-1, 1) * v
+    cloud = np.random.default_rng(5).uniform(-30, 30, (60_000, 3))
+    key = rind_mod.HOST_KEY * 7919 + 7
+    cell, p, r0, r1 = RHYOLITE_GRAINS
+    hc, hp, hr0, hr1 = rind_mod.HOLES
+    cases: list[GrainCase] = [
+        (face, cell, key + 1, p, r0, r1, RHYOLITE_SHAPES),
+        (cloud, cell, key + 1, p, r0, r1, RHYOLITE_SHAPES),
+        (cloud, hc, key + 2, hp, hr0, hr1, None),
+    ]
+
+    def same(a: tuple[np.ndarray, ...], b: tuple[np.ndarray, ...]) -> bool:
+        return all(np.array_equal(x, y) for x, y in zip(a, b, strict=True))
+
+    for c in cases:
+        ref = _grains_reference(*c)
+        assert ref[0].sum() > 100
+        assert same(grains(*c), ref)
+    assert grains(np.zeros((0, 3)), cell, 1, p, r0, r1, RHYOLITE_SHAPES)[0].shape == (0,)
+    monkeypatch.setattr(rind_mod, "_GRAIN_BOUND", 0.5)
+    for c in cases:
+        assert not same(grains(*c), _grains_reference(*c))
+
+
 def test_sheet_picture_pads_round_the_cut_and_keeps_the_agate(sheets: list[StoneRecipe]) -> None:
     rec = next(r for r in sheets if r.outline == "pebble" and r.rind is not None)
     specimen, _ = build(rec)

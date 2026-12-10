@@ -239,6 +239,7 @@ def _frame(h: NDArray[np.uint64]) -> FloatArray:
 
 
 Shape = tuple[float, tuple[float, float, float], float]  # share, half-axes, p-norm
+_GRAIN_BOUND = 1.0  # the bounding sphere's scale in `grains` (exact at 1)
 
 
 def grains(
@@ -254,39 +255,66 @@ def grains(
     chance p), centre jittered, size U(r0, r1). Without `shapes`, balls; with them,
     each grain draws a kind (share, half-axes as multiples of its size, p-norm: 2
     round, 6 blocky) and a random orientation. Returns (hit, rel, id): rel < 1 inside
-    (1 at the grain's edge), id the grain's hash."""
+    (1 at the grain's edge), id the grain's hash.
+    Speed (ADR 0027 s.5): each cell's grain is drawn once, not once per point, and the
+    exact shape test runs only on points within the grain's bounding sphere (a p-norm
+    >= 1 below 1 needs |loc_j| < r a_j on every axis, so |point - centre| < r |a|).
+    The result is byte-equal to the per-point form kept in tests/test_rind.py."""
     reach = r1 * (max(max(a) * 3 ** (1 / pn) for _, a, pn in shapes) if shapes else 1.0)
     if reach >= cell:
         raise ValueError("a grain must not reach two cells away")
-    q = points / cell
-    base = np.floor(q).astype(np.int64)
-    hit = np.zeros(len(q), bool)
-    rel = np.full(len(q), np.inf)
-    ids = np.zeros(len(q), np.uint64)
+    base = np.floor(points / cell).astype(np.int64)
+    hit = np.zeros(len(points), bool)
+    rel = np.full(len(points), np.inf)
+    ids = np.zeros(len(points), np.uint64)
+    if not len(points):
+        return hit, rel, ids
+    ubase, inv = np.unique(base, axis=0, return_inverse=True)
+    inv = inv.reshape(-1)
     table = shapes or [(1.0, (1.0, 1.0, 1.0), 2.0)]
     cum = np.cumsum(np.array([s for s, _, _ in table], dtype=np.float64))
     axes = np.array([a for _, a, _ in table], dtype=np.float64)
     pns = np.array([pn for _, _, pn in table], dtype=np.float64)
+    # bounding sphere per kind (x size); _GRAIN_BOUND < 1 only in the test's control
+    span = _GRAIN_BOUND * np.linalg.norm(axes, axis=1) * (1 + 1e-9)
+    # the same cell order as the per-point form: a tie keeps the first grain
     for off in np.stack(np.meshgrid([-1, 0, 1], [-1, 0, 1], [-1, 0, 1]), -1).reshape(-1, 3):
-        c = base + off
+        c = ubase + off
         h = hash3(c, key)
         present = unit(h, 1) < p
         centre = (c + 0.15 + 0.7 * np.stack([unit(h, s) for s in (2, 3, 4)], 1)) * cell
         r = r0 + (r1 - r0) * unit(h, 5)
-        d: FloatArray
+        kind = np.zeros(len(c), np.int64)
         if shapes:
             pick = unit(h, 9) * float(cum[-1])
             kind = np.minimum(np.searchsorted(cum, pick, side="right"), len(cum) - 1)
-            loc: FloatArray = np.abs(np.einsum("nij,nj->ni", _frame(h), points - centre))
-            loc = loc / (r[:, None] * axes[kind])
-            pn: FloatArray = pns[kind]
+            lim = r * span[kind]
+        else:
+            lim = r * _GRAIN_BOUND * (1 + 1e-9)
+        diff = points - centre[inv]
+        near = present[inv] & (np.einsum("ij,ij->i", diff, diff) < (lim * lim)[inv])
+        idx = np.flatnonzero(near)
+        if not len(idx):
+            continue
+        cid = inv[idx]
+        d: FloatArray
+        if shapes:
+            kk = kind[cid]
+            loc: FloatArray = np.abs(
+                np.einsum("nij,nj->ni", _frame(h[cid]), points[idx] - centre[cid])
+            )
+            loc = loc / (r[cid][:, None] * axes[kk])
+            pn: FloatArray = pns[kk]
             d = np.power(np.sum(np.power(loc, pn[:, None]), 1), 1 / pn)
         else:
-            d = np.asarray(np.linalg.norm(points - centre, axis=1) / r, dtype=np.float64)
-        better = present & (d < 1) & (d < rel)
-        hit |= better
-        rel = np.where(better, d, rel)
-        ids = np.where(better, h, ids)
+            d = np.asarray(
+                np.linalg.norm(points[idx] - centre[cid], axis=1) / r[cid], dtype=np.float64
+            )
+        better = (d < 1) & (d < rel[idx])
+        b = idx[better]
+        hit[b] = True
+        rel[b] = d[better]
+        ids[b] = h[cid][better]
     return hit, rel, ids
 
 

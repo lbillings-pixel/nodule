@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "f0-02",
+ "dims": [
+  187,
+  159,
+  191
+ ],
+ "voxel_mm": 0.28730742540409715,
+ "cut_index": 106,
+ "summary": "vesicle, solid, red brecciated jasper, unbanded 0.01, angular pieces 6 mm, grey cement",
+ "seconds": 14.4,
+ "face_map": [
+  0.7295568039950449,
+  0.135221598002504,
+  0.9428368121442624,
+  0.02858159392789526
+ ]
+}

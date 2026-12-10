@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a102-08",
+ "dims": [
+  181,
+  147,
+  209
+ ],
+ "voxel_mm": 0.23297017646689241,
+ "cut_index": 81,
+ "summary": "vesicle, quartz-filled 0.24, carnelian, milk 0.06, 6 cracks, brown-green rind 0.6 mm, bands 0.86 mm",
+ "seconds": 23.5,
+ "face_map": [
+  0.6523933102652825,
+  0.24949538638985003,
+  0.7373595505617978,
+  0.12630417335473515
+ ]
+}

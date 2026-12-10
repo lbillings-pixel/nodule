@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a102-05",
+ "dims": [
+  195,
+  159,
+  178
+ ],
+ "voxel_mm": 0.23629272412902325,
+ "cut_index": 91,
+ "summary": "vesicle, solid, iron, crenulated, rough 0.17 mm, yellow-ochre rind 0.6 mm, bands 0.48 mm",
+ "seconds": 35.5,
+ "face_map": [
+  0.9275114155251142,
+  0.03624429223744296,
+  0.7924641148325358,
+  0.10376794258373212
+ ]
+}

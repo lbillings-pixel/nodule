@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "t0-02",
+ "dims": [
+  187,
+  159,
+  191
+ ],
+ "voxel_mm": 0.23720497924921738,
+ "cut_index": 106,
+ "summary": "vesicle, solid, red carnelian, unbanded 0.02",
+ "seconds": 13.1,
+ "face_map": [
+  0.7295568039950073,
+  0.13522159800249714,
+  0.942836812144214,
+  0.02858159392789378
+ ]
+}

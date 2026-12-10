@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a102-03",
+ "dims": [
+  181,
+  163,
+  199
+ ],
+ "voxel_mm": 0.2579518687041968,
+ "cut_index": 95,
+ "summary": "vesicle, solid, neutral, floor 0.32, full wobble, mottle, dust lines+specks, white fine needles 0.8 mm, echo rind 0.6 mm, bands 0.82 mm",
+ "seconds": 124.8,
+ "face_map": [
+  0.6662249705535925,
+  0.16688751472320382,
+  0.7457906295754027,
+  0.12710468521229865
+ ]
+}

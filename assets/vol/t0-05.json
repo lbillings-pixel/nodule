@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "t0-05",
+ "dims": [
+  206,
+  156,
+  177
+ ],
+ "voxel_mm": 0.27462370374197026,
+ "cut_index": 99,
+ "summary": "irregular, solid, red-white-grey banded jasper, wall bands, rough 0.16 mm, bands fading (39%), bands 2.97 mm",
+ "seconds": 93.5,
+ "face_map": [
+  0.8854883081155381,
+  0.06800206327372717,
+  0.914634146341458,
+  0.03975140712945565
+ ]
+}

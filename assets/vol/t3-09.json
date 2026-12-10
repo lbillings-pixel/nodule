@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "t3-09",
+ "dims": [
+  189,
+  171,
+  190
+ ],
+ "voxel_mm": 0.06337886498311866,
+ "cut_index": 96,
+ "summary": "pebble, solid, sard carnelian, unbanded 0.02",
+ "seconds": 11.5,
+ "face_map": [
+  0.7970647773279371,
+  0.10146761133603265,
+  0.7290245566166457,
+  0.1354877216916784
+ ]
+}

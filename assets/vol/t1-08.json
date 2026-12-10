@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "t1-08",
+ "dims": [
+  191,
+  167,
+  185
+ ],
+ "voxel_mm": 0.075015448434728,
+ "cut_index": 93,
+ "summary": "pebble, solid, pale yellow carnelian, faint bands, bands 0.16 mm",
+ "seconds": 10.7,
+ "face_map": [
+  0.7622924648786644,
+  0.11885376756066292,
+  0.8270602218700394,
+  0.08646988906497532
+ ]
+}

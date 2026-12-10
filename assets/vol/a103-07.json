@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a103-07",
+ "dims": [
+  172,
+  130,
+  193
+ ],
+ "voxel_mm": 0.24808778563839798,
+ "cut_index": 100,
+ "summary": "vesicle, solid, iron, lobed, rough 0.05 mm, dust lines+specks, hollow fine needles 0.8 mm, green rind 0.9 mm, bands 0.96 mm",
+ "seconds": 120.7,
+ "face_map": [
+  0.7007822685788854,
+  0.09460560625814954,
+  0.6920783645655942,
+  0.1459752981260662
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "t0-07",
+ "dims": [
+  199,
+  163,
+  179
+ ],
+ "voxel_mm": 0.321952066725455,
+ "cut_index": 85,
+ "summary": "vesicle, solid, brown jasper, unbanded 0.05",
+ "seconds": 10.7,
+ "face_map": [
+  0.8721949509115929,
+  0.06390252454417604,
+  0.7524002954209336,
+  0.12379985228950573
+ ]
+}

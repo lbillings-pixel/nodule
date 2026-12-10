@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a103-08",
+ "dims": [
+  182,
+  121,
+  180
+ ],
+ "voxel_mm": 0.2637438007264555,
+ "cut_index": 90,
+ "summary": "vesicle, quartz-lined 0.11, iron, milk 0.93, lobed, dust lines, green rind 0.6 mm, eyes 7 mm, bands 0.35 mm",
+ "seconds": 16.1,
+ "face_map": [
+  0.6762782401902744,
+  0.13770808561237133,
+  0.9067745803357644,
+  0.04661270983213597
+ ]
+}

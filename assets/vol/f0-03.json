@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "f0-03",
+ "dims": [
+  113,
+  153,
+  235
+ ],
+ "voxel_mm": 0.18722678027278838,
+ "cut_index": 110,
+ "summary": "prolate, solid, red puddingstone, unbanded 0.00, rough 0.06 mm, rounded and angular pieces 5 mm, grey cement",
+ "seconds": 77.7,
+ "face_map": [
+  0.41691263282170277,
+  0.2915436835891236,
+  0.8614864864864431,
+  0.0692567567567534
+ ]
+}

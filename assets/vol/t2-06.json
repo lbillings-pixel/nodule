@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "t2-06",
+ "dims": [
+  185,
+  171,
+  199
+ ],
+ "voxel_mm": 0.07892117979022957,
+ "cut_index": 102,
+ "summary": "pebble, solid, deep red carnelian, unbanded 0.05",
+ "seconds": 9.6,
+ "face_map": [
+  0.7780955585464175,
+  0.11095222072678101,
+  0.9424603174602983,
+  0.02876984126984058
+ ]
+}

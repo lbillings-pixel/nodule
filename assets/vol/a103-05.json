@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a103-05",
+ "dims": [
+  213,
+  125,
+  165
+ ],
+ "voxel_mm": 0.17053214032864727,
+ "cut_index": 63,
+ "summary": "vesicle, solid, stained, floor 0.42, crenulated, dust lines+blobs, black-brown sparse plumes, halo 0.8 mm, wrap 0.23, yellow-ochre rind 0.6 mm, bands 0.47 mm",
+ "seconds": 29.7,
+ "face_map": [
+  0.7712920046349832,
+  0.15056488991888545,
+  0.66095600676818,
+  0.16423434856175742
+ ]
+}

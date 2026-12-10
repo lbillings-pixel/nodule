@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a102-12",
+ "dims": [
+  135,
+  136,
+  191
+ ],
+ "voxel_mm": 0.3336533139956231,
+ "cut_index": 91,
+ "summary": "vesicle, quartz-lined 0.34, neutral, milk 0.93, floor 0.35, crenulated, dust lines, black moss C>0.4, sheath 0.8 mm, echo rind 0.7 mm, tube 3.9 mm, bands 0.38 mm",
+ "seconds": 41.8,
+ "face_map": [
+  0.762884267631103,
+  0.1411618444846293,
+  0.7685352622061482,
+  0.09030289330922242
+ ]
+}

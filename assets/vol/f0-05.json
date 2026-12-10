@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "f0-05",
+ "dims": [
+  199,
+  163,
+  181
+ ],
+ "voxel_mm": 0.2689284352191655,
+ "cut_index": 90,
+ "summary": "vesicle, solid, flint puddingstone, unbanded 0.05, rough 0.09 mm, flint pebbles 12 mm, yellowish sandy matrix",
+ "seconds": 59.9,
+ "face_map": [
+  0.7519649334945987,
+  0.12401753325272719,
+  0.7204738330976337,
+  0.13976308345120966
+ ]
+}

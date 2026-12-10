@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "t0-01",
+ "dims": [
+  183,
+  99,
+  107
+ ],
+ "voxel_mm": 0.17941285731036716,
+ "cut_index": 60,
+ "summary": "prolate, solid, grey plain chalcedony, unbanded 0.01",
+ "seconds": 8.5,
+ "face_map": [
+  0.8866279069767394,
+  0.05668604651162757,
+  0.9519230769230718,
+  0.024038461538461384
+ ]
+}

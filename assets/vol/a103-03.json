@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a103-03",
+ "dims": [
+  210,
+  143,
+  211
+ ],
+ "voxel_mm": 0.16574551273582686,
+ "cut_index": 115,
+ "summary": "vesicle, quartz-filled 0.09, neutral, milk 0.72, graded 1.0 mm, lobed, echo rind 0.6 mm, eyes 7 mm, bands 0.48 mm",
+ "seconds": 29.5,
+ "face_map": [
+  0.7675438596491244,
+  0.09612573099415223,
+  0.6620370370370384,
+  0.16898148148148184
+ ]
+}

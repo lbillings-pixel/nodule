@@ -1,0 +1,1046 @@
+[
+ {
+  "id": "a102-01",
+  "name": "Stained agate",
+  "traits": [
+   "pebble-shaped",
+   "lobed bands"
+  ],
+  "summary": "pebble, solid, stained, lobed, bands 0.12 mm",
+  "type": null,
+  "size_mm": 18.5,
+  "palette": [
+   "#594326",
+   "#66573a",
+   "#727876",
+   "#7f7e7e",
+   "#81888b",
+   "#868e8f",
+   "#8c9696"
+  ],
+  "groups": [
+   "fortification"
+  ],
+  "look": "img/a102-01-look.webp",
+  "lit": "img/a102-01-lit.webp",
+  "w_mm": 19.3,
+  "h_mm": 16.7
+ },
+ {
+  "id": "a102-02",
+  "name": "Agate geode",
+  "traits": [
+   "lobed",
+   "crystal-lined hollow",
+   "mottle"
+  ],
+  "summary": "irregular, quartz-lined 0.56, neutral, milk 0.70, mottle, rough 0.08 mm, tan rind 0.82 mm, bands 0.64 mm",
+  "type": null,
+  "size_mm": 35.7,
+  "palette": [
+   "#53433f",
+   "#5a5554",
+   "#646664",
+   "#877970",
+   "#a2a2a2",
+   "#b8b9ba",
+   "#cdcece"
+  ],
+  "groups": [
+   "fortification",
+   "crystal heart"
+  ],
+  "look": "img/a102-02-look.webp",
+  "lit": "img/a102-02-lit.webp",
+  "w_mm": 40.0,
+  "h_mm": 38.2
+ },
+ {
+  "id": "a102-03",
+  "name": "Waterline agate",
+  "traits": [
+   "rounded",
+   "level floor (waterline)",
+   "mottle",
+   "early crystals"
+  ],
+  "summary": "vesicle, solid, neutral, floor 0.32, full wobble, mottle, dust lines+specks, white fine needles 0.8 mm, echo rind 0.6 mm, bands 0.82 mm",
+  "type": null,
+  "size_mm": 49.5,
+  "palette": [
+   "#585351",
+   "#717676",
+   "#90857f",
+   "#939b9c",
+   "#aaa9a8",
+   "#bbc2c7",
+   "#cfdadd"
+  ],
+  "groups": [
+   "waterline"
+  ],
+  "look": "img/a102-03-look.webp",
+  "lit": "img/a102-03-lit.webp",
+  "w_mm": 48.2,
+  "h_mm": 43.3
+ },
+ {
+  "id": "a102-04",
+  "name": "Eye agate",
+  "traits": [
+   "almond-shaped",
+   "quartz heart",
+   "amethyst",
+   "eyes"
+  ],
+  "summary": "prolate, quartz-filled 0.40, neutral, amethyst, milk 0.07, rough 0.07 mm, dust lines+blobs, brown rind 0.9 mm, eyes 7 mm, bands 0.35 mm",
+  "type": null,
+  "size_mm": 44.7,
+  "palette": [
+   "#574d56",
+   "#615f66",
+   "#6e646a",
+   "#71757a",
+   "#817e7e",
+   "#8a8e91",
+   "#9aa0a2"
+  ],
+  "groups": [
+   "fortification",
+   "crystal heart"
+  ],
+  "look": "img/a102-04-look.webp",
+  "lit": "img/a102-04-lit.webp",
+  "w_mm": 52.0,
+  "h_mm": 28.1
+ },
+ {
+  "id": "a102-05",
+  "name": "Rust-banded agate",
+  "traits": [
+   "rounded",
+   "crenulated bands"
+  ],
+  "summary": "vesicle, solid, iron, crenulated, rough 0.17 mm, yellow-ochre rind 0.6 mm, bands 0.48 mm",
+  "type": null,
+  "size_mm": 45.4,
+  "palette": [
+   "#493720",
+   "#4f4d44",
+   "#63533c",
+   "#756d58",
+   "#96876a",
+   "#aca185",
+   "#bdb8a1"
+  ],
+  "groups": [
+   "fortification"
+  ],
+  "look": "img/a102-05-look.webp",
+  "lit": "img/a102-05-lit.webp",
+  "w_mm": 47.6,
+  "h_mm": 39.0
+ },
+ {
+  "id": "a102-06",
+  "name": "Plume agate",
+  "traits": [
+   "rounded",
+   "crystal-lined hollow",
+   "graded centre",
+   "lobed bands"
+  ],
+  "summary": "vesicle, quartz-lined 0.57, neutral, milk 0.85, graded 2.5 mm, lobed, dust specks, black-brown sparse plumes, halo 0.9 mm, wrap 0.15, echo rind shell 1.0 mm, bands 0.77 mm",
+  "type": null,
+  "size_mm": 60.6,
+  "palette": [
+   "#4b4a4a",
+   "#5a5c59",
+   "#797a75",
+   "#9b9c99",
+   "#adadad",
+   "#bdc1c2",
+   "#d2d6d5"
+  ],
+  "groups": [
+   "fortification",
+   "crystal heart",
+   "moss & plumes"
+  ],
+  "look": "img/a102-06-look.webp",
+  "lit": "img/a102-06-lit.webp",
+  "w_mm": 51.2,
+  "h_mm": 41.5
+ },
+ {
+  "id": "a102-07",
+  "name": "Onyx thunder egg",
+  "traits": [
+   "thunder egg, winding star",
+   "escape tube",
+   "dust"
+  ],
+  "summary": "thunder-egg (sinuous), solid, onyx, rough 0.05 mm, dust lines+blobs, tube 2.8 mm, bands 0.54 mm",
+  "type": null,
+  "size_mm": 44.3,
+  "palette": [
+   "#070808",
+   "#3d4244",
+   "#828588",
+   "#9ba6ab",
+   "#aea9a6",
+   "#afb9bb",
+   "#cbdbe2"
+  ],
+  "groups": [
+   "thunder egg"
+  ],
+  "look": "img/a102-07-look.webp",
+  "lit": "img/a102-07-lit.webp",
+  "w_mm": 44.1,
+  "h_mm": 38.1
+ },
+ {
+  "id": "a102-08",
+  "name": "Carnelian quartz-hearted agate",
+  "traits": [
+   "rounded",
+   "crack traces"
+  ],
+  "summary": "vesicle, quartz-filled 0.24, carnelian, milk 0.06, 6 cracks, brown-green rind 0.6 mm, bands 0.86 mm",
+  "type": null,
+  "size_mm": 44.7,
+  "palette": [
+   "#6d331e",
+   "#80371f",
+   "#7b422a",
+   "#8c4428",
+   "#a26444",
+   "#b27957",
+   "#ba845f"
+  ],
+  "groups": [
+   "fortification",
+   "crystal heart"
+  ],
+  "look": "img/a102-08-look.webp",
+  "lit": "img/a102-08-lit.webp",
+  "w_mm": 42.6,
+  "h_mm": 34.7
+ },
+ {
+  "id": "a102-09",
+  "name": "Rust-banded thunder egg",
+  "traits": [
+   "thunder egg, winding star",
+   "quartz heart",
+   "amethyst",
+   "dust"
+  ],
+  "summary": "thunder-egg (sinuous), quartz-filled 0.11, iron, amethyst, milk 0.10, dust lines, bands 0.55 mm",
+  "type": null,
+  "size_mm": 66.6,
+  "palette": [
+   "#3b2611",
+   "#634c2f",
+   "#847251",
+   "#a09679",
+   "#c0a989",
+   "#c4b58f",
+   "#c8bf95"
+  ],
+  "groups": [
+   "thunder egg",
+   "crystal heart"
+  ],
+  "look": "img/a102-09-look.webp",
+  "lit": "img/a102-09-lit.webp",
+  "w_mm": 62.4,
+  "h_mm": 59.6
+ },
+ {
+  "id": "a102-10",
+  "name": "Moss agate",
+  "traits": [
+   "rounded",
+   "crystal-lined hollow",
+   "crack traces",
+   "crenulated bands"
+  ],
+  "summary": "vesicle, quartz-lined 0.58, neutral, milk 0.71, crenulated, 8 cracks, dust lines+specks, green moss C>0.0, sheath 0.6 mm, echo rind shell 1.1 mm, bands 0.75 mm",
+  "type": null,
+  "size_mm": 54.1,
+  "palette": [
+   "#656157",
+   "#878882",
+   "#98928b",
+   "#9fa29f",
+   "#afadaa",
+   "#bec0c2",
+   "#ced9dc"
+  ],
+  "groups": [
+   "fortification",
+   "crystal heart",
+   "moss & plumes"
+  ],
+  "look": "img/a102-10-look.webp",
+  "lit": "img/a102-10-lit.webp",
+  "w_mm": 43.9,
+  "h_mm": 35.3
+ },
+ {
+  "id": "a102-11",
+  "name": "Rust-banded quartz-hearted agate",
+  "traits": [
+   "rounded",
+   "early crystals",
+   "lobed bands",
+   "dust"
+  ],
+  "summary": "vesicle, quartz-filled 0.23, iron, milk 0.85, lobed, rough 0.08 mm, dust blobs, white fine needles 1.0 mm, yellow-ochre rind 0.6 mm, bands 0.81 mm",
+  "type": null,
+  "size_mm": 38.0,
+  "palette": [
+   "#3b1c0c",
+   "#5d442e",
+   "#8f785a",
+   "#a0947c",
+   "#c59877",
+   "#bbb1a3",
+   "#cec8b3"
+  ],
+  "groups": [
+   "fortification",
+   "crystal heart"
+  ],
+  "look": "img/a102-11-look.webp",
+  "lit": "img/a102-11-lit.webp",
+  "w_mm": 41.3,
+  "h_mm": 33.8
+ },
+ {
+  "id": "a102-12",
+  "name": "Moss agate",
+  "traits": [
+   "rounded",
+   "crystal-lined hollow",
+   "level floor (waterline)",
+   "escape tube"
+  ],
+  "summary": "vesicle, quartz-lined 0.34, neutral, milk 0.93, floor 0.35, crenulated, dust lines, black moss C>0.4, sheath 0.8 mm, echo rind 0.7 mm, tube 3.9 mm, bands 0.38 mm",
+  "type": null,
+  "size_mm": 64.1,
+  "palette": [
+   "#5b5957",
+   "#7e817f",
+   "#958f8b",
+   "#9ea6a7",
+   "#b1b0b2",
+   "#bcc2c4",
+   "#d1dadd"
+  ],
+  "groups": [
+   "waterline",
+   "crystal heart",
+   "moss & plumes"
+  ],
+  "look": "img/a102-12-look.webp",
+  "lit": "img/a102-12-lit.webp",
+  "w_mm": 40.4,
+  "h_mm": 40.4
+ },
+ {
+  "id": "a103-01",
+  "name": "Moss agate",
+  "traits": [
+   "almond-shaped",
+   "crystal-lined hollow",
+   "escape tube",
+   "white rims"
+  ],
+  "summary": "prolate, quartz-lined 0.43, neutral, milk 0.79, graded 2.1 mm, crenulated, green moss C>0.2, sheath 0.7 mm, white rims, echo rind 0.6 mm + window, tube 2.9 mm, bands 0.62 mm",
+  "type": null,
+  "size_mm": 48.8,
+  "palette": [
+   "#5f5f5e",
+   "#7c8180",
+   "#979797",
+   "#acb4b6",
+   "#c0c1c7",
+   "#c2d3d7",
+   "#d7dfe2"
+  ],
+  "groups": [
+   "fortification",
+   "crystal heart",
+   "moss & plumes"
+  ],
+  "look": "img/a103-01-look.webp",
+  "lit": "img/a103-01-lit.webp",
+  "w_mm": 31.1,
+  "h_mm": 23.0
+ },
+ {
+  "id": "a103-02",
+  "name": "Waterline agate",
+  "traits": [
+   "rounded",
+   "crystal-lined hollow",
+   "amethyst",
+   "level floor (waterline)"
+  ],
+  "summary": "vesicle, quartz-lined 0.42, neutral, amethyst, milk 0.00, floor 0.21, rough 0.25 mm, dust lines+blobs, echo rind 0.6 mm, bands 0.30 mm",
+  "type": null,
+  "size_mm": 47.1,
+  "palette": [
+   "#4b474c",
+   "#71767a",
+   "#86878b",
+   "#8f9a9d",
+   "#a2a4a6",
+   "#aeb6ba",
+   "#c1cccd"
+  ],
+  "groups": [
+   "waterline",
+   "crystal heart"
+  ],
+  "look": "img/a103-02-look.webp",
+  "lit": "img/a103-02-lit.webp",
+  "w_mm": 49.7,
+  "h_mm": 41.9
+ },
+ {
+  "id": "a103-03",
+  "name": "Eye agate",
+  "traits": [
+   "rounded",
+   "quartz heart",
+   "eyes",
+   "graded centre"
+  ],
+  "summary": "vesicle, quartz-filled 0.09, neutral, milk 0.72, graded 1.0 mm, lobed, echo rind 0.6 mm, eyes 7 mm, bands 0.48 mm",
+  "type": null,
+  "size_mm": 31.8,
+  "palette": [
+   "#797f84",
+   "#849093",
+   "#939599",
+   "#97a4a8",
+   "#a7a9ac",
+   "#b2babf",
+   "#c3ced1"
+  ],
+  "groups": [
+   "fortification",
+   "crystal heart"
+  ],
+  "look": "img/a103-03-look.webp",
+  "lit": "img/a103-03-lit.webp",
+  "w_mm": 36.1,
+  "h_mm": 25.1
+ },
+ {
+  "id": "a103-04",
+  "name": "Thunder egg",
+  "traits": [
+   "thunder egg, winding star",
+   "quartz heart",
+   "mottle",
+   "graded centre"
+  ],
+  "summary": "thunder-egg (sinuous), quartz-filled 0.24, neutral, milk 0.01, graded 2.6 mm, mottle, bands 0.71 mm",
+  "type": null,
+  "size_mm": 67.4,
+  "palette": [
+   "#4c342d",
+   "#4e4f4e",
+   "#695852",
+   "#787a7b",
+   "#a98b79",
+   "#b7babe",
+   "#ced9dc"
+  ],
+  "groups": [
+   "thunder egg",
+   "crystal heart"
+  ],
+  "look": "img/a103-04-look.webp",
+  "lit": "img/a103-04-lit.webp",
+  "w_mm": 62.8,
+  "h_mm": 66.9
+ },
+ {
+  "id": "a103-05",
+  "name": "Plume agate",
+  "traits": [
+   "rounded",
+   "level floor (waterline)",
+   "crenulated bands",
+   "dust"
+  ],
+  "summary": "vesicle, solid, stained, floor 0.42, crenulated, dust lines+blobs, black-brown sparse plumes, halo 0.8 mm, wrap 0.23, yellow-ochre rind 0.6 mm, bands 0.47 mm",
+  "type": null,
+  "size_mm": 32.7,
+  "palette": [
+   "#392512",
+   "#746545",
+   "#88714d",
+   "#958d74",
+   "#ad9979",
+   "#bbb5a0",
+   "#d2dad3"
+  ],
+  "groups": [
+   "waterline",
+   "moss & plumes"
+  ],
+  "look": "img/a103-05-look.webp",
+  "lit": "img/a103-05-lit.webp",
+  "w_mm": 37.5,
+  "h_mm": 22.5
+ },
+ {
+  "id": "a103-06",
+  "name": "Carnelian quartz-hearted agate",
+  "traits": [
+   "lobed",
+   "escape tube"
+  ],
+  "summary": "irregular, quartz-filled 0.21, carnelian, milk 0.77, rough 0.09 mm, tube 4.2 mm, bands 0.49 mm",
+  "type": null,
+  "size_mm": 36.9,
+  "palette": [
+   "#77371f",
+   "#7c442b",
+   "#8d452a",
+   "#895136",
+   "#9b5535",
+   "#a46746",
+   "#c0977f"
+  ],
+  "groups": [
+   "fortification",
+   "crystal heart"
+  ],
+  "look": "img/a103-06-look.webp",
+  "lit": "img/a103-06-lit.webp",
+  "w_mm": 30.6,
+  "h_mm": 35.1
+ },
+ {
+  "id": "a103-07",
+  "name": "Rust-banded agate",
+  "traits": [
+   "rounded",
+   "early crystals",
+   "lobed bands",
+   "dust"
+  ],
+  "summary": "vesicle, solid, iron, lobed, rough 0.05 mm, dust lines+specks, hollow fine needles 0.8 mm, green rind 0.9 mm, bands 0.96 mm",
+  "type": null,
+  "size_mm": 47.6,
+  "palette": [
+   "#56321c",
+   "#6b6151",
+   "#87684a",
+   "#8a7e65",
+   "#b58c71",
+   "#d8d9d7",
+   "#f8fefd"
+  ],
+  "groups": [
+   "fortification"
+  ],
+  "look": "img/a103-07-look.webp",
+  "lit": "img/a103-07-lit.webp",
+  "w_mm": 33.5,
+  "h_mm": 33.5
+ },
+ {
+  "id": "a103-08",
+  "name": "Rust-banded eye agate",
+  "traits": [
+   "rounded",
+   "crystal-lined hollow",
+   "eyes",
+   "lobed bands"
+  ],
+  "summary": "vesicle, quartz-lined 0.11, iron, milk 0.93, lobed, dust lines, green rind 0.6 mm, eyes 7 mm, bands 0.35 mm",
+  "type": null,
+  "size_mm": 50.6,
+  "palette": [
+   "#422d14",
+   "#605134",
+   "#7b633e",
+   "#877e63",
+   "#99845f",
+   "#9f9681",
+   "#b0afa1"
+  ],
+  "groups": [
+   "fortification",
+   "crystal heart"
+  ],
+  "look": "img/a103-08-look.webp",
+  "lit": "img/a103-08-lit.webp",
+  "w_mm": 44.4,
+  "h_mm": 33.5
+ },
+ {
+  "id": "a103-09",
+  "name": "Onyx thunder egg",
+  "traits": [
+   "thunder egg, jagged star",
+   "escape tube",
+   "crack traces",
+   "dust"
+  ],
+  "summary": "thunder-egg (jagged), solid, onyx, 7 cracks, dust blobs, tube 5.8 mm, bands 0.36 mm",
+  "type": null,
+  "size_mm": 64.5,
+  "palette": [
+   "#070708",
+   "#1c2020",
+   "#323434",
+   "#60676a",
+   "#899397",
+   "#c1cfd8",
+   "#ecf9fa"
+  ],
+  "groups": [
+   "thunder egg"
+  ],
+  "look": "img/a103-09-look.webp",
+  "lit": "img/a103-09-lit.webp",
+  "w_mm": 59.4,
+  "h_mm": 64.8
+ },
+ {
+  "id": "a103-10",
+  "name": "Grey-banded agate",
+  "traits": [
+   "pebble-shaped"
+  ],
+  "summary": "pebble, solid, neutral, bands 0.12 mm",
+  "type": null,
+  "size_mm": 14.9,
+  "palette": [
+   "#696e75",
+   "#6f7b80",
+   "#7d7c80",
+   "#788386",
+   "#848385",
+   "#7e8b8b",
+   "#8b8d8a"
+  ],
+  "groups": [
+   "fortification"
+  ],
+  "look": "img/a103-10-look.webp",
+  "lit": "img/a103-10-lit.webp",
+  "w_mm": 14.4,
+  "h_mm": 13.3
+ },
+ {
+  "id": "a103-11",
+  "name": "Moss agate",
+  "traits": [
+   "rounded",
+   "quartz heart",
+   "crenulated bands",
+   "dust"
+  ],
+  "summary": "vesicle, quartz-filled 0.18, neutral, milk 0.20, crenulated, rough 0.15 mm, dust lines+specks, yellow-brown moss C>0.8, sheath 1.4 mm, red-brown rind 0.8 mm, bands 0.59 mm",
+  "type": null,
+  "size_mm": 47.9,
+  "palette": [
+   "#54473c",
+   "#6d6c6a",
+   "#7b8284",
+   "#918f8e",
+   "#9ea4a7",
+   "#aab2b3",
+   "#bbc4c4"
+  ],
+  "groups": [
+   "fortification",
+   "crystal heart",
+   "moss & plumes"
+  ],
+  "look": "img/a103-11-look.webp",
+  "lit": "img/a103-11-lit.webp",
+  "w_mm": 43.1,
+  "h_mm": 32.0
+ },
+ {
+  "id": "a103-12",
+  "name": "Rust-banded agate geode",
+  "traits": [
+   "rounded",
+   "crystal-lined hollow",
+   "dust"
+  ],
+  "summary": "vesicle, quartz-lined 0.15, iron, milk 0.86, full wobble, dust lines+specks, echo rind 0.6 mm, bands 0.69 mm",
+  "type": null,
+  "size_mm": 44.4,
+  "palette": [
+   "#372714",
+   "#4d3c2b",
+   "#674637",
+   "#7e553e",
+   "#98765e",
+   "#ccae93",
+   "#d5cbbb"
+  ],
+  "groups": [
+   "fortification",
+   "crystal heart"
+  ],
+  "look": "img/a103-12-look.webp",
+  "lit": "img/a103-12-lit.webp",
+  "w_mm": 39.0,
+  "h_mm": 30.5
+ },
+ {
+  "id": "f0-11",
+  "name": "Brown brecciated jasper",
+  "traits": [],
+  "summary": "vesicle, solid, brown brecciated jasper, unbanded 0.02, rough 0.09 mm, angular pieces 6 mm, white cement",
+  "type": "brown brecciated jasper, unbanded 0.02",
+  "size_mm": 40.2,
+  "palette": [
+   "#5b3e25",
+   "#673f22",
+   "#694527",
+   "#654a2d",
+   "#714c2a",
+   "#85613b",
+   "#ece8dd"
+  ],
+  "groups": [
+   "jasper"
+  ],
+  "look": "img/f0-11-look.webp",
+  "lit": "img/f0-11-lit.webp",
+  "w_mm": 39.7,
+  "h_mm": 33.4
+ },
+ {
+  "id": "f0-02",
+  "name": "Red brecciated jasper",
+  "traits": [],
+  "summary": "vesicle, solid, red brecciated jasper, unbanded 0.01, angular pieces 6 mm, grey cement",
+  "type": "red brecciated jasper, unbanded 0.01",
+  "size_mm": 55.2,
+  "palette": [
+   "#99331d",
+   "#a8311a",
+   "#a9391f",
+   "#9e3f25",
+   "#ad4024",
+   "#b67e69",
+   "#c3cbd0"
+  ],
+  "groups": [
+   "jasper"
+  ],
+  "look": "img/f0-02-look.webp",
+  "lit": "img/f0-02-lit.webp",
+  "w_mm": 53.3,
+  "h_mm": 46.0
+ },
+ {
+  "id": "f0-03",
+  "name": "Red puddingstone",
+  "traits": [],
+  "summary": "prolate, solid, red puddingstone, unbanded 0.00, rough 0.06 mm, rounded and angular pieces 5 mm, grey cement",
+  "type": "red puddingstone, unbanded 0.00",
+  "size_mm": 32.8,
+  "palette": [
+   "#86321f",
+   "#992f19",
+   "#9b3a21",
+   "#516442",
+   "#8a8e7e",
+   "#abb4bc",
+   "#b2bfc2"
+  ],
+  "groups": [
+   "puddingstone"
+  ],
+  "look": "img/f0-03-look.webp",
+  "lit": "img/f0-03-lit.webp",
+  "w_mm": 19.6,
+  "h_mm": 21.3
+ },
+ {
+  "id": "f0-05",
+  "name": "Flint puddingstone",
+  "traits": [
+   "flint pebbles"
+  ],
+  "summary": "vesicle, solid, flint puddingstone, unbanded 0.05, rough 0.09 mm, flint pebbles 12 mm, yellowish sandy matrix",
+  "type": "flint puddingstone, unbanded 0.05",
+  "size_mm": 52.7,
+  "palette": [
+   "#483321",
+   "#57371e",
+   "#705330",
+   "#866c42",
+   "#b08d56",
+   "#d7bd8b",
+   "#ede3c7"
+  ],
+  "groups": [
+   "puddingstone"
+  ],
+  "look": "img/f0-05-look.webp",
+  "lit": "img/f0-05-lit.webp",
+  "w_mm": 54.6,
+  "h_mm": 44.9
+ },
+ {
+  "id": "t0-01",
+  "name": "Grey chalcedony",
+  "traits": [],
+  "summary": "prolate, solid, grey plain chalcedony, unbanded 0.01",
+  "type": "grey plain chalcedony, unbanded 0.01",
+  "size_mm": 34.4,
+  "palette": [
+   "#6b757c",
+   "#7a7a80",
+   "#7e8085",
+   "#79858a",
+   "#868687",
+   "#7f8c8e",
+   "#8c8f8d"
+  ],
+  "groups": [
+   "chalcedony"
+  ],
+  "look": "img/t0-01-look.webp",
+  "lit": "img/t0-01-lit.webp",
+  "w_mm": 25.4,
+  "h_mm": 17.5
+ },
+ {
+  "id": "t0-10",
+  "name": "Orange carnelian",
+  "traits": [],
+  "summary": "pebble, solid, orange carnelian, unbanded 0.02",
+  "type": "orange carnelian, unbanded 0.02",
+  "size_mm": 18.1,
+  "palette": [
+   "#75482f",
+   "#7f583e",
+   "#8c5b3e",
+   "#896449",
+   "#956648",
+   "#956d4f",
+   "#9b7556"
+  ],
+  "groups": [
+   "carnelian & sard"
+  ],
+  "look": "img/t0-10-look.webp",
+  "lit": "img/t0-10-lit.webp",
+  "w_mm": 17.5,
+  "h_mm": 16.4
+ },
+ {
+  "id": "t0-02",
+  "name": "Red carnelian",
+  "traits": [],
+  "summary": "vesicle, solid, red carnelian, unbanded 0.02",
+  "type": "red carnelian, unbanded 0.02",
+  "size_mm": 45.5,
+  "palette": [
+   "#6c2f1b",
+   "#7e422a",
+   "#93472b",
+   "#965437",
+   "#a95837",
+   "#ad6341",
+   "#b5704b"
+  ],
+  "groups": [
+   "carnelian & sard"
+  ],
+  "look": "img/t0-02-look.webp",
+  "lit": "img/t0-02-lit.webp",
+  "w_mm": 44.0,
+  "h_mm": 38.0
+ },
+ {
+  "id": "t0-03",
+  "name": "Red jasper",
+  "traits": [],
+  "summary": "prolate, solid, red jasper, unbanded 0.00, rough 0.06 mm",
+  "type": "red jasper, unbanded 0.00",
+  "size_mm": 32.8,
+  "palette": [
+   "#b13b23",
+   "#c2391f",
+   "#c34024",
+   "#b54529",
+   "#c64628",
+   "#c04a2c",
+   "#c45130"
+  ],
+  "groups": [
+   "jasper"
+  ],
+  "look": "img/t0-03-look.webp",
+  "lit": "img/t0-03-lit.webp",
+  "w_mm": 19.6,
+  "h_mm": 21.3
+ },
+ {
+  "id": "t0-05",
+  "name": "Red-white-grey banded jasper",
+  "traits": [
+   "bands fading out"
+  ],
+  "summary": "irregular, solid, red-white-grey banded jasper, wall bands, rough 0.16 mm, bands fading (39%), bands 2.97 mm",
+  "type": "red-white-grey banded jasper, wall bands",
+  "size_mm": 52.7,
+  "palette": [
+   "#6d1f10",
+   "#9c2f1a",
+   "#b12d16",
+   "#b3361d",
+   "#b33e24",
+   "#bb462a",
+   "#e97e62"
+  ],
+  "groups": [
+   "jasper"
+  ],
+  "look": "img/t0-05-look.webp",
+  "lit": "img/t0-05-lit.webp",
+  "w_mm": 56.3,
+  "h_mm": 43.3
+ },
+ {
+  "id": "t0-07",
+  "name": "Brown jasper",
+  "traits": [],
+  "summary": "vesicle, solid, brown jasper, unbanded 0.05",
+  "type": "brown jasper, unbanded 0.05",
+  "size_mm": 61.8,
+  "palette": [
+   "#644329",
+   "#734627",
+   "#6c4d2f",
+   "#794e2c",
+   "#785331",
+   "#7c5733",
+   "#835e38"
+  ],
+  "groups": [
+   "jasper"
+  ],
+  "look": "img/t0-07-look.webp",
+  "lit": "img/t0-07-lit.webp",
+  "w_mm": 64.0,
+  "h_mm": 52.3
+ },
+ {
+  "id": "t1-08",
+  "name": "Pale yellow carnelian",
+  "traits": [],
+  "summary": "pebble, solid, pale yellow carnelian, faint bands, bands 0.16 mm",
+  "type": "pale yellow carnelian, faint bands",
+  "size_mm": 14.4,
+  "palette": [
+   "#535436",
+   "#5f6546",
+   "#6b6949",
+   "#6e7355",
+   "#7b7759",
+   "#7b8164",
+   "#888565"
+  ],
+  "groups": [
+   "carnelian & sard"
+  ],
+  "look": "img/t1-08-look.webp",
+  "lit": "img/t1-08-lit.webp",
+  "w_mm": 14.6,
+  "h_mm": 12.8
+ },
+ {
+  "id": "t2-10",
+  "name": "Green jasper",
+  "traits": [],
+  "summary": "vesicle, solid, green jasper, unbanded 0.02",
+  "type": "green jasper, unbanded 0.02",
+  "size_mm": 52.9,
+  "palette": [
+   "#3d6040",
+   "#416743",
+   "#486644",
+   "#4a6b45",
+   "#4c6e47",
+   "#4e7348",
+   "#58774b"
+  ],
+  "groups": [
+   "jasper"
+  ],
+  "look": "img/t2-10-look.webp",
+  "lit": "img/t2-10-lit.webp",
+  "w_mm": 51.6,
+  "h_mm": 46.1
+ },
+ {
+  "id": "t2-06",
+  "name": "Deep red carnelian",
+  "traits": [],
+  "summary": "pebble, solid, deep red carnelian, unbanded 0.05",
+  "type": "deep red carnelian, unbanded 0.05",
+  "size_mm": 15.2,
+  "palette": [
+   "#843e26",
+   "#964327",
+   "#9a4c2e",
+   "#955235",
+   "#a35333",
+   "#a25a3a",
+   "#a96543"
+  ],
+  "groups": [
+   "carnelian & sard"
+  ],
+  "look": "img/t2-06-look.webp",
+  "lit": "img/t2-06-lit.webp",
+  "w_mm": 14.8,
+  "h_mm": 13.7
+ },
+ {
+  "id": "t3-09",
+  "name": "Sard",
+  "traits": [],
+  "summary": "pebble, solid, sard carnelian, unbanded 0.02",
+  "type": "sard carnelian, unbanded 0.02",
+  "size_mm": 12.2,
+  "palette": [
+   "#492d17",
+   "#593b22",
+   "#61472c",
+   "#714c2c",
+   "#7a5937",
+   "#886641",
+   "#99764e"
+  ],
+  "groups": [
+   "carnelian & sard"
+  ],
+  "look": "img/t3-09-look.webp",
+  "lit": "img/t3-09-lit.webp",
+  "w_mm": 12.2,
+  "h_mm": 11.1
+ }
+]

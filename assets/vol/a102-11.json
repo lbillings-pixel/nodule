@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a102-11",
+ "dims": [
+  203,
+  165,
+  180
+ ],
+ "voxel_mm": 0.197745467879147,
+ "cut_index": 98,
+ "summary": "vesicle, quartz-filled 0.23, iron, milk 0.85, lobed, rough 0.08 mm, dust blobs, white fine needles 1.0 mm, yellow-ochre rind 0.6 mm, bands 0.81 mm",
+ "seconds": 331.6,
+ "face_map": [
+  0.7385040745052387,
+  0.13074796274738068,
+  0.6740196078431373,
+  0.16299019607843138
+ ]
+}

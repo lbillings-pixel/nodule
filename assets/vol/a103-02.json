@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a103-02",
+ "dims": [
+  197,
+  165,
+  186
+ ],
+ "voxel_mm": 0.24528678317269403,
+ "cut_index": 99,
+ "summary": "vesicle, quartz-lined 0.42, neutral, amethyst, milk 0.00, floor 0.21, rough 0.25 mm, dust lines+blobs, echo rind 0.6 mm, bands 0.30 mm",
+ "seconds": 80.7,
+ "face_map": [
+  0.9040014684287833,
+  0.04799926578560947,
+  0.7272566995768706,
+  0.13637165021156591
+ ]
+}

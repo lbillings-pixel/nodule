@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "t0-10",
+ "dims": [
+  183,
+  173,
+  196
+ ],
+ "voxel_mm": 0.09408274881093281,
+ "cut_index": 90,
+ "summary": "pebble, solid, orange carnelian, unbanded 0.02",
+ "seconds": 11.8,
+ "face_map": [
+  0.7909751037344099,
+  0.10451244813277613,
+  0.7395690834473045,
+  0.13021545827632883
+ ]
+}

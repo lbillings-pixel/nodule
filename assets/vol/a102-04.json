@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a102-04",
+ "dims": [
+  253,
+  111,
+  117
+ ],
+ "voxel_mm": 0.23299318465465654,
+ "cut_index": 60,
+ "summary": "prolate, quartz-filled 0.40, neutral, amethyst, milk 0.07, rough 0.07 mm, dust lines+blobs, brown rind 0.9 mm, eyes 7 mm, bands 0.35 mm",
+ "seconds": 213.6,
+ "face_map": [
+  0.9423420738974969,
+  0.028828963051251457,
+  0.5990932642487047,
+  0.20045336787564763
+ ]
+}

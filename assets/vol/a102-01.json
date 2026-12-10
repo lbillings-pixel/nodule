@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a102-01",
+ "dims": [
+  199,
+  173,
+  192
+ ],
+ "voxel_mm": 0.09618935065819767,
+ "cut_index": 93,
+ "summary": "pebble, solid, stained, lobed, bands 0.12 mm",
+ "seconds": 9.4,
+ "face_map": [
+  0.836978465679677,
+  0.08151076716016153,
+  0.9956261510128914,
+  0.0021869244935543387
+ ]
+}

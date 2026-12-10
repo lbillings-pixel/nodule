@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a103-01",
+ "dims": [
+  161,
+  85,
+  116
+ ],
+ "voxel_mm": 0.2539081446351255,
+ "cut_index": 62,
+ "summary": "prolate, quartz-lined 0.43, neutral, milk 0.79, graded 2.1 mm, crenulated, green moss C>0.2, sheath 0.7 mm, white rims, echo rind 0.6 mm + window, tube 2.9 mm, bands 0.62 mm",
+ "seconds": 35.6,
+ "face_map": [
+  0.7388032305433091,
+  0.13059838472833896,
+  0.6279550827423086,
+  0.18602245862883912
+ ]
+}

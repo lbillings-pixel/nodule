@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a103-06",
+ "dims": [
+  158,
+  182,
+  198
+ ],
+ "voxel_mm": 0.19225692293665267,
+ "cut_index": 100,
+ "summary": "irregular, quartz-filled 0.21, carnelian, milk 0.77, rough 0.09 mm, tube 4.2 mm, bands 0.49 mm",
+ "seconds": 108.9,
+ "face_map": [
+  0.6437418513689382,
+  0.13942307692307013,
+  0.6961444308445187,
+  0.17679008567930588
+ ]
+}

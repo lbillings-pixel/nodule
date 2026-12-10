@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a102-02",
+ "dims": [
+  206,
+  198,
+  173
+ ],
+ "voxel_mm": 0.18576323126912686,
+ "cut_index": 75,
+ "summary": "irregular, quartz-lined 0.56, neutral, milk 0.70, mottle, rough 0.08 mm, tan rind 0.82 mm, bands 0.64 mm",
+ "seconds": 151.5,
+ "face_map": [
+  0.7618343195266272,
+  0.12832840236686388,
+  0.7410179640718563,
+  0.123877245508982
+ ]
+}

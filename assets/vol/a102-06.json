@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a102-06",
+ "dims": [
+  162,
+  125,
+  196
+ ],
+ "voxel_mm": 0.315498307767007,
+ "cut_index": 101,
+ "summary": "vesicle, quartz-lined 0.57, neutral, milk 0.85, graded 2.5 mm, lobed, dust specks, black-brown sparse plumes, halo 0.9 mm, wrap 0.15, echo rind shell 1.0 mm, bands 0.77 mm",
+ "seconds": 34.5,
+ "face_map": [
+  0.8367768595041322,
+  0.09452479338842971,
+  0.8293524416135881,
+  0.0853237791932059
+ ]
+}

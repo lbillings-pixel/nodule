@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a103-12",
+ "dims": [
+  175,
+  128,
+  200
+ ],
+ "voxel_mm": 0.23120517666963303,
+ "cut_index": 104,
+ "summary": "vesicle, quartz-lined 0.15, iron, milk 0.86, full wobble, dust lines+specks, echo rind 0.6 mm, bands 0.69 mm",
+ "seconds": 11.9,
+ "face_map": [
+  0.7111508452535685,
+  0.10785110533159838,
+  0.7766990291262054,
+  0.11468446601941633
+ ]
+}

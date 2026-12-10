@@ -1,0 +1,20 @@
+{
+ "smooth": true,
+ "filled": true,
+ "id": "a103-11",
+ "dims": [
+  167,
+  124,
+  191
+ ],
+ "voxel_mm": 0.24961446960182884,
+ "cut_index": 96,
+ "summary": "vesicle, quartz-filled 0.18, neutral, milk 0.20, crenulated, rough 0.15 mm, dust lines+specks, yellow-brown moss C>0.8, sheath 1.4 mm, red-brown rind 0.8 mm, bands 0.59 mm",
+ "seconds": 94.0,
+ "face_map": [
+  0.8430936995153326,
+  0.07845315024232494,
+  0.6383855024711586,
+  0.16278830313014536
+ ]
+}

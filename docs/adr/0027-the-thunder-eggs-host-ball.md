@@ -96,11 +96,11 @@ and inside mask are nodule's. No agatesim change is expected.
   through `volume3d` and opened in the viewer before that look is promised.
 - The Monte Carlo faces: one egg's look and backlit faces rendered with its ball, timed;
   whether the shell is matte under the sheen rule (ADR 0025).
-- Eggs drawn before this change: the phone library's pre-drawn eggs and eggs kept on
-  devices carry the slab look. Redraw, leave, or no 3D offer for old ones: the owner's
-  choice.
-- Shared numbers: an egg's number will redraw with its ball, not as first shared (the
-  caveat of ADR 0026 s.6). The owner's explicit yes is needed.
+- Eggs drawn before this change (the phone library's pre-drawn eggs, eggs kept on
+  devices): **redrawn** with their balls (owner, 2026-12-10). How kept eggs on a device
+  are redrawn (on open, or on a 3D request) is settled in the build.
+- Shared numbers: an egg's number redraws with its ball, not as first shared (the caveat
+  of ADR 0026 s.6): **accepted** (owner, 2026-12-10).
 - Baselines before `src` changes: each cabinet egg's cavity pixels at a fixed spacing,
   pad on and off (whole-face hashes change with the frame; cavity pixels must not).
 - Negative controls: a ball that leaves an arm's tip thinner than the tip thickness must
@@ -111,5 +111,6 @@ and inside mask are nodule's. No agatesim change is expected.
 
 - Eggs gain a 3D view and a framed face; their faces change (frame 1.2-1.4x wider, the
   star smaller in it).
-- Egg links shared before the change redraw differently.
+- Egg links shared before the change redraw differently (accepted by the owner).
+- Old eggs in the phone library and on devices are redrawn.
 - The cabinet's four eggs are re-rendered.

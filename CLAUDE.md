@@ -20,13 +20,13 @@
 - Batch independent tool calls; use helper agents for bulky reading
   (papers, many-file surveys) so only their summary enters the session.
 - Consult the advisor before a plan locks, after the same error twice, and
-  before a task is marked done.
+  before a task longer than a few steps is marked done.
 
 ## Relation to agatesim
 - agatesim (sibling folder `..\agatesim`, github.com/lbillings-pixel/agatesim)
   is the first project and this one's library, pinned to a commit in
-  pyproject.toml (`[tool.uv.sources]`). To use a newer agatesim, fix it there,
-  push, and move the pin.
+  pyproject.toml (`[tool.uv.sources]`). To use a newer agatesim, fix it there
+  (each change needs the owner's approval first), push, and move the pin.
 - Its ADR 0072 is this project's brief; cite its ADRs as "agatesim ADR N".
 - Never copy agatesim code here; import it. Changes it needs are made in
   agatesim (with its own tests and rules).
@@ -40,7 +40,7 @@
 
 ## Commands
 - `uv sync` / `uv run pytest` / `uv run ruff check` / `uv run ruff format` /
-  `uv run pyright`
+  `uv run pyright` (on this PC, use the `--no-sync` forms above)
 - Commit messages: write to a file in the scratchpad and use `git commit -F`.
 
 ## Rules
@@ -55,15 +55,19 @@
   the criterion must reject.
 - Anything random must be resolution-independent (spawned RNG streams; noise in
   world coordinates), so previews match full runs.
-- Measure time and memory of anything new; flag actions over ~30 s or 2 GB
-  before running them. Long work reports progress through `agatesim.progress`.
+- Measure time and memory of anything new. Before a run over ~30 s or 2 GB, say
+  the expected time and memory, then go ahead without waiting for a yes. Long
+  work reports progress through `agatesim.progress`.
 - The owner's specimen photos live in agatesim's `specimens/` (gitignored) and
   never enter this repository, a commit, an artifact or any external service.
   Anything derived from them is written without metadata.
-  One exception (owner, 2026-12-03; ADR 0021): they may be sent to the Claude
-  API for private development, as image bytes with no file names.
+  One exception (owner, 2026-12-03; ADR 0021): they, and the library photos
+  including a friend's, may be sent to the Claude API for private
+  development, as image bytes with no file names.
 - Commits use the no-reply email already set in git config. Never commit
   secrets or personal email addresses. Commit messages carry no
   `Claude-Session:` line; keep the `Co-Authored-By:` line.
-- Ask before pushes of new work, merges, downloads, deletions, publishing, or
-  anything leaving the PC.
+- Ask before pushes of new work, merges, publishing, installing new
+  dependencies or downloading datasets, deleting anything you didn't create
+  this session, or sending project files or photos to a service not already
+  approved.
